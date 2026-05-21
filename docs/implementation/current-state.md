@@ -24,13 +24,13 @@
 | DB connection module | `packages/db/src/index.ts` (`getDb`, `pingDatabase`) |
 | Idempotent dev seed | `relay-dev` org, 6 module projects, users, cases, plans, `ref_counters` |
 | RBAC model | Platform roles: `super_admin`, `admin`, `contributor`, `viewer` |
-| TestRunService design | Reference implementation in `packages/db/services/TestRunService.ts` (not wired to app) |
+| TestRunService.create() | Wired to `@relay/db` runtime; validated via `pnpm db:validate-create-run` |
 | Interactive prototype | `mockup/Relay_Prototype_v1.2.html` (unchanged, no build step) |
 
 ### Intentionally deferred
 
 - Product UI screens (Dashboard, Cases, Plans, Runs, Cmd K, etc.)
-- `TestRunService` integration into API routes and app runtime
+- `TestRunService` HTTP API routes (service callable from scripts; no REST route yet)
 - Auth / session (NextAuth, credentials, SSO)
 - OpenSearch indexing and `SearchService`
 - Remaining service layer (`ExecutionService`, `AuditService` wiring, etc.)
@@ -203,7 +203,7 @@ Migration `0001` maps legacy seed enums (`qa_lead` → `admin`, `qa_engineer` �
 | **Auth / sessions** | Schema has `users` table; NextAuth adapter tables and API session middleware not built |
 | **Background workers** | Deferred — indexing retries, S3 cleanup, notifications would need a worker strategy (Phase 2) |
 | **Infra hardening** | Local Docker uses default credentials; production VPC, secrets, IAM, and ALB rules not implemented |
-| **Service wiring** | `TestRunService.ts` references paths (`../db`, `../opensearch/client`) that do not match monorepo layout yet — reference code only |
+| **OpenSearch indexing** | `createRun` post-commit index uses a local no-op client; run `indexed_at` stays NULL until SearchService is built |
 | **Folder self-FK** | `folders.parent_id` FK to self added via raw migration note in schema — verify in DB if tree depth features are tested |
 
 ---
@@ -226,10 +226,13 @@ docker compose ps
 pnpm db:migrate
 pnpm db:seed
 
-# 4. App health (requires pnpm dev in another terminal)
+# 4. TestRunService.create() against seed data
+pnpm db:validate-create-run
+
+# 5. App health (requires pnpm dev in another terminal)
 curl http://localhost:3000/api/health
 
-# 5. Working tree
+# 6. Working tree
 git status
 ```
 
@@ -250,30 +253,24 @@ docker compose exec mysql mysql -u relay -prelay relay -e \
 
 ### Next implementation phase
 
-**TestRunService.create() integration and validation.**
+**ExecutionService and run lifecycle APIs** (record results, seal run) — or expose `createRun` via a Next.js API route.
 
-The local seed layer is **implemented** (`pnpm db:seed`). The dataset exists to support the next phase. If your machine has not been seeded yet, run `pnpm db:seed` before service work.
+`TestRunService.create()` is wired and validated locally:
 
-### Purpose of the next phase
-
-- Wire `TestRunService.create()` to the monorepo DB client and runtime dependencies
-- Validate spawn transaction end-to-end against seeded CTMS plan `PLAN-001`
-- Confirm RBAC gate (`admin` or `super_admin`) and `ref_counters` behaviour under local MySQL
-- Establish the first real write-path integration test beyond health check
-
-### Seed reference (for TestRunService.create)
-
-From `packages/db/src/seed/ids.ts`:
-
+```bash
+pnpm db:seed
+pnpm db:validate-create-run
 ```
-projectId:  01SEED00000000000000000010   # CTMS
-testPlanId: 01SEED00000000000000000400   # PLAN-001 (active, 4 cases)
-createdBy:  01SEED00000000000000000003   # Riley Chen (admin)
-```
+
+### Completed in this phase
+
+- Monorepo imports for `db`, `createId`, `logger`, OpenSearch stub
+- RBAC spawn gate: `admin` or `super_admin` only
+- End-to-end spawn from seeded CTMS plan (4 cases, 6 step snapshots, audit row, no `run_step_results`)
 
 ### Explicitly deferred
 
-**UI implementation remains intentionally out of scope.** Do not build Dashboard, Cases, Plans, or Runs screens until the service layer and API contracts for run spawning are validated.
+**UI implementation remains intentionally out of scope.**
 
 ---
 
