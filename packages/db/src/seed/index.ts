@@ -37,7 +37,7 @@ export async function runSeed(): Promise<void> {
   console.log('[seed] Done.')
   console.log('')
   console.log('Organisation:', SEED_ORG_SLUG)
-  console.log('Users: 5 (Noel, Riley, Priya, Marcus, James)')
+  console.log('Users: 6 (Noel, Riley, Priya, Marcus, James, Alex Viewer)')
   console.log('Projects: CTMS, eTMF, Viewer, SSO/IAM, Reporting, API Gateway')
   console.log('CTMS plan:', ids.plans.ctmsRegression, '(PLAN-001, active, 4 cases)')
   console.log('')
