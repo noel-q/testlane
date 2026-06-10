@@ -282,7 +282,7 @@ export function buildInitialDemoState(): DemoState {
       generalComments: [],
       tags: ['ops'],
       updatedAt: NOW,
-      assignee: 'Devon R.',
+      assignee: 'Devon Reyes',
     },
   ]
 
