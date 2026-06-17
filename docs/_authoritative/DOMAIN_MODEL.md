@@ -67,31 +67,47 @@ Roles (capability, not job title): `super_admin` > `admin` > `contributor` > `vi
 
 ## Prototype model (FRESH / localStorage)
 
-State shape: `DemoState` in `demo-model.ts`, persisted via `FreshProvider` (`relay-demo-v2`).
+State shape: `DemoState` in `demo-model.ts`, persisted via `FreshProvider` (`relay-demo-v2`, `schemaVersion: 3`).
 
 | Entity | Prototype type | Notes |
 |--------|----------------|-------|
-| **Project** | `state.module: string` | Label only (e.g. `"CTMS"`). Not a structured entity; switcher sets string from seed `MODULES`. |
-| **Folder** | `Folder { id, name, parentId? }` | No project_id — single implicit workspace per browser session. |
-| **TestCase** | `Case { id, title, folderId, priority, type, steps[], tags[], assignee, … }` | Steps embed comments. |
+| **Project** | `Project { id, name, key, description?, seedTemplate?, createdAt }` in `projectsById` | User-managed: **name** (required), **key** (required, uppercase, unique, `[A-Z0-9_-]`), **description** (optional). Seed project: **Demo Project** / key **DP**. `seedTemplate: 'demo'` marks projects that show the seeded dashboard UI and were created from the immutable demo template (initial seed `DP` or clones `DP1`, `DP2`, …). URL routing uses `key` as first path segment. |
+| **Folder** | `Folder { id, projectId, name, parentId? }` | Scoped to `projectId`. |
+| **TestCase** | `Case { id, projectId, title, folderId, priority, type, steps[], tags[], assignee, … }` | Steps embed comments. |
 | **TestPlan** | Static `PLANS` in seed | Not in `DemoState`; not linked to cases in state. |
-| **TestRun** | `DemoRun { id, name, planId, sealed, caseOrder[], executions }` | `executions` keyed by case id. |
+| **TestRun** | `DemoRun { id, projectId, name, planId, sealed, caseOrder[], executions }` | `executions` keyed by case id. `currentRunIdByProject` tracks picker per project. |
 | **Execution** | `CaseExecution { status, stepResults, defects[], assignee }` | Full step-level in demo `/runs`. |
 | **Defect** | String IDs on execution + `MOCK_DEFECTS` screen | Not a first-class entity in state. |
 
 ### Prototype invariants (enforced in UI code)
 
-1. **Single workspace session** — one `module` string + one folder/case/run graph per localStorage blob.
-2. **Run case order** — `caseOrder[]` defines list order; executions map must align by case id.
-3. **Sealed run** — when `DemoRun.sealed === true`, result/step/defect mutations are blocked (`isRunSealed` in `RunsScreen`).
-4. **Folder tree** — `parentId` nullable; descendant filtering via `folderDescendantIds()`.
-5. **Status vocabulary** — case execution uses title-case (`Passed`, `Failed`, …); API uses lowercase enum (`pass`, `fail`, …) — mapping helpers in `demo-model.ts`.
+1. **Multi-project isolation** — folders, cases, and runs carry `projectId`. Selectors (`listActiveProject*`) and `FreshProvider` scope `/cases` and `/testruns` to `activeProjectId`.
+2. **Key-based routing** — canonical URLs are `/:projectKey/:module` (e.g. `/DP/dashboard`, `/CTMS/testruns`). `ProjectRouteSync` sets `activeProjectId` from URL key; switcher navigates to same module under new key. Legacy unprefixed paths (`/runs`, `/cases`, …) redirect client-side to active project's prefixed path.
+3. **Active project persistence** — `activeProjectId` and `currentRunIdByProject` survive reload via `relay-demo-v2`.
+4. **Project keys** — unique across `projectsById`; stored uppercase; validated on create (`[A-Z0-9_-]`).
+5. **Project delete** — **cascade delete**: removing a project deletes its folders, cases, and runs. If the active project is deleted, the store activates another project or creates `"Demo Project"` / `DP` when none remain.
+6. **Dashboard scoping** — dashboard metrics (`RUN_CARDS`, attention/coverage panels) render only when `activeProject.seedTemplate === 'demo'`. Blank/user-created projects show a placeholder dashboard (zeroed summary cards + “Dashboard coming soon”).
+7. **Demo template cloning** — “Add demo project” clones from an **immutable in-code template** (`demo-template.ts`), never from live store state. Keys are incremental: `DP1`, `DP2`, … (base seed remains `DP`). All cloned entity ids are remapped for full project isolation.
+8. **Run case order** — `caseOrder[]` defines list order; executions map must align by case id.
+9. **Sealed run** — when `DemoRun.sealed === true`, result/step/defect mutations are blocked (`isRunSealed` in `RunsScreen`).
+10. **Folder tree** — `parentId` nullable; descendant filtering via `folderDescendantIds()`.
+11. **Status vocabulary** — case execution uses title-case (`Passed`, `Failed`, …); API uses lowercase enum (`pass`, `fail`, …) — mapping helpers in `demo-model.ts`.
+
+### Schema migration (localStorage)
+
+| Version | Shape | Migration |
+|---------|-------|-----------|
+| *(none / 1)* | `module: string`, flat folders/cases/runs | → v2 multi-project blob |
+| **2** | Multi-project without required keys | → v3: seed renamed to Demo Project / `DP`; all projects get required `key`; optional `description`; legacy `DEMO` key migrated to `DP` |
+| **3** | `Project { name, key, description?, seedTemplate? }`, key-based URLs | Current. Assignee normalization still runs; `seedTemplate: 'demo'` set on seed and cloned demo projects. |
+
+On migration failure: `console.error` and fall back to `buildInitialDemoState()` (seeded **Demo Project** / `DP`).
 
 ### Prototype gaps vs target
 
 | Target invariant | Prototype today |
 |------------------|-----------------|
-| Multi-project isolation | One implicit project per browser; module string is cosmetic |
+| Multi-project isolation | **Implemented** — client-side projects with per-project folders/cases/runs |
 | Normalized ULIDs everywhere | Opaque demo ids |
 | Human refs per project | Partially shown in seed copy only |
 | Plan → run spawn via API | Navigation only |
@@ -112,5 +128,9 @@ Preserve these mappings:
 | `stepResults[stepId]` | `run_step_results` |
 | `defects[]` strings | `run_defect_links.defect_ref` |
 | `state.module` | `projects.id` / project switcher (real scoping) |
+| `projectsById` / `activeProjectId` | `projects` table + session context |
+| `Folder.projectId` | `folders.project_id` |
+| `Case.projectId` | `test_cases.project_id` |
+| `DemoRun.projectId` | `test_runs.project_id` |
 
 Do not collapse demo `/runs` into `/runs/api` layout — wire data behind Riley's UI per [`MVP_FRONTEND_ONLY_SCOPE.md`](MVP_FRONTEND_ONLY_SCOPE.md).

@@ -1,4 +1,13 @@
-import type { DemoState } from './demo-model'
+import { buildInitialDemoState } from './demo-seed'
+import type { Case, DemoRun, DemoState, Folder, LegacyDemoState, Project } from './demo-model'
+import {
+  DEFAULT_SEED_PROJECT_ID,
+  DEFAULT_SEED_PROJECT_KEY,
+  DEMO_SCHEMA_VERSION,
+  newId,
+} from './demo-model'
+import { isProjectKeyUnique } from './project-selectors'
+import { keyFromName } from '../lib/project-keys'
 import { normalizeAssigneeName } from './team-users'
 
 function mapAuthor(name: string): string {
@@ -6,7 +15,7 @@ function mapAuthor(name: string): string {
 }
 
 /** One-time remap of legacy placeholder assignees in persisted demo state. */
-export function migrateDemoState(state: DemoState): DemoState {
+function migrateAssignees(state: DemoState): DemoState {
   const cases = state.cases.map((c) => ({
     ...c,
     assignee: normalizeAssigneeName(c.assignee),
@@ -31,4 +40,151 @@ export function migrateDemoState(state: DemoState): DemoState {
   }))
 
   return { ...state, cases, runs }
+}
+
+function hasMultiProjectShape(state: LegacyDemoState): state is DemoState {
+  return (
+    !!state.projectsById &&
+    !!state.activeProjectId &&
+    !!state.currentRunIdByProject &&
+    !!state.nextCaseNumByProject
+  )
+}
+
+function migrateToMultiProject(raw: LegacyDemoState): DemoState {
+  const projectId = newId('proj')
+  const legacyName = raw.module?.trim()
+  const isLegacySeedName = !legacyName || legacyName === 'Core Platform'
+  const projectName = isLegacySeedName ? 'Demo Project' : legacyName
+  const project: Project = {
+    id: projectId,
+    name: projectName,
+    key: isLegacySeedName ? DEFAULT_SEED_PROJECT_KEY : keyFromName(projectName),
+    description: isLegacySeedName ? 'Default demo workspace with seed cases, folders, and runs.' : undefined,
+    seedTemplate: isLegacySeedName ? 'demo' : undefined,
+    createdAt: new Date().toISOString(),
+  }
+
+  const folders: Folder[] = (raw.folders ?? []).map((f) => ({
+    ...f,
+    projectId: f.projectId ?? projectId,
+  }))
+  const cases: Case[] = (raw.cases ?? []).map((c) => ({
+    ...c,
+    projectId: c.projectId ?? projectId,
+  }))
+  const runs: DemoRun[] = (raw.runs ?? []).map((r) => ({
+    ...r,
+    projectId: r.projectId ?? projectId,
+  }))
+
+  const legacyRunId = raw.currentRunId ?? runs[0]?.id ?? ''
+  const legacyNextCaseNum = raw.nextCaseNum ?? 1
+
+  return {
+    schemaVersion: DEMO_SCHEMA_VERSION,
+    projectsById: { [projectId]: project },
+    activeProjectId: projectId,
+    folders,
+    cases,
+    runs,
+    currentRunIdByProject: { [projectId]: legacyRunId },
+    nextCaseNumByProject: { [projectId]: legacyNextCaseNum },
+  }
+}
+
+function ensureUniqueKey(state: DemoState, key: string, projectId: string): string {
+  let candidate = key.toUpperCase()
+  let n = 2
+  while (!isProjectKeyUnique({ ...state, projectsById: { ...state.projectsById } }, candidate, projectId)) {
+    candidate = `${key.toUpperCase()}_${n}`
+    n += 1
+  }
+  return candidate
+}
+
+function isClonedDemoKey(key: string | undefined): boolean {
+  return /^DP\d+$/i.test(key ?? '')
+}
+
+function isLegacyDemoKey(key: string | undefined): boolean {
+  const k = (key ?? '').toUpperCase()
+  return k === 'DEMO' || k === DEFAULT_SEED_PROJECT_KEY
+}
+
+function migrateProjectProperties(state: DemoState): DemoState {
+  const projectsById: Record<string, Project> = {}
+
+  for (const [id, project] of Object.entries(state.projectsById)) {
+    const isInitialSeed =
+      id === DEFAULT_SEED_PROJECT_ID ||
+      project.name === 'Core Platform' ||
+      project.key?.toLowerCase() === 'core' ||
+      (project.name === 'Demo Project' && isLegacyDemoKey(project.key))
+
+    let key = (isInitialSeed ? DEFAULT_SEED_PROJECT_KEY : project.key ?? keyFromName(project.name)).toUpperCase()
+    if (!isInitialSeed && key === 'DEMO') {
+      key = DEFAULT_SEED_PROJECT_KEY
+    }
+
+    const name =
+      isInitialSeed || project.name === 'Core Platform' ? 'Demo Project' : project.name
+
+    const seedTemplate =
+      project.seedTemplate ?? (isInitialSeed || isClonedDemoKey(key) ? ('demo' as const) : undefined)
+
+    let next: Project = {
+      ...project,
+      name,
+      key,
+      description: project.description,
+      seedTemplate,
+    }
+
+    if (isInitialSeed && !next.description) {
+      next.description = 'Default demo workspace with seed cases, folders, and runs.'
+    }
+
+    next.key = ensureUniqueKey(state, next.key, id)
+    projectsById[id] = next
+  }
+
+  return { ...state, schemaVersion: DEMO_SCHEMA_VERSION, projectsById }
+}
+
+function ensureActiveProject(state: DemoState): DemoState {
+  if (state.projectsById[state.activeProjectId]) return state
+
+  const ids = Object.keys(state.projectsById)
+  if (ids.length > 0) {
+    console.warn('[relay-demo] activeProjectId missing; falling back to first project')
+    return { ...state, activeProjectId: ids[0] }
+  }
+
+  console.warn('[relay-demo] No projects in state; re-seeding default project')
+  return buildInitialDemoState()
+}
+
+function ensureEntityProjectIds(state: DemoState): DemoState {
+  const activeId = state.activeProjectId
+  const folders = state.folders.map((f) => (f.projectId ? f : { ...f, projectId: activeId }))
+  const cases = state.cases.map((c) => (c.projectId ? c : { ...c, projectId: activeId }))
+  const runs = state.runs.map((r) => (r.projectId ? r : { ...r, projectId: activeId }))
+  return { ...state, folders, cases, runs }
+}
+
+/** Migrate persisted localStorage state to the current schema. Never throws. */
+export function migrateDemoState(raw: unknown): DemoState {
+  try {
+    const legacy = raw as LegacyDemoState
+    let state: DemoState = hasMultiProjectShape(legacy) ? legacy : migrateToMultiProject(legacy)
+    state = migrateAssignees(state)
+    state = migrateProjectProperties(state)
+    state = ensureEntityProjectIds(state)
+    state = ensureActiveProject(state)
+    return state
+  } catch (err) {
+    console.error('[relay-demo] Migration failed; resetting to seeded default state:', err)
+    return buildInitialDemoState()
+  }
 }
