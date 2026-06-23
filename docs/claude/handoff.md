@@ -16,18 +16,22 @@ Claude is a **planning and prompt-drafting assistant**. It does not implement ch
 ---
 
 ## Active branch
-`mvp-test-cases` (branched from `mvp-main`)
+`mvp-test-runs` (branched from `mvp-test-cases`)
 
 ---
 
 ## Schema version
-**Current: v8** (v9 pending task-07c execution)
+**Current: v11**
 
 | Version | What changed | Migration |
 |---------|-------------|-----------|
 | v5 | Baseline before admin panel work | — |
 | v6 | Added `activeCustomFieldIds: string[]` and `projectSettings?: ProjectSettings` to `Project` | v5→v6 adds `activeCustomFieldIds: []` to any project missing it |
 | v7 | Added `template`, `references`, `summary`, `customFieldValues` to `Case` | v6→v7 backfills new fields with defaults on existing cases |
+| v8 | Added `caseKey: string` to `Case`; added `nextCaseNumByProject` to `DemoState` | v7→v8 generates `TC-XXXXX` keys for all existing cases; seeds `nextCaseNumByProject` from existing case counts |
+| v9 | Fixed `addCase` to use `newId('case')` — case ids are now globally unique across projects | v8→v9 remaps any case id matching `/^TC-\d{4}$/` to a fresh `newId('case')`; rewrites matching keys in `run.executions` and `run.caseOrder` |
+| v10 | Added `resultNotes/testedAt/testedBy` to `CaseExecution`; `executionLog: ExecutionLogEntry[]` to `DemoRun` | v9→v10 adds `executionLog: []` to all runs; backfills missing execution fields with defaults |
+| v11 | (pending task-06) Added `createdAt?: string` to `Case` | v10→v11 sets `createdAt = updatedAt` for all existing cases |
 | v8 | Added `caseKey: string` to `Case`; added `nextCaseNumByProject` to `DemoState` | v7→v8 generates `TC-XXXXX` keys for all existing cases; seeds `nextCaseNumByProject` from existing case counts |
 | v9 | Fixed `addCase` to use `newId('case')` — case ids are now globally unique across projects | v8→v9 remaps any case id matching `/^TC-\d{4}$/` to a fresh `newId('case')`; rewrites matching keys in `run.executions` and `run.caseOrder` |
 
@@ -54,11 +58,45 @@ Cursor prompts are now organised under `docs/cursor-prompts/mvp-test-cases/`.
 | Task 07d | Project switch reversion race fix in `ProjectRouteSync` (removed `state.activeProjectId` from effect deps, reads via ref instead) | `d6a163e` |
 | Task 08 | Keyword search bar in tc-bar; "Create test run" dropdown with folder-scope and all-cases options; name modal with Enter/Escape; navigates to `/runs` on create | `8c7ac23` |
 
-### Pending Cursor prompts (not yet executed)
+### Tasks 01–02 — Complete ✅
 
-None. Branch is feature-complete and ready for PR.
+| Task | What it delivered | Commit |
+|------|------------------|--------|
+| Task 01 | Schema v10, `ExecutionLogEntry`, `CaseExecution.resultNotes/testedAt/testedBy`, `DemoRun.executionLog`, `UPDATE_RUN` + `editRun()`, route `/testruns/tr/[runKey]/tc/[caseKey]/page.tsx`, `testRunCasePath()` + `parseTestRunCaseKey()` | `b7a7b5b` |
+| Task 02 | RunsScreen overhaul: caseKey display, URL sync, folder grouping, status-click filter, rich filter panel, team summary, result notes, History tab, EditRunModal | — |
 
-### Task 07c / 07d — pending bug fixes
+### Tasks 03–07 — Feedback fixes
+
+| Task | What it delivered | Status |
+|------|------------------|--------|
+| Task 03 | URL format: `cases`→`testcases` slug, `caseKeyToSlug`/`slugToCaseKey` helpers, `TC-` prefix stripped from URL segments, `/testcases` legacy redirect | ✅ Complete |
+| Task 04 | Tab restructure: remove Activity tab, merge Steps into Details, arrow key navigation (↑↓), scrollable `CreateCaseModal` | ✅ Complete |
+| Task 05 | Run management: auto-open first/last run, Testiny-style empty-run state, `CreateRunModal` creates empty runs, no-cases guards, navigate to new run after creation | ✅ Complete |
+| Task 05b | Fix project-switch flicker: `projectMismatch` guard in RunsScreen (3 effects) and CasesScreen (URL-sync effect) | ✅ Complete (RunsScreen fully fixed; CasesScreen residual flicker deferred — see Known Bugs) |
+| Task 06 | Schema v11: `Case.createdAt`; Testiny-style sparkline tooltip (link to run); case ID hover tooltip in runs (link to test case, created/modified) | ✅ Complete |
+| Task 07 | `ADD_CASES_TO_RUN` action, `AddCasesToRunModal` (searchable, folder-grouped, checkboxes), "+ Add cases" button in RunsScreen, wired empty-run button | ✅ Complete |
+| Task 05 | Run management: auto-open first/last run, Testiny-style empty-run state, `CreateRunModal` creates empty runs, no-cases guards, navigate to new run after creation |
+| Task 06 | Schema v11: `Case.createdAt`; Testiny-style sparkline tooltip (link to run); case ID hover tooltip in runs (link to test case, created/modified) | ✅ Complete |
+| Task 07 | Add cases to run: `ADD_CASES_TO_RUN` action, `AddCasesToRunModal` (searchable, folder-grouped, checkboxes), "+ Add cases" button in RunsScreen | ✅ Complete |
+
+### Pending
+
+Task 07b — **Complete** (Cursor confirmed build passes, all 9 fixes applied). Commit prompt at `task-07b-commit.md` — may still need to be run.
+
+Task 07c — feedback fixes on Task 07b. **Prompt drafted** at `docs/cursor-prompts/mvp-test-runs/task-07c-runs-ui-polish-2.md`. 5 fixes verified against live Testiny:
+1. Step-comment hyperlinking in Comments tab (click step label → jump to step in Details)
+2. Defects/Requirements tabs corrected per context (interactive in correct screen, read-only in the other)
+3. Create test run button fully guarded (run picker dropdown missed in 07b)
+4. Team/Defects/Details tabbed panel next to pie chart; ec-pane min width → 475px, default → 500px
+5. Delete safeguard: modal warning listing affected open runs; DELETE_CASE cascades to unsealed runs
+
+**Key Testiny finding (item 5):** Deleting a test case removes it from open (unsealed) runs. Sealed runs are left untouched as immutable historical records. Warning dialog lists affected run keys.
+
+Task 07d — feedback fixes on Task 07b/07c. **Prompt drafted** at `docs/cursor-prompts/mvp-test-runs/task-07d-runs-ui-polish-3.md`. 2 fixes:
+1. Track "Record was created" in History tab when a case is added to a run — `ExecutionLogEntry` gains `event?: 'created'`; `ADD_CASES_TO_RUN` appends creation log entries; History tab renders "Record was created" with `var(--accent)` dot
+2. Summary tabbed panel height to match donut chart (`align-items: stretch` on parent); Team tab shows "N cases assigned" per member; clicking a member toggles `advFilter.assignee` to filter the run list
+
+### Task legacy 07c / 07d — legacy bug fixes
 
 After Task 07b ran, two additional bugs were found:
 
@@ -76,22 +114,35 @@ After Task 07b ran, two additional bugs were found:
 - **Always run `pnpm build` before committing.** Zero TS errors required.
 - **Dev server restart command:** `cd /Users/dev/Projects/Relay && bash scripts/reset-web-dev.sh && pnpm dev`
 - **Commit after each task** as a checkpoint for easy rollback.
-- **Committing doc changes** — after providing a commit message for `docs/claude/**` or `docs/cursor-prompts/**` edits, always offer to run the commit directly. Append `Co-authored-by: Claude <claude@anthropic.com>` to the message body.
+- **Committing doc changes** — after providing a commit message for `docs/claude/**` or `docs/cursor-prompts/**` edits, always offer to run the commit directly. Append `Co-authored-by: Claude <claude@anthropic.com>` to the message body. The repo has a local git config (`user.name=a-collaborator`, `user.email=56097048+noel-q@users.noreply.github.com`) — do NOT override it with `GIT_AUTHOR_*` or `GIT_COMMITTER_*` env vars; just run `git commit` directly and the local config will be used.
 - **No backend work.** If a task appears to require it, stop and ask for confirmation.
 
 ---
 
 ## Gotchas encountered
 
-- **Git amend broke the merge commit** when run from the sandbox (set the wrong committer, caused 57 files to appear unstaged). Fix: `git reset --hard origin/mvp-main` from the user's terminal, then re-amend with the correct `GIT_COMMITTER_NAME` env var.
-- **`.git/HEAD.lock`** blocked amend from the sandbox — user had to remove it manually from their terminal.
+- **Git amend broke the merge commit** when run from the sandbox (set the wrong committer, caused 57 files to appear unstaged). Fix: `git reset --hard origin/mvp-main` from the user's terminal, then re-amend. Do not pass `GIT_COMMITTER_NAME` env vars — the repo has a local git config that handles identity correctly.
+- **`.git/HEAD.lock`** blocked amend from the sandbox — user had to remove it manually from their terminal. The sandbox cannot `rm` this file; always ask the user to remove it if it appears.
+- **Do not override git identity with env vars** — the repo local config sets `user.name=a-collaborator` / `user.email=56097048+noel-q@users.noreply.github.com`. Passing `GIT_AUTHOR_NAME` or `GIT_COMMITTER_NAME` overrides this and causes commits to appear under the wrong author.
 - **`adminSettings` is not in the default `useFresh()` destructure** in CasesScreen — fixed in Task 03; it is now destructured there.
 - **Case detail panel drag direction**: right-anchored panels need `start - dx` not `start + dx` — covered in task-03b prompt.
 - **`formatRunKey` exists in `demo-model.ts`** — Task 06's `formatCaseKey` should follow the exact same pattern and live next to it.
 - **`router.replace` across different page files causes full remount** — `/cases` and `/cases/tc/[caseKey]` are backed by different `page.tsx` files. Any `router.replace` between them remounts the component. Always use `window.history.replaceState` for in-component URL updates that should not trigger navigation. `ProjectRouteSync` still uses `router.replace` correctly for the unknown-project redirect case.
 - **`window.history.replaceState` during an in-flight `router.push` aborts it** (Next.js 15) — This is why the CasesScreen URL sync effect (which calls `window.history.replaceState`) must not fire with stale project data during a project switch. Fixed in task-07d by preventing `ProjectRouteSync` from reverting state mid-navigation.
+- **Project-switch flicker in RunsScreen (task-05b)** — `setActiveProject(P2)` fires synchronously before `router.push` commits. React re-renders with P2 state while `params.runKey` and `pathname` still show P1's run. The unknown-run redirect and auto-open effects both fire in this window, creating racing navigations. Fix: derive `projectMismatch` from `pathname`'s project key vs `activeProject.key`; bail out of all navigation/replaceState effects when they disagree. Same guard added to CasesScreen's URL-sync effect. **Fully fixed in RunsScreen. CasesScreen still has residual flicker (see Known Bugs).**
 - **`ProjectRouteSync` must not depend on `state.activeProjectId`** — Adding it to deps causes the effect to fire when the switcher dispatches `setActiveProject`, while `pathname` still reads the old URL, creating a reversion race. Use a ref to read the latest value without triggering re-runs.
 - **`CreateCaseModal` is always mounted** (returns `null` when closed, not unmounted). `useState` initialises only once. Use a `useEffect` watching `createCaseOpen` to reset field values each time the modal opens.
+
+---
+
+## Known bugs
+
+See **`docs/claude/known-bugs.md`** for the full investigation log. Summary:
+
+| ID | Screen | Status |
+|----|--------|--------|
+| BUG-01 | Project switch fails (CasesScreen) | Partially fixed — RunsScreen resolved in task-05b; CasesScreen still flickering |
+| BUG-02 | Residual project-switch flicker (CasesScreen) | Deferred — visual only, switch still completes |
 
 ---
 
