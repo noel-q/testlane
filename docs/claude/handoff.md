@@ -1,0 +1,70 @@
+# Claude Session Handoff
+
+> Read this at the start of every new Claude (Cowork) session on this project.
+> Update this file at the end of any session where meaningful work was done.
+
+---
+
+## Claude's role (read this first)
+Claude is a **planning and prompt-drafting assistant**. It does not implement changes to project source files.
+
+- Feature work → draft a Cursor agent prompt in `docs/cursor-prompts/`, then hand it to the user to run in Cursor.
+- The only files Claude writes freely are `docs/claude/**` and `docs/cursor-prompts/**`.
+- All actual code/config changes are made by Cursor agents working from those prompts.
+- If explicitly asked to make a specific file change, that's the exception — not the default.
+
+---
+
+## Active branch
+`mvp-requirements-defects-slice` (based on `origin/mvp-main` @ 50c0e1e)
+
+---
+
+## Schema version
+**Current: v14**
+
+| Version | What changed | Migration |
+|---------|-------------|-----------|
+| v14 | Local **Requirement** and **Defect** entities; `requirementsById`, `defectsById`, `Case.requirementIds`, `nextRequirementNumByProject`, `nextDefectNumByProject`; REQ/DEF keys; case requirements create/link; run defects create/link (Failed/Blocked); view-only cross-tabs | v13→v14 seeds empty collections + `requirementIds: []` on cases |
+| v13 | Test Plans — `TestPlan`, `TestQuery`, `QueryCondition`, `plansById`, `nextPlanNumByProject`, `resolvePlanCases()`, seed plans | v12→v13 |
+| v12 | User/role access MVP | v11→v12 via `migrateUserAccessV12` |
+
+---
+
+## Completed work (this branch — mvp-requirements-defects-slice)
+
+### Requirements & Defects frontend slice ✅ (uncommitted)
+
+| Area | What it delivered |
+|------|------------------|
+| Data model | `Requirement`, `Defect` types; schema v14; migration; selectors |
+| FreshProvider | `createRequirement`, `linkRequirementToCase`, `createDefectFromExecution`, `linkDefectToExecution` |
+| Test Cases | Requirements tab: create/link/view; Defects tab: view-only from run links |
+| Test Runs | Requirements tab: view-only from case; Defects tab: create/link when Failed/Blocked + unsealed |
+| Defects module | Merges local `DEF-*` with static mock list |
+| Docs | user-guide, feature-flow, AS_BUILT_SNAPSHOT, DOMAIN_MODEL, FRONTEND_CONTRACTS |
+
+---
+
+## Known limitations (this slice)
+
+- No dedicated Requirements module screen
+- No requirement coverage dashboards or traceability matrix
+- No external Jira/integration sync
+- Admin audit log does not record project-level requirement/defect activity (admin Settings/Data area only)
+- Legacy seed `TI-*` strings on executions remain as display-only external refs
+- Defects module: create button still disabled; no full CRUD
+
+---
+
+## QA evidence
+
+See `/tmp/relay-qa-mvp-requirements-defects-slice/qa-report.md` after smoke test.
+
+---
+
+## Gotchas
+
+- Workspace folder `Relay-riley-local` is a zip wrapper; **git repo root** is `Relay/` subdirectory.
+- Canonical localStorage key: `relay-demo-v2`
+- Defect create/link gated on execution status **Failed** or **Blocked** only
