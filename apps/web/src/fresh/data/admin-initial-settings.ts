@@ -96,13 +96,13 @@ function seedUsers(): AdminUser[] {
   return [
     user(SEED_USER_IDS.demo, 'Demo', 'User', 'demo@relay.app', 'Owner', 'Active', NOW),
     user(SEED_USER_IDS.riley, 'Riley', 'Chen', 'riley.chen@example.com', 'Administrator', 'Active', ago(HOUR)),
-    user(SEED_USER_IDS.noel, 'Noel', 'Quadri', 'noel.quadri@relay-dev.local', 'Administrator', 'Active', ago(3 * HOUR)),
+    user(SEED_USER_IDS.noel, 'Noel', 'Quadri', 'noel.quadri@example.com', 'Administrator', 'Active', ago(3 * HOUR)),
     user(SEED_USER_IDS.tom, 'Tom', 'Bright', 'tom.bright@example.com', 'Run Manager', 'Active', ago(DAY)),
-    user(SEED_USER_IDS.owen, 'Owen', 'Marsh', 'james.osullivan@relay-dev.local', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'marcus.webb@relay-dev.local', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
-    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'priya.nair@relay-dev.local', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'viewer@relay-dev.local', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
-    user(SEED_USER_IDS.hana, 'Hana', 'Lindqvist', 'hana.lindqvist@relay-dev.local', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
+    user(SEED_USER_IDS.owen, 'Owen', 'Marsh', 'owen.marsh@example.com', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'devon.reyes@example.com', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
+    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@example.com', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@example.com', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
+    user(SEED_USER_IDS.hana, 'Hana', 'Lindqvist', 'hana.lindqvist@example.com', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
   ]
 }
 

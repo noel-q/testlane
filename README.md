@@ -105,13 +105,13 @@ four values, so it's a compressed mapping, not a 1:1 match.
 
 | Email | Name | Global role (DB) | Admin role |
 |-------|------|-------------|------------|
-| `noel.quadri@relay-dev.local` | Noel Quadri | super_admin | Administrator |
+| `noel.quadri@example.com` | Noel Quadri | super_admin | Administrator |
 | `riley.chen@example.com` | Riley Chen | admin | Administrator |
-| `priya.nair@relay-dev.local` | Elena Voss | contributor | Editor |
-| `marcus.webb@relay-dev.local` | Devon Reyes | contributor | Run Executor |
-| `james.osullivan@relay-dev.local` | Owen Marsh | contributor | Run Executor |
-| `viewer@relay-dev.local` | Sam Okafor | contributor | Editor |
-| `hana.lindqvist@relay-dev.local` | Hana Lindqvist | viewer | Viewer |
+| `elena.voss@example.com` | Elena Voss | contributor | Editor |
+| `devon.reyes@example.com` | Devon Reyes | contributor | Run Executor |
+| `owen.marsh@example.com` | Owen Marsh | contributor | Run Executor |
+| `sam.okafor@example.com` | Sam Okafor | contributor | Editor |
+| `hana.lindqvist@example.com` | Hana Lindqvist | viewer | Viewer |
 | `tom.bright@example.com` | Tom Bright | contributor | Run Manager |
 
 Visiting any app route while logged out redirects to `/login`. `/api/runs/*` is the one
