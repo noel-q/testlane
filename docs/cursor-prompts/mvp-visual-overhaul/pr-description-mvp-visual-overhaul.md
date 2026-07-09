@@ -2,61 +2,87 @@
 
 ## Summary
 
-Applies the approved **Compass (Example Corp)** visual system across the entire Relay web app as a pure re-skin — colours, typography, spacing, radii, and component chrome retargeted via CSS tokens and shared classes, with **zero behaviour, route, schema, or data changes**. Entry point: every screen under `/:projectKey/*` and the global `/admin/*` area. The protected three-pane Test Runs execution workspace and `/runs/api` retain identical structure, keyboard flow, and result-recording behaviour.
+Applies the approved **Compass (Example Corp)** visual system across the entire Relay web app in two phases: Phase 1 retargets CSS tokens and shared classes for a pure re-skin; Phase 2 adopts the mockup's information architecture — new demo screens, sidebar/topbar restructuring, and full per-screen layout rebuilds for Dashboard, Test Cases, Test Plans, Test Runs, Defects, and Audit History. Entry point: every screen under `/:projectKey/*` and the global `/admin/*` area. The protected three-pane Test Runs execution workspace and `/runs/api` retain identical keyboard flow and result-recording behaviour. Schema stays v14 throughout.
 
 ---
 
 ## What's included
 
-### Foundation & shell (task-01)
+### Foundation & shell (Phase 1 — tasks 01–02)
 
 **Visual overhaul: Apply Compass token foundation and app shell** ([`b2961d7`](https://github.com/qhedroid/Relay/commit/b2961d7))
 - Compass `:root` tokens in `fresh.css` (navy sidebar, Example Co blue accent, gray ramp, status colours)
 - Shared primitives: `.btn`, `.panel`, `.tbl`, `.pill`, `.chip`, `.prog`, result buttons
-- Open Sans body font; Gotham SSm `@font-face` declared (files pending — Open Sans fallback)
+- Gotham SSm display font wired; Open Sans body
 - Sidebar reskin: 216px dark blue, white-chip active state, 68px collapsed rail
 - Top bar reskin: 56px, project switcher, ⌘K search, module switcher chrome
 - `docs/product/design-system.md` rewritten with Compass token set
-
-### Dashboard & remaining screens (task-02)
 
 **Visual overhaul: Reskin dashboard and remaining screens** ([`e379b13`](https://github.com/qhedroid/Relay/commit/e379b13))
 - Dashboard metric cards, donut status colours, active run card hover, needs-attention stripes
 - `RunDonut` / `RunStatusInfographic` Compass colour constants
 - Defects, Audit, per-project Settings, modals, placeholders — Compass shadow/radius/form chrome
-- Source banners → Compass warning/accent/gray tints
 
-### Test Cases & Test Plans (tasks 03 + 05)
+### Test Cases, Test Plans, Test Runs, Admin (Phase 1 — tasks 03–06)
 
 **Visual overhaul: Reskin test cases and test plans** ([`02843c4`](https://github.com/qhedroid/Relay/commit/02843c4))
-- Test Cases: toolbar search chrome, bulk bar accent tint, folder tree active rows, detail panel display type, step chips, quick-create inputs
-- Test Plans: list pane white surface + accent-lt selection, detail header/tabs, overview cards, query-group builder, run history tables, `RunResultBar` status tokens
+- Test Cases: toolbar search chrome, bulk bar accent tint, folder tree active rows, detail panel display type, step chips
+- Test Plans: list pane white surface + accent-lt selection, detail header/tabs, overview cards, query-group builder, run history tables
 
-### Test Runs — protected UX (task-04)
+**Visual overhaul: Reskin test runs and admin panel** ([`a9119bc`](https://github.com/qhedroid/Relay/commit/a9119bc))
+- `prototype-runs.css`: token-aligned result buttons, Compass keycaps, pane/step card radii, popover shadows
+- `admin.css`: sidebar white-chip active, Compass form chrome, table/badge/card/modal tokens
+- Protected UX: no changes to keyboard bindings, auto-advance, or `/runs/api`
 
-**Visual overhaul: Reskin test runs execution workspace** (pending commit)
-- `prototype-runs.css`: token-aligned result buttons (blocked active = dark text on amber), Compass keycaps, pane/step card radii, popover shadows
-- Scoped `.runs-v12` polish for case selection, filter tabs, execution detail chrome
-- **No changes** to `RunsScreen.tsx`, `TestRunsTopbar.tsx`, keyboard bindings, auto-advance, or `/runs/api`
+### Shell IA & new screens (Phase 2 — tasks 07–08)
 
-### Admin / Project Settings (task-06)
+**Visual overhaul: Restructure shell nav and global topbar** ([`5e669eb`](https://github.com/qhedroid/Relay/commit/5e669eb))
+- Sidebar mockup nav order/grouping (Dashboard, My Work, Testing, Traceability); Title Case labels; Tabler icons for new items
+- Removed Pinned Modules + Integrations; single "Project Settings" → `/admin` (sidebar swap preserved)
+- Global topbar cluster: New test case, New test run, AI Studio, Notifications, Help
+- Route stubs for six new screens; `/[projectKey]/settings` redirects to `/admin`
 
-**Visual overhaul: Reskin admin panel** (pending commit)
-- `admin.css`: sidebar white-chip active (matches main shell), Compass form chrome (34px inputs, focus rings), table/badge/card/modal tokens
-- Toggles checked → `--pass`; selected table rows → `--accent-lt`
-- Admin remains a separate global area (not merged into project sidebar)
-- Lucide icons retained; no CRUD/RBAC changes
+**Visual overhaul: Build six new demo screens** ([`eb6d956`](https://github.com/qhedroid/Relay/commit/eb6d956))
+- Login (`/:key/login`), My Work, Milestones, Requirements, Reports, AI Studio — static/demo shells with mock content
+- Requirements uses live `activeRequirements` when populated, else static `REQ-*` demo list
+- Shared screen CSS: `.page-head`, `.kpi-strip`, `.screen-row`, login full-bleed layout
+
+### Per-screen layout rebuilds (Phase 2 — tasks 09–13)
+
+**Visual overhaul: Rebuild dashboard from mockup layout** ([`cfed6e7`](https://github.com/qhedroid/Relay/commit/cfed6e7))
+- KPI strip, completion donut + legend, results-over-time chart, assignee bars, open runs, milestones slice, needs-attention panel
+- All metrics wired to live `FreshProvider` selectors — never mockup hardcoded numbers
+- Page header discarded per Riley's ask
+
+**Visual overhaul: Rebuild test cases hybrid layout** ([`e77ee61`](https://github.com/qhedroid/Relay/commit/e77ee61))
+- Folder tree + case list + detail panel restyled to mockup; toolbar actions moved from `FreshTopbar` to case-list pane
+- All CRUD, drag, filter, keyboard behaviour unchanged
+
+**Visual overhaul: Rebuild test plans layout** ([`cd5af30`](https://github.com/qhedroid/Relay/commit/cd5af30))
+- Plan list/detail panes, tabs, overview cards, query builder, run history — mockup layout with live `resolvePlanCases()` data
+
+**Visual overhaul: Rebuild test runs layout** ([`a78cee0`](https://github.com/qhedroid/Relay/commit/a78cee0))
+- Queue pane + exec detail pane mockup structure; result footer with icon buttons + keyboard legend
+- Protected UX verified unchanged (P/F/B/S, auto-advance, arrow keys — Riley manual sign-off 2026-07-09)
+
+**Visual overhaul: Rebuild defects, audit, and admin polish** (pending commit — task-13)
+- Defects: mockup `.gl-table` toolbar (All defects + count + status chips + Details toggle), `.tbl` table, detail panel; live `activeDefects` preserved
+- Audit History: mockup event-row styling (circular icon chips, timestamps, ref links); page header kept; filter tabs unchanged
+- Admin/Project Settings: section card treatment, 240px/1fr form rows, table/card refinements in `admin.css`
 
 ---
 
 ## ⚠️ Caveats
 
-- **Gotham SSm font files** are not yet in `public/fonts/gotham-ssm/` — `@font-face` rules are declared but browsers 404 the woff2 files and fall back to Open Sans. Drop licensed files to activate display font.
-- **Blocked status colour** deliberately changed to Compass amber (`#E4AF03`, text `#8C6A00`) — approved mockup alignment.
-- **Skipped status colour** deliberately kept as the app's existing purple (`#4527A0`) — not changed to gray.
-- **Icon libraries unchanged** — Tabler (`ti`) in fresh app, Lucide in admin. Material Icons Round glyph parity is out of scope.
-- Mockup-only screens (My Work, Milestones, standalone Requirements, AI Studio) not built — not in scope.
-- No dark mode — light mode pinned.
+- **`/[projectKey]/settings` → `/admin` redirect** (task-07): per-project `SettingsScreen` orphaned from sidebar; route redirects cleanly, component left in repo
+- **Page headers discarded** on Dashboard, Test Cases, Test Plans, Test Runs, Defects — Audit History is the exception (header kept per Riley's ask). Defects page-head removal is a task-13 judgement call; easy to reverse
+- **Requirements data source** (task-08): uses live `activeRequirements` when demo data exists, otherwise falls back to static `REQ-*` rows
+- **Reduced-fidelity dashboard panels**: milestones slice uses static placeholder content linking to `/milestones`; some mockup KPI sublines simplified
+- **Blocked status colour** deliberately changed to Compass amber (`#E4AF03`, text `#8C6A00`) — approved mockup alignment
+- **Skipped status colour** deliberately kept as the app's existing purple (`#4527A0`) — not changed to gray
+- **Icon libraries unchanged** — Tabler (`ti`) in fresh app, Lucide in admin. Material Icons Round glyph parity is out of scope
+- New screens (Login, My Work, Milestones, Requirements, Reports, AI Studio) are static/demo shells — no backend wiring
+- No dark mode — light mode pinned
 
 ---
 
@@ -65,9 +91,8 @@ Applies the approved **Compass (Example Corp)** visual system across the entire 
 - **Build:** `pnpm build` — PASS (28 routes, no type/lint errors)
 - **localStorage:** key `relay-demo-v2`, schema **v14** unchanged, no migrations
 - **Manual smoke checks:**
-  - `/DP/dashboard`, `/DP/testcases`, `/DP/testruns`, `/DP/plans`, `/DP/defects`, `/DP/settings`, `/DP/audit` — all HTTP 200
+  - Phase 2 routes: `/DP/dashboard`, `/DP/testcases`, `/DP/testruns`, `/DP/plans`, `/DP/defects`, `/DP/audit`, `/DP/login`, `/DP/mywork`, `/DP/milestones`, `/DP/requirements`, `/DP/reports`, `/DP/aistudio` — all HTTP 200 (production build)
+  - Admin: `/admin/users`, `/admin/roles`, `/admin/audit-log`, `/admin/profile`, `/admin/account`, `/admin/organization`, `/admin/projects`, `/admin/api-keys`, `/admin/integrations`, `/admin/custom-fields`, `/admin/automation` — all HTTP 200
   - `/runs/api` — HTTP 200, workspace untouched
-  - `/admin/profile`, `/admin/account`, `/admin/organization`, `/admin/projects`, `/admin/users`, `/admin/roles`, `/admin/audit-log`, `/admin/api-keys`, `/admin/integrations`, `/admin/custom-fields`, `/admin/automation` — all HTTP 200
-  - Test Runs protected UX (Playwright): Pass/Fail/Blocked/Skip buttons, auto-advance, P/F/B/S + arrow keys, detail open/close, status filter — all PASS
-  - Screenshots: `/tmp/relay-qa-mvp-visual-overhaul/testruns.png`, `admin-users.png`, `testcases.png`, `plans.png`
+  - Test Runs protected UX: manually verified by Riley after task-12 (P/F/B/S, auto-advance, arrow keys); task-13 does not touch execution code
   - Full QA report: `/tmp/relay-qa-mvp-visual-overhaul/qa-report.md`
