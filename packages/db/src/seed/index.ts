@@ -4,7 +4,7 @@ import { config as loadEnv } from 'dotenv'
 import { closeDb, getDb } from '../index'
 import { clearSeedData } from './clear'
 import { ids, seedRefs, SEED_ORG_SLUG } from './ids'
-import { insertSeedData } from './insert'
+import { insertSeedData, SEED_DEV_PASSWORD } from './insert'
 
 const monorepoRoot = path.resolve(process.cwd(), '../..')
 loadEnv({ path: path.join(monorepoRoot, '.env') })
@@ -47,6 +47,15 @@ export async function runSeed(): Promise<void> {
   console.log('  projectId:', seedRefs.projectId)
   console.log('  testPlanId:', seedRefs.testPlanId)
   console.log('  createdBy:', seedRefs.createdBy, '(Riley Chen, admin)')
+  console.log('')
+  console.log('Local dev login — shared password for all seed users:')
+  console.log(' ', SEED_DEV_PASSWORD)
+  console.log('  noel.quadri@relay-dev.local     (Noel Quadri, super_admin)')
+  console.log('  riley.chen@example.com    (Riley Chen, admin)')
+  console.log('  priya.nair@relay-dev.local      (Elena Voss, contributor)')
+  console.log('  marcus.webb@relay-dev.local     (Devon Reyes, admin)')
+  console.log('  james.osullivan@relay-dev.local (Owen Marsh, contributor)')
+  console.log('  viewer@relay-dev.local          (Sam Okafor, viewer)')
 }
 
 async function main(): Promise<void> {
