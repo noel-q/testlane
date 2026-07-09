@@ -92,20 +92,27 @@ Expect `"status":"ok"` and `"mysql":"ok"`.
 ## Local dev login
 
 After `pnpm db:seed`, the app has real NextAuth-backed login (JWT session, Credentials
-provider). All six seed users share one local-dev password:
+provider). All eight seed users share one local-dev password:
 
 ```
 relay-dev-2026
 ```
 
-| Email | Name | Global role |
-|-------|------|-------------|
-| `noel.quadri@relay-dev.local` | Noel Quadri | super_admin |
-| `riley.chen@example.com` | Riley Chen | admin |
-| `priya.nair@relay-dev.local` | Elena Voss | contributor |
-| `marcus.webb@relay-dev.local` | Devon Reyes | admin |
-| `james.osullivan@relay-dev.local` | Owen Marsh | contributor |
-| `viewer@relay-dev.local` | Sam Okafor | viewer |
+The "Admin role" column is the closest equivalent in the Admin panel's separate, more granular
+role model (Owner/Administrator/Project Administrator/Editor/Run Manager/Run
+Executor/Viewer — see `apps/web/src/fresh/data/rbac.ts`); the DB's `globalRole` enum only has
+four values, so it's a compressed mapping, not a 1:1 match.
+
+| Email | Name | Global role (DB) | Admin role |
+|-------|------|-------------|------------|
+| `noel.quadri@relay-dev.local` | Noel Quadri | super_admin | Administrator |
+| `riley.chen@example.com` | Riley Chen | admin | Administrator |
+| `priya.nair@relay-dev.local` | Elena Voss | contributor | Editor |
+| `marcus.webb@relay-dev.local` | Devon Reyes | contributor | Run Executor |
+| `james.osullivan@relay-dev.local` | Owen Marsh | contributor | Run Executor |
+| `viewer@relay-dev.local` | Sam Okafor | contributor | Editor |
+| `hana.lindqvist@relay-dev.local` | Hana Lindqvist | viewer | Viewer |
+| `tom.bright@example.com` | Tom Bright | contributor | Run Manager |
 
 Visiting any app route while logged out redirects to `/login`. `/api/runs/*` is the one
 exception — it still authenticates via the legacy `x-relay-user-id` dev header pending a

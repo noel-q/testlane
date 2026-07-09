@@ -63,7 +63,9 @@ export async function insertSeedData(
       orgId: ids.org,
       email: 'marcus.webb@relay-dev.local',
       name: 'Devon Reyes',
-      globalRole: 'admin',
+      // Run Executor (frontend admin role) -> contributor. Was 'admin'; downgraded
+      // to match the "Run Executor" designation from Riley's 2026-07-09 role pass.
+      globalRole: 'contributor',
       isActive: true,
       passwordHash: devPasswordHash,
     },
@@ -72,7 +74,7 @@ export async function insertSeedData(
       orgId: ids.org,
       email: 'james.osullivan@relay-dev.local',
       name: 'Owen Marsh',
-      globalRole: 'contributor',
+      globalRole: 'contributor', // Run Executor
       isActive: true,
       passwordHash: devPasswordHash,
     },
@@ -81,7 +83,27 @@ export async function insertSeedData(
       orgId: ids.org,
       email: 'viewer@relay-dev.local',
       name: 'Sam Okafor',
-      globalRole: 'viewer',
+      // Editor (frontend admin role) -> contributor. Was 'viewer'; upgraded to
+      // match the "Editor" designation from Riley's 2026-07-09 role pass.
+      globalRole: 'contributor',
+      isActive: true,
+      passwordHash: devPasswordHash,
+    },
+    {
+      id: ids.users.hana,
+      orgId: ids.org,
+      email: 'hana.lindqvist@relay-dev.local',
+      name: 'Hana Lindqvist',
+      globalRole: 'viewer', // Viewer
+      isActive: true,
+      passwordHash: devPasswordHash,
+    },
+    {
+      id: ids.users.tom,
+      orgId: ids.org,
+      email: 'tom.bright@example.com',
+      name: 'Tom Bright',
+      globalRole: 'contributor', // Run Manager -> contributor (DB has no distinct Run Manager role)
       isActive: true,
       passwordHash: devPasswordHash,
     },
