@@ -35,7 +35,7 @@ export async function insertSeedData(
     {
       id: ids.users.noel,
       orgId: ids.org,
-      email: 'noel.quadri@relay-dev.local',
+      email: 'noel.quadri@example.com',
       name: 'Noel Quadri',
       globalRole: 'super_admin',
       isActive: true,
@@ -53,7 +53,7 @@ export async function insertSeedData(
     {
       id: ids.users.priya,
       orgId: ids.org,
-      email: 'priya.nair@relay-dev.local',
+      email: 'elena.voss@example.com',
       name: 'Elena Voss',
       globalRole: 'contributor',
       isActive: true,
@@ -62,7 +62,7 @@ export async function insertSeedData(
     {
       id: ids.users.marcus,
       orgId: ids.org,
-      email: 'marcus.webb@relay-dev.local',
+      email: 'devon.reyes@example.com',
       name: 'Devon Reyes',
       // Run Executor (frontend admin role) -> contributor. Was 'admin'; downgraded
       // to match the "Run Executor" designation from Riley's 2026-07-09 role pass.
@@ -73,7 +73,7 @@ export async function insertSeedData(
     {
       id: ids.users.james,
       orgId: ids.org,
-      email: 'james.osullivan@relay-dev.local',
+      email: 'owen.marsh@example.com',
       name: 'Owen Marsh',
       globalRole: 'contributor', // Run Executor
       isActive: true,
@@ -82,7 +82,7 @@ export async function insertSeedData(
     {
       id: ids.users.viewer,
       orgId: ids.org,
-      email: 'viewer@relay-dev.local',
+      email: 'sam.okafor@example.com',
       name: 'Sam Okafor',
       // Editor (frontend admin role) -> contributor. Was 'viewer'; upgraded to
       // match the "Editor" designation from Riley's 2026-07-09 role pass.
@@ -93,7 +93,7 @@ export async function insertSeedData(
     {
       id: ids.users.hana,
       orgId: ids.org,
-      email: 'hana.lindqvist@relay-dev.local',
+      email: 'hana.lindqvist@example.com',
       name: 'Hana Lindqvist',
       globalRole: 'viewer', // Viewer
       isActive: true,
