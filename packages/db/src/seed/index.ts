@@ -40,10 +40,9 @@ export async function runSeed(): Promise<void> {
   console.log('')
   console.log('Organisation:', SEED_ORG_SLUG)
   console.log('Users: 8 (Noel, Riley, Elena, Devon, Owen, Sam, Hana, Tom)')
-  console.log('Projects: CTMS, eTMF, Viewer, SSO/IAM, Reporting, API Gateway, Demo Project')
-  console.log('CTMS plan:', ids.plans.ctmsRegression, '(PLAN-001, active, 4 cases)')
+  console.log('Projects: Demo Project (DP, seeded) + CTMS, eTMF, IAM, eFeasibility, GL (empty)')
   console.log(
-    'Demo Project (slug "demo"):',
+    'Demo Project (slug "dp"):',
     ids.projects.demo,
     '— 4 folders, 14 cases (1-8 steps each), 2 plans, 4 runs (2 sealed/historical, 1 in-progress, 1 not-started). Every seed user has a project role. Default landing project.',
   )
