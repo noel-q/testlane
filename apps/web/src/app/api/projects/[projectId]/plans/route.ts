@@ -38,6 +38,7 @@ export async function POST(request: Request, context: RouteContext) {
       ownerId: body.ownerId,
       assigneeIds: body.assigneeIds,
       caseIds: body.caseIds,
+      queryDefinition: body.queryDefinition,
     })
 
     return jsonSuccess(plan, 201)
