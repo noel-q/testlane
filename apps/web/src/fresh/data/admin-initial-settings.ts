@@ -26,15 +26,21 @@ function ago(ms: number): number {
 
 export const SEED_ADMIN_USER_ID = 'admin-user-demo'
 
+// Real team member IDs — see apps/web/src/fresh/data/team-users.ts for the
+// canonical 8-name roster shared with the rest of the demo app. Roles below
+// were assigned by Riley 2026-07-09: Owner (Demo User, unchanged), Administrator
+// (Riley, Noel), Run Manager (Tom), Run Executor (Owen, Devon), Editor (Elena,
+// Sam), Viewer (Hana).
 const SEED_USER_IDS = {
   demo: 'admin-user-demo',
-  alice: 'admin-user-alice',
-  bob: 'admin-user-bob',
-  carol: 'admin-user-carol',
-  david: 'admin-user-david',
-  eva: 'admin-user-eva',
-  frank: 'admin-user-frank',
-  grace: 'admin-user-grace',
+  riley: 'admin-user-riley',
+  noel: 'admin-user-noel',
+  tom: 'admin-user-tom',
+  owen: 'admin-user-owen',
+  devon: 'admin-user-devon',
+  elena: 'admin-user-elena',
+  sam: 'admin-user-sam',
+  hana: 'admin-user-hana',
 } as const
 
 export const SEED_CUSTOM_FIELD_IDS = [
@@ -77,11 +83,11 @@ function seedApiKeys(): AdminApiKey[] {
     { name: 'my-api-key', maskedKey: 'Ab2XYZ***', project: 'All Projects', permissions: 'comment, manage…', expiration: 'No expiration', createdAt: ago(45 * MIN), userId: SEED_ADMIN_USER_ID },
     { name: 'ci-key', maskedKey: 'Rw4KLM***', project: 'DP', permissions: 'read', expiration: 'No expiration', createdAt: ago(2 * DAY), userId: SEED_ADMIN_USER_ID },
     { name: 'automation-key', maskedKey: 'Xc9NOP***', project: 'All Projects', permissions: 'comment, manage…', expiration: '90 days', createdAt: ago(5 * DAY), userId: 'admin-user-admin' },
-    { name: 'alice-dev', maskedKey: 'Qm7PQR***', project: 'CTMS', permissions: 'read, comment', expiration: '30 days', createdAt: ago(7 * DAY), userId: SEED_USER_IDS.alice },
-    { name: 'bob-ci', maskedKey: 'Ty3STU***', project: 'DP', permissions: 'read', expiration: '1 year', createdAt: ago(10 * DAY), userId: SEED_USER_IDS.bob },
-    { name: 'carol-sync', maskedKey: 'Uv8VWX***', project: 'All Projects', permissions: 'manage', expiration: 'No expiration', createdAt: ago(12 * DAY), userId: SEED_USER_IDS.carol },
+    { name: 'noel-dev', maskedKey: 'Qm7PQR***', project: 'CTMS', permissions: 'read, comment', expiration: '30 days', createdAt: ago(7 * DAY), userId: SEED_USER_IDS.noel },
+    { name: 'elena-ci', maskedKey: 'Ty3STU***', project: 'DP', permissions: 'read', expiration: '1 year', createdAt: ago(10 * DAY), userId: SEED_USER_IDS.elena },
+    { name: 'sam-sync', maskedKey: 'Uv8VWX***', project: 'All Projects', permissions: 'manage', expiration: 'No expiration', createdAt: ago(12 * DAY), userId: SEED_USER_IDS.sam },
     { name: 'staging-key', maskedKey: 'Za1BCD***', project: 'IAM', permissions: 'read, comment', expiration: '90 days', createdAt: ago(14 * DAY), userId: SEED_ADMIN_USER_ID },
-    { name: 'eva-export', maskedKey: 'Ef5GHI***', project: 'DP1', permissions: 'read', expiration: 'No expiration', createdAt: ago(20 * DAY), userId: SEED_USER_IDS.eva },
+    { name: 'tom-export', maskedKey: 'Ef5GHI***', project: 'DP1', permissions: 'read', expiration: 'No expiration', createdAt: ago(20 * DAY), userId: SEED_USER_IDS.tom },
   ]
   return rows.map((row, i) => ({ ...row, id: `admin-key-seed-${i + 1}` }))
 }
@@ -89,15 +95,14 @@ function seedApiKeys(): AdminApiKey[] {
 function seedUsers(): AdminUser[] {
   return [
     user(SEED_USER_IDS.demo, 'Demo', 'User', 'demo@relay.app', 'Owner', 'Active', NOW),
-    user(SEED_USER_IDS.alice, 'Alice', 'Chen', 'alice@relay.app', 'Administrator', 'Active', ago(2 * DAY)),
-    user(SEED_USER_IDS.bob, 'Bob', 'Smith', 'bob@relay.app', 'Editor', 'Active', ago(7 * DAY), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.carol, 'Carol', 'Jones', 'carol@relay.app', 'Editor', 'Active', ago(3 * DAY), ['DP']),
-    user(SEED_USER_IDS.david, 'David', 'Park', 'david@relay.app', 'Viewer', 'Active', ago(5 * DAY), ['CTMS']),
-    user(SEED_USER_IDS.eva, 'Eva', 'Martinez', 'eva@relay.app', 'Run Manager', 'Active', ago(12 * HOUR), ['DP']),
-    user(SEED_USER_IDS.frank, 'Frank', 'Liu', 'frank@relay.app', 'Run Executor', 'Disabled', ago(30 * DAY), ['DP']),
-    user(SEED_USER_IDS.grace, 'Grace', 'Kim', 'grace@relay.app', 'Viewer', 'Active', ago(DAY), ['IAM']),
-    user('admin-user-pending', 'Jordan', 'Lee', 'jordan@relay.app', 'Editor', 'Pending invite', 0, ['DP']),
-    user('admin-user-silent', 'Internal', 'Bot', 'internal-bot@relay.app', 'Run Executor', 'Silent created', ago(HOUR), ['__all__']),
+    user(SEED_USER_IDS.riley, 'Riley', 'Chen', 'riley.chen@example.com', 'Administrator', 'Active', ago(HOUR)),
+    user(SEED_USER_IDS.noel, 'Noel', 'Quadri', 'noel.quadri@example.com', 'Administrator', 'Active', ago(3 * HOUR)),
+    user(SEED_USER_IDS.tom, 'Tom', 'Bright', 'tom.bright@example.com', 'Run Manager', 'Active', ago(DAY)),
+    user(SEED_USER_IDS.owen, 'Owen', 'Marsh', 'owen.marsh@example.com', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'devon.reyes@example.com', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
+    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@example.com', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@example.com', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
+    user(SEED_USER_IDS.hana, 'Hana', 'Lindqvist', 'hana.lindqvist@example.com', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
   ]
 }
 
@@ -161,16 +166,16 @@ function seedAuditLog(): AuditLogEntry[] {
     { area: 'Data', byUser: 'Automation User', operation: 'Create', details: 'Inserted a comment' },
     { area: 'Data', byUser: 'Demo User', operation: 'Update', details: 'Updated test case TC-1002 in test run TR-102' },
     { area: 'Data', byUser: 'Demo User', operation: 'Create', details: 'Added a comment to test case TC-1002 in test run TR-102' },
-    { area: 'Data', byUser: 'Alice Chen', operation: 'Create', details: 'Inserted an attachment' },
-    { area: 'Data', byUser: 'Alice Chen', operation: 'Create', details: 'Inserted an attachment' },
+    { area: 'Data', byUser: 'Noel Quadri', operation: 'Create', details: 'Inserted an attachment' },
+    { area: 'Data', byUser: 'Noel Quadri', operation: 'Create', details: 'Inserted an attachment' },
     { area: 'Settings', byUser: 'Demo User', operation: 'Update', details: 'Updated organization settings' },
-    { area: 'Data', byUser: 'Bob Smith', operation: 'Create', details: 'Added a comment to test case TC-1003 in test run TR-103' },
+    { area: 'Data', byUser: 'Elena Voss', operation: 'Create', details: 'Added a comment to test case TC-1003 in test run TR-103' },
     { area: 'Data', byUser: 'Automation User', operation: 'Create', details: 'Inserted a comment' },
-    { area: 'Data', byUser: 'Carol Jones', operation: 'Update', details: 'Updated test case TC-1004' },
+    { area: 'Data', byUser: 'Sam Okafor', operation: 'Update', details: 'Updated test case TC-1004' },
     { area: 'Settings', byUser: 'Demo User', operation: 'Create', details: 'Created API key my-api-key' },
-    { area: 'Data', byUser: 'Alice Chen', operation: 'Create', details: 'Added a comment to test case TC-1005' },
-    { area: 'Data', byUser: 'Bob Smith', operation: 'Create', details: 'Inserted an attachment' },
-    { area: 'Settings', byUser: 'Demo User', operation: 'Update', details: 'Updated user role for Bob Smith' },
+    { area: 'Data', byUser: 'Noel Quadri', operation: 'Create', details: 'Added a comment to test case TC-1005' },
+    { area: 'Data', byUser: 'Elena Voss', operation: 'Create', details: 'Inserted an attachment' },
+    { area: 'Settings', byUser: 'Demo User', operation: 'Update', details: 'Updated user role for Elena Voss' },
     { area: 'Data', byUser: 'Demo User', operation: 'Create', details: 'Created test run TR-101' },
   ]
   const offsets = [MIN, MIN, 2 * MIN, 2 * MIN, 5 * MIN, 5 * MIN, 10 * MIN, 15 * MIN, 20 * MIN, 30 * MIN, 45 * MIN, HOUR, 2 * HOUR, 3 * HOUR, DAY]
