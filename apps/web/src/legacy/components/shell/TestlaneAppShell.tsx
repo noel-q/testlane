@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
-import { RelayMark } from '@/components/runs/RelayMark'
+import { TestlaneMark } from '@/components/runs/TestlaneMark'
 
 const PLATFORM_NAV = [
   { href: '/cases', label: 'Test Cases', icon: 'ti-file-description' },
@@ -11,11 +11,11 @@ const PLATFORM_NAV = [
   { href: '/runs', label: 'Test Runs', icon: 'ti-player-play' },
 ] as const
 
-interface RelayAppShellProps {
+interface TestlaneAppShellProps {
   children: ReactNode
 }
 
-export function RelayAppShell({ children }: RelayAppShellProps) {
+export function TestlaneAppShell({ children }: TestlaneAppShellProps) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
 
@@ -27,7 +27,7 @@ export function RelayAppShell({ children }: RelayAppShellProps) {
       >
         <div className="relay-sb-logo">
           <div className="relay-sb-mark">
-            <RelayMark />
+            <TestlaneMark />
           </div>
           <div className="relay-sb-name">
             relay

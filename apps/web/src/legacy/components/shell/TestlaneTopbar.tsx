@@ -10,7 +10,7 @@ interface Breadcrumb {
   href?: string
 }
 
-interface RelayTopbarProps {
+interface TestlaneTopbarProps {
   breadcrumbs: Breadcrumb[]
   subtitle?: string
   actions?: ReactNode
@@ -18,13 +18,13 @@ interface RelayTopbarProps {
   searchPlaceholder?: string
 }
 
-export function RelayTopbar({
+export function TestlaneTopbar({
   breadcrumbs,
   subtitle,
   actions,
   showSearch = true,
   searchPlaceholder = 'Search…',
-}: RelayTopbarProps) {
+}: TestlaneTopbarProps) {
   const [searchOpen, setSearchOpen] = useState(false)
 
   return (
