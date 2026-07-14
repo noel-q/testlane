@@ -62,7 +62,7 @@ export const MOCK_DEFECTS: MockDefect[] = [
     module: 'Reporting',
     linkedCaseRef: 'TC-1008',
     linkedRunName: 'Reporting Module — Integration Suite',
-    owner: 'Owen Marsh',
+    owner: 'Marcus Webb',
     createdAt: '4d ago',
     updatedAt: '3h ago',
   },
@@ -112,8 +112,8 @@ export interface MockWorkspaceUser {
 export const MOCK_WORKSPACE_USERS: MockWorkspaceUser[] = [
   { name: 'Noel Quadri', initials: 'NQ', email: 'noel.quadri@example.com', role: 'Super Admin', modules: ['All'] },
   { name: 'Riley Chen', initials: 'SS', email: 'riley.chen@example.com', role: 'Admin', modules: ['CTMS', 'eTMF'] },
-  { name: 'Elena Voss', initials: 'MD', email: 'elena.voss@example.com', role: 'Contributor', modules: ['CTMS', 'Viewer'] },
-  { name: 'Sam Okafor', initials: 'AC', email: 'sam.okafor@example.com', role: 'Viewer', modules: ['CTMS'] },
+  { name: 'Elena Voss', initials: 'EV', email: 'elena.voss@testlane.dev', role: 'Contributor', modules: ['CTMS', 'Viewer'] },
+  { name: 'Sam Okafor', initials: 'SO', email: 'sam.okafor@testlane.dev', role: 'Viewer', modules: ['CTMS'] },
 ]
 
 export const MOCK_WORKSPACE_MODULES = [

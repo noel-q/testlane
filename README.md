@@ -107,12 +107,12 @@ four values, so it's a compressed mapping, not a 1:1 match.
 |-------|------|-------------|------------|
 | `noel.quadri@example.com` | Noel Quadri | super_admin | Administrator |
 | `riley.chen@example.com` | Riley Chen | admin | Administrator |
-| `elena.voss@example.com` | Elena Voss | contributor | Editor |
-| `devon.reyes@example.com` | Devon Reyes | contributor | Run Executor |
-| `owen.marsh@example.com` | Owen Marsh | contributor | Run Executor |
-| `sam.okafor@example.com` | Sam Okafor | contributor | Editor |
-| `hana.lindqvist@example.com` | Hana Lindqvist | viewer | Viewer |
-| `tom.bright@example.com` | Tom Bright | contributor | Run Manager |
+| `elena.voss@testlane.dev` | Elena Voss | contributor | Editor |
+| `devon.reyes@testlane.dev` | Devon Reyes | contributor | Run Executor |
+| `marcus.webb@testlane.dev` | Marcus Webb | contributor | Run Executor |
+| `sam.okafor@testlane.dev` | Sam Okafor | contributor | Editor |
+| `priya.malhotra@testlane.dev` | Priya Malhotra | viewer | Viewer |
+| `tom.bright@testlane.dev` | Tom Bright | contributor | Run Manager |
 
 Visiting any app route while logged out redirects to `/login`. `/api/runs/*` is the one
 exception — it still authenticates via the legacy `x-relay-user-id` dev header pending a

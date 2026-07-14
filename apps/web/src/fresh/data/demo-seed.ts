@@ -150,7 +150,7 @@ function execCaseToCase(c: ExecCase, projectId: string): Case {
     const seedComment =
       c.sr[i] === 'fail' && i === 0 && c.id === 'TC-2041'
         ? {
-            author: 'Hana Lindqvist',
+            author: 'Priya Malhotra',
             body: 'Viewer permission is saved on submit but reverts to previous value after profile reload.',
           }
         : undefined

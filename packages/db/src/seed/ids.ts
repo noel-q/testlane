@@ -8,11 +8,11 @@ export const ids = {
   users: {
     noel: '01SEED00000000000000000002',
     riley: '01SEED00000000000000000003',
-    priya: '01SEED00000000000000000004',
-    marcus: '01SEED00000000000000000005',
-    james: '01SEED00000000000000000006',
-    viewer: '01SEED00000000000000000007',
-    hana: '01SEED00000000000000000008',
+    elena: '01SEED00000000000000000004',
+    devon: '01SEED00000000000000000005',
+    marcus: '01SEED00000000000000000006',
+    sam: '01SEED00000000000000000007',
+    priya: '01SEED00000000000000000008',
     tom: '01SEED00000000000000000009',
   },
 
@@ -95,8 +95,8 @@ export const ids = {
 
   projectRoles: {
     rileyCtms: '01SEED00000000000000000600',
-    priyaCtms: '01SEED00000000000000000601',
-    jamesEtmf: '01SEED00000000000000000602',
+    elenaCtms: '01SEED00000000000000000601',
+    marcusEtmf: '01SEED00000000000000000602',
   },
 
   /** Admin-panel built-in role definitions (Phase G). Matched to the frontend

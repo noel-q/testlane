@@ -23,25 +23,25 @@ function mapCases(): TestCase[] {
     stepList: { a: string; e: string }[]
     tags?: string[]
   }> = [
-    { id: 'TC-1001', suite: 'CTMS', section: 'Role & permissions', title: 'Validate CTMS role permissions for Viewer user', pri: 'critical', type: 'Functional', last: 'pass', by: 'Hana Lindqvist', steps: 4, upd: '2d ago', precond: 'CTMS test tenant has Admin, Executor, and Reader users seeded for permission testing.', stepList: [
+    { id: 'TC-1001', suite: 'CTMS', section: 'Role & permissions', title: 'Validate CTMS role permissions for Viewer user', pri: 'critical', type: 'Functional', last: 'pass', by: 'Priya Malhotra', steps: 4, upd: '2d ago', precond: 'CTMS test tenant has Admin, Executor, and Reader users seeded for permission testing.', stepList: [
       { a: 'Log in as a Viewer user and open the CTMS module', e: 'Viewer can open CTMS in read-only mode' },
       { a: 'Attempt to create a CTMS record from the toolbar', e: 'Create action is hidden or disabled' },
       { a: 'Navigate directly to the create-record route', e: 'Request is rejected with a permission error' },
       { a: 'Verify audit history captures the denied action', e: 'Audit entry records user, module, and attempted action' },
     ], tags: ['ctms', 'permissions', 'regression'] },
-    { id: 'TC-1002', suite: 'CTMS', section: 'Record management', title: 'Create CTMS record with required fields', pri: 'critical', type: 'Functional', last: 'pass', by: 'Hana Lindqvist', steps: 3, upd: '2d ago', precond: 'Executor user has CTMS create permission in UAT.', stepList: [
+    { id: 'TC-1002', suite: 'CTMS', section: 'Record management', title: 'Create CTMS record with required fields', pri: 'critical', type: 'Functional', last: 'pass', by: 'Priya Malhotra', steps: 3, upd: '2d ago', precond: 'Executor user has CTMS create permission in UAT.', stepList: [
       { a: 'Open the CTMS module and select New record', e: 'Create form opens with required fields marked' },
       { a: 'Submit the form with valid required values', e: 'Record saves successfully and receives a system ID' },
       { a: 'Reopen the record from search results', e: 'Saved values match the submitted data' },
     ], tags: ['ctms', 'records'] },
-    { id: 'TC-1003', suite: 'eTMF', section: 'Document upload', title: 'eTMF document upload preserves classification metadata', pri: 'critical', type: 'Functional', last: 'pass', by: 'Owen Marsh', steps: 5, upd: '3d ago', precond: 'eTMF test project contains a configured document workflow and sample PDF.', stepList: [
+    { id: 'TC-1003', suite: 'eTMF', section: 'Document upload', title: 'eTMF document upload preserves classification metadata', pri: 'critical', type: 'Functional', last: 'pass', by: 'Marcus Webb', steps: 5, upd: '3d ago', precond: 'eTMF test project contains a configured document workflow and sample PDF.', stepList: [
       { a: 'Open eTMF document upload from the module navigation', e: 'Upload dialog appears with classification fields' },
       { a: 'Upload a valid PDF using drag and drop', e: 'File is accepted and appears in the upload queue' },
       { a: 'Select document type and workflow owner', e: 'Metadata values are accepted without validation errors' },
       { a: 'Submit the document into workflow', e: 'Document status changes to QC review' },
       { a: 'Reopen the document details pane', e: 'Classification metadata is retained exactly' },
     ] },
-    { id: 'TC-1004', suite: 'CTMS', section: 'Role & permissions', title: 'CTMS user role mapping preserves Viewer permission', pri: 'high', type: 'Functional', last: 'fail', by: 'Hana Lindqvist', steps: 4, upd: '1d ago', precond: 'CTMS module has a Viewer user assigned through SSO/IAM role mapping.', stepList: [
+    { id: 'TC-1004', suite: 'CTMS', section: 'Role & permissions', title: 'CTMS user role mapping preserves Viewer permission', pri: 'high', type: 'Functional', last: 'fail', by: 'Priya Malhotra', steps: 4, upd: '1d ago', precond: 'CTMS module has a Viewer user assigned through SSO/IAM role mapping.', stepList: [
       { a: 'Assign Viewer role to the user from User Management', e: 'Viewer role appears on the user profile' },
       { a: 'Save the role mapping and reopen the profile', e: 'Viewer role remains assigned' },
       { a: 'Open CTMS as that user', e: 'User sees read-only CTMS pages' },
@@ -54,18 +54,18 @@ function mapCases(): TestCase[] {
       { a: 'Submit the batch', e: 'Every document enters the selected workflow state' },
       { a: 'Filter the document list by batch ID', e: 'All uploaded documents appear with expected statuses' },
     ] },
-    { id: 'TC-1006', suite: 'Viewer', section: 'Read-only permissions', title: 'Reader cannot edit configuration in Viewer module', pri: 'high', type: 'Security', last: 'pass', by: 'Owen Marsh', steps: 3, upd: '5d ago', precond: 'Reader user has access to Viewer module dashboards.', stepList: [
+    { id: 'TC-1006', suite: 'Viewer', section: 'Read-only permissions', title: 'Reader cannot edit configuration in Viewer module', pri: 'high', type: 'Security', last: 'pass', by: 'Marcus Webb', steps: 3, upd: '5d ago', precond: 'Reader user has access to Viewer module dashboards.', stepList: [
       { a: 'Open Viewer module as Reader', e: 'Dashboard and records are visible in read-only mode' },
       { a: 'Attempt to update a configuration field through direct URL', e: 'Request is rejected with insufficient permission' },
       { a: 'Verify security audit entry is created', e: 'Denied edit attempt is recorded with user and module IDs' },
     ] },
-    { id: 'TC-1007', suite: 'Viewer', section: 'Grid & filtering', title: 'Viewer grid filter refreshes result count', pri: 'critical', type: 'Integration', last: 'fail', by: 'Hana Lindqvist', steps: 4, upd: '1d ago', precond: 'Viewer module contains seeded records across multiple statuses.', stepList: [
+    { id: 'TC-1007', suite: 'Viewer', section: 'Grid & filtering', title: 'Viewer grid filter refreshes result count', pri: 'critical', type: 'Integration', last: 'fail', by: 'Priya Malhotra', steps: 4, upd: '1d ago', precond: 'Viewer module contains seeded records across multiple statuses.', stepList: [
       { a: 'Open the Viewer grid with all records visible', e: 'Total count matches seeded dataset' },
       { a: 'Apply Status = Active filter', e: 'Grid rows are filtered to active records' },
       { a: 'Clear the filter and apply Owner = Current user', e: 'Rows update to owned records only' },
       { a: 'Verify footer count after each filter change', e: 'Displayed count matches visible rows' },
     ] },
-    { id: 'TC-1008', suite: 'Reporting', section: 'Export', title: 'Reporting export includes skipped and not-run executions', pri: 'critical', type: 'Functional', last: 'fail', by: 'Hana Lindqvist', steps: 3, upd: '1d ago', precond: 'Completed test run contains Passed, Failed, Blocked, Skipped, and Not run executions.', stepList: [
+    { id: 'TC-1008', suite: 'Reporting', section: 'Export', title: 'Reporting export includes skipped and not-run executions', pri: 'critical', type: 'Functional', last: 'fail', by: 'Priya Malhotra', steps: 3, upd: '1d ago', precond: 'Completed test run contains Passed, Failed, Blocked, Skipped, and Not run executions.', stepList: [
       { a: 'Open the run summary report', e: 'All result categories are visible in the summary' },
       { a: 'Export the report to CSV', e: 'CSV downloads successfully' },
       { a: 'Compare CSV rows to run execution table', e: 'Skipped and Not run executions are included' },
@@ -121,13 +121,13 @@ function mapExecCases(runId: string): ExecCase[] {
     suite?: string
     type?: string
   }> = [
-    { id: 'TC-2041', title: 'CTMS user role mapping drops Viewer permission', status: 'fail', by: 'Hana Lindqvist', pri: 'critical', precond: 'CTMS test tenant contains seeded Admin, Executor, and Reader users with module-level permissions enabled.', steps: [
+    { id: 'TC-2041', title: 'CTMS user role mapping drops Viewer permission', status: 'fail', by: 'Priya Malhotra', pri: 'critical', precond: 'CTMS test tenant contains seeded Admin, Executor, and Reader users with module-level permissions enabled.', steps: [
       { a: 'Assign Viewer permission to the user from User Management', e: 'Viewer permission appears on the user profile' },
       { a: 'Save the permission update', e: 'Success toast confirms the role mapping was saved' },
       { a: 'Reopen the user profile', e: 'Viewer permission is still present' },
       { a: 'Open CTMS as that user', e: 'User can view CTMS records in read-only mode' },
     ], sr: ['fail', null, null, null], defects: ['DEF-4419'], suite: 'CTMS', type: 'Functional' },
-    { id: 'TC-2042', title: 'eTMF bulk upload preserves document classifications', status: 'not_run', by: 'Hana Lindqvist', pri: 'critical', precond: 'eTMF module has bulk upload enabled and five sample PDFs ready.', steps: [
+    { id: 'TC-2042', title: 'eTMF bulk upload preserves document classifications', status: 'not_run', by: 'Priya Malhotra', pri: 'critical', precond: 'eTMF module has bulk upload enabled and five sample PDFs ready.', steps: [
       { a: 'Open the eTMF bulk upload dialog', e: 'Dialog supports multiple files and classification columns' },
       { a: 'Upload five PDFs and classify each row', e: 'Each row has document type, owner, and workflow state' },
       { a: 'Submit the batch and reopen the document list', e: 'All documents retain their selected classifications' },
@@ -141,12 +141,12 @@ function mapExecCases(runId: string): ExecCase[] {
       { a: 'Open document workflow as Reader', e: 'Workflow item is visible in read-only mode' },
       { a: 'Attempt to approve the workflow item', e: 'Approval action is hidden and API rejects direct request' },
     ], sr: ['pass', 'pass'], defects: [], suite: 'eTMF', type: 'Security' },
-    { id: 'TC-2045', title: 'Admin can reopen sealed test run', status: 'not_run', by: "Owen Marsh", pri: 'medium', precond: 'Completed test run is sealed with failed executions.', steps: [
+    { id: 'TC-2045', title: 'Admin can reopen sealed test run', status: 'not_run', by: "Marcus Webb", pri: 'medium', precond: 'Completed test run is sealed with failed executions.', steps: [
       { a: 'Open sealed run as Admin', e: 'Reopen action is available with confirmation' },
       { a: 'Reopen the run and add reason', e: 'Run becomes editable and reason is required' },
       { a: 'Verify audit log records reopen event', e: 'Audit entry includes admin user, timestamp, and reason' },
     ], sr: [null, null, null], defects: [] },
-    { id: 'TC-2046', title: 'Reporting export blocks when run data is still syncing', status: 'blocked', by: "Owen Marsh", pri: 'medium', precond: 'Run result aggregation job is still in progress.', steps: [
+    { id: 'TC-2046', title: 'Reporting export blocks when run data is still syncing', status: 'blocked', by: "Marcus Webb", pri: 'medium', precond: 'Run result aggregation job is still in progress.', steps: [
       { a: 'Open run report while aggregation is in progress', e: 'Report shows syncing state' },
       { a: 'Attempt to export CSV before aggregation completes', e: 'Export is blocked with a clear message' },
       { a: 'Wait for aggregation to complete and retry export', e: 'CSV export is enabled and downloads successfully' },
@@ -223,7 +223,7 @@ function buildRuns(): TestRun[] {
       skipped: ctmsCounts.skipped,
       stalled: false,
       assignees: [
-        { name: 'Hana Lindqvist', cases: 48 },
+        { name: 'Priya Malhotra', cases: 48 },
         { name: 'Riley Chen', cases: 35 },
         { name: 'Devon Reyes', cases: 31 },
         { name: 'Elena Voss', cases: 17 },
@@ -245,7 +245,7 @@ function buildRuns(): TestRun[] {
       notrun: 4,
       stalled: false,
       assignees: [
-        { name: "Owen Marsh", cases: 18 },
+        { name: "Marcus Webb", cases: 18 },
         { name: 'Devon Reyes', cases: 12 },
         { name: 'Elena Voss', cases: 10 },
       ],
@@ -308,8 +308,8 @@ function buildRuns(): TestRun[] {
       notrun: 14,
       stalled: false,
       assignees: [
-        { name: "Owen Marsh", cases: 14 },
-        { name: 'Hana Lindqvist', cases: 10 },
+        { name: "Marcus Webb", cases: 14 },
+        { name: 'Priya Malhotra', cases: 10 },
       ],
       defects: [],
       cases: ctmsCases.slice(0, 3),
@@ -336,7 +336,7 @@ function buildPlans(): TestPlan[] {
       description:
         'Full functional regression coverage for the CTMS module. Covers record management, role permissions, user assignment, and audit trail validation.',
       environment: 'UAT',
-      owner: 'Hana Lindqvist',
+      owner: 'Priya Malhotra',
       createdBy: 'Riley Chen',
       createdAt: '14 Mar 2026',
       suiteCount: '4 suites',
@@ -348,7 +348,7 @@ function buildPlans(): TestPlan[] {
         { name: 'CTMS — Audit history', count: 24, passRate: 83 },
       ],
       spawnedRuns: [
-        { id: 'R1', status: 'active', name: 'CTMS Regression — Sprint 44', meta: 'Started 2d ago · Hana Lindqvist' },
+        { id: 'R1', status: 'active', name: 'CTMS Regression — Sprint 44', meta: 'Started 2d ago · Priya Malhotra' },
         { id: 'R6', status: 'sealed', name: 'CTMS Regression — Sprint 43', meta: 'Sealed 16d ago · 82% pass' },
         { id: 'R7', status: 'sealed', name: 'CTMS Regression — Sprint 42', meta: 'Sealed 30d ago · 79% pass' },
       ],
@@ -371,7 +371,7 @@ function buildPlans(): TestPlan[] {
         { name: 'eTMF — Classification & QC workflow', count: 42, passRate: 72 },
       ],
       spawnedRuns: [
-        { id: 'R2', status: 'active', name: 'eTMF Document Workflow Smoke — Pre-release', meta: 'Started 4h ago · Owen Marsh' },
+        { id: 'R2', status: 'active', name: 'eTMF Document Workflow Smoke — Pre-release', meta: 'Started 4h ago · Marcus Webb' },
         { id: 'R8', status: 'sealed', name: 'eTMF Regression — Sprint 43', meta: 'Sealed 18d ago · 76% pass' },
       ],
     },
@@ -383,7 +383,7 @@ function buildPlans(): TestPlan[] {
       description:
         'Security-focused coverage for RBAC enforcement across all modules.',
       environment: 'UAT',
-      owner: "Owen Marsh",
+      owner: "Marcus Webb",
       createdBy: 'Riley Chen',
       createdAt: '5 Feb 2026',
       suiteCount: '3 suites',
@@ -444,10 +444,10 @@ function buildPlans(): TestPlan[] {
 }
 
 const ATTENTION: AttentionItem[] = [
-  { id: 'A1', title: 'CTMS user role mapping drops Viewer permission after save', priority: 'critical', runName: 'CTMS Regression · Sprint 44', actor: 'Hana Lindqvist · 1h' },
+  { id: 'A1', title: 'CTMS user role mapping drops Viewer permission after save', priority: 'critical', runName: 'CTMS Regression · Sprint 44', actor: 'Priya Malhotra · 1h' },
   { id: 'A2', title: 'Viewer grid filter does not refresh row count after change', priority: 'critical', runName: 'Viewer Module Regression', actor: 'Elena Voss · 4h' },
   { id: 'A3', title: 'Document classification applies wrong type after bulk upload', priority: 'high', runName: 'eTMF Document Workflow Smoke', actor: 'Devon Reyes · 2h' },
-  { id: 'A4', title: 'Run summary export omits skipped execution rows', priority: 'high', runName: 'Reporting Module · Integration Suite', actor: 'Owen Marsh · 3h', defectId: 'DEF-4421' },
+  { id: 'A4', title: 'Run summary export omits skipped execution rows', priority: 'high', runName: 'Reporting Module · Integration Suite', actor: 'Marcus Webb · 3h', defectId: 'DEF-4421' },
   { id: 'A5', title: 'Bulk API import drops request header metadata', priority: 'high', runName: 'API Gateway Regression', actor: 'Devon Reyes · 8h' },
   { id: 'A6', title: 'Reader role can access executor-only test action endpoint', priority: 'medium', runName: 'SSO/IAM Role Matrix', actor: 'Tom Bright · 6h', defectId: 'DEF-4398' },
 ]

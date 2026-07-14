@@ -52,18 +52,18 @@ export async function insertSeedData(
       passwordHash: devPasswordHash,
     },
     {
-      id: ids.users.priya,
+      id: ids.users.elena,
       orgId: ids.org,
-      email: 'elena.voss@example.com',
+      email: 'elena.voss@testlane.dev',
       name: 'Elena Voss',
       globalRole: 'contributor',
       isActive: true,
       passwordHash: devPasswordHash,
     },
     {
-      id: ids.users.marcus,
+      id: ids.users.devon,
       orgId: ids.org,
-      email: 'devon.reyes@example.com',
+      email: 'devon.reyes@testlane.dev',
       name: 'Devon Reyes',
       // Run Executor (frontend admin role) -> contributor. Was 'admin'; downgraded
       // to match the "Run Executor" designation from Riley's 2026-07-09 role pass.
@@ -72,18 +72,18 @@ export async function insertSeedData(
       passwordHash: devPasswordHash,
     },
     {
-      id: ids.users.james,
+      id: ids.users.marcus,
       orgId: ids.org,
-      email: 'owen.marsh@example.com',
-      name: 'Owen Marsh',
+      email: 'marcus.webb@testlane.dev',
+      name: 'Marcus Webb',
       globalRole: 'contributor', // Run Executor
       isActive: true,
       passwordHash: devPasswordHash,
     },
     {
-      id: ids.users.viewer,
+      id: ids.users.sam,
       orgId: ids.org,
-      email: 'sam.okafor@example.com',
+      email: 'sam.okafor@testlane.dev',
       name: 'Sam Okafor',
       // Editor (frontend admin role) -> contributor. Was 'viewer'; upgraded to
       // match the "Editor" designation from Riley's 2026-07-09 role pass.
@@ -92,10 +92,10 @@ export async function insertSeedData(
       passwordHash: devPasswordHash,
     },
     {
-      id: ids.users.hana,
+      id: ids.users.priya,
       orgId: ids.org,
-      email: 'hana.lindqvist@example.com',
-      name: 'Hana Lindqvist',
+      email: 'priya.malhotra@testlane.dev',
+      name: 'Priya Malhotra',
       globalRole: 'viewer', // Viewer
       isActive: true,
       passwordHash: devPasswordHash,
@@ -103,7 +103,7 @@ export async function insertSeedData(
     {
       id: ids.users.tom,
       orgId: ids.org,
-      email: 'tom.bright@example.com',
+      email: 'tom.bright@testlane.dev',
       name: 'Tom Bright',
       globalRole: 'contributor', // Run Manager -> contributor (DB has no distinct Run Manager role)
       isActive: true,
@@ -172,16 +172,16 @@ export async function insertSeedData(
       grantedBy: ids.users.noel,
     },
     {
-      id: ids.projectRoles.priyaCtms,
+      id: ids.projectRoles.elenaCtms,
       projectId: ids.projects.ctms,
-      userId: ids.users.priya,
+      userId: ids.users.elena,
       role: 'contributor',
       grantedBy: ids.users.noel,
     },
     {
-      id: ids.projectRoles.jamesEtmf,
+      id: ids.projectRoles.marcusEtmf,
       projectId: ids.projects.etmf,
-      userId: ids.users.james,
+      userId: ids.users.marcus,
       role: 'contributor',
       grantedBy: ids.users.noel,
     },

@@ -4,9 +4,9 @@ export const TEAM_USERS = [
   'Riley Chen',
   'Devon Reyes',
   'Elena Voss',
-  'Owen Marsh',
+  'Marcus Webb',
   'Sam Okafor',
-  'Hana Lindqvist',
+  'Priya Malhotra',
   'Tom Bright',
 ] as const
 
@@ -19,24 +19,34 @@ const LEGACY_ASSIGNEE_MAP: Record<string, TeamUser> = {
   You: 'Riley Chen',
   'Noel Q.': 'Noel Quadri',
   'Noel Quinn': 'Noel Quadri',
-  'Aisha Rahman': 'Hana Lindqvist',
-  'Aisha R.': 'Hana Lindqvist',
-  'Marcus Webb': 'Devon Reyes',
+  'Aisha Rahman': 'Priya Malhotra',
+  'Aisha R.': 'Priya Malhotra',
+  // Former placeholder that previously mapped to today's Devon Reyes persona.
+  // Not keyed as "Marcus Webb" — that name is now a canonical TEAM_USERS entry.
+  // Old abbreviated key kept for localStorage.
   'Marcus W.': 'Devon Reyes',
   'Priya Nair': 'Elena Voss',
   'Priya N.': 'Elena Voss',
-  "James O'Sullivan": 'Owen Marsh',
-  'James O.': 'Owen Marsh',
+  "James O'Sullivan": 'Marcus Webb',
+  'James O.': 'Marcus Webb',
   'Fatima Al-Amin': 'Tom Bright',
   'Fatima A.': 'Tom Bright',
   'Alex Viewer': 'Sam Okafor',
-  'Hana L.': 'Hana Lindqvist',
+  // Prior abbreviated forms (kept so old localStorage assignee strings still normalize)
+  'Hana L.': 'Priya Malhotra',
   'Devon R.': 'Devon Reyes',
   'Elena V.': 'Elena Voss',
-  'Owen M.': 'Owen Marsh',
+  'Owen M.': 'Marcus Webb',
   'Tom B.': 'Tom Bright',
-  'Riley C.': 'Riley Chen',
   'Sam O.': 'Sam Okafor',
+  'Riley C.': 'Riley Chen',
+  // Current abbreviated forms
+  'Devon R.': 'Devon Reyes',
+  'Elena V.': 'Elena Voss',
+  'Marcus K.': 'Marcus Webb',
+  'Sam O.': 'Sam Okafor',
+  'Priya M.': 'Priya Malhotra',
+  'Tom B.': 'Tom Bright',
 }
 
 export function isTeamUserName(name: string): boolean {

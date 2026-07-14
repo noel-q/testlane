@@ -39,7 +39,7 @@ export async function runSeed(): Promise<void> {
   console.log('[seed] Done.')
   console.log('')
   console.log('Organisation:', SEED_ORG_SLUG)
-  console.log('Users: 8 (Noel, Riley, Elena, Devon, Owen, Sam, Hana, Tom)')
+  console.log('Users: 8 (Noel, Riley, Elena, Devon, Marcus, Sam, Priya, Tom)')
   console.log('Projects: Demo Project (DP, seeded) + CTMS, eTMF, IAM, eFeasibility, GL (empty)')
   console.log(
     'Demo Project (slug "dp"):',
@@ -56,12 +56,12 @@ export async function runSeed(): Promise<void> {
   console.log(' ', SEED_DEV_PASSWORD)
   console.log('  noel.quadri@example.com     (Noel Quadri, super_admin — Administrator)')
   console.log('  riley.chen@example.com    (Riley Chen, admin — Administrator)')
-  console.log('  elena.voss@example.com      (Elena Voss, contributor — Editor)')
-  console.log('  devon.reyes@example.com     (Devon Reyes, contributor — Run Executor)')
-  console.log('  owen.marsh@example.com (Owen Marsh, contributor — Run Executor)')
-  console.log('  sam.okafor@example.com          (Sam Okafor, contributor — Editor)')
-  console.log('  hana.lindqvist@example.com    (Hana Lindqvist, viewer — Viewer)')
-  console.log('  tom.bright@example.com      (Tom Bright, contributor — Run Manager)')
+  console.log('  elena.voss@testlane.dev      (Elena Voss, contributor — Editor)')
+  console.log('  devon.reyes@testlane.dev     (Devon Reyes, contributor — Run Executor)')
+  console.log('  marcus.webb@testlane.dev (Marcus Webb, contributor — Run Executor)')
+  console.log('  sam.okafor@testlane.dev          (Sam Okafor, contributor — Editor)')
+  console.log('  priya.malhotra@testlane.dev    (Priya Malhotra, viewer — Viewer)')
+  console.log('  tom.bright@testlane.dev      (Tom Bright, contributor — Run Manager)')
 }
 
 async function main(): Promise<void> {

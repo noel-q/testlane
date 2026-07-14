@@ -26,21 +26,21 @@ function ago(ms: number): number {
 
 export const SEED_ADMIN_USER_ID = 'admin-user-demo'
 
-// Real team member IDs — see apps/web/src/fresh/data/team-users.ts for the
+// Demo team member IDs — see apps/web/src/fresh/data/team-users.ts for the
 // canonical 8-name roster shared with the rest of the demo app. Roles below
 // were assigned by Riley 2026-07-09: Owner (Demo User, unchanged), Administrator
-// (Riley, Noel), Run Manager (Tom), Run Executor (Owen, Devon), Editor (Elena,
-// Sam), Viewer (Hana).
+// (Riley, Noel), Run Manager (Tom), Run Executor (Marcus, Devon), Editor (Elena,
+// Sam), Viewer (Priya).
 const SEED_USER_IDS = {
   demo: 'admin-user-demo',
   riley: 'admin-user-riley',
   noel: 'admin-user-noel',
   tom: 'admin-user-tom',
-  owen: 'admin-user-owen',
+  marcus: 'admin-user-marcus',
   devon: 'admin-user-devon',
   elena: 'admin-user-elena',
   sam: 'admin-user-sam',
-  hana: 'admin-user-hana',
+  priya: 'admin-user-priya',
 } as const
 
 export const SEED_CUSTOM_FIELD_IDS = [
@@ -97,12 +97,12 @@ function seedUsers(): AdminUser[] {
     user(SEED_USER_IDS.demo, 'Demo', 'User', 'demo@relay.app', 'Owner', 'Active', NOW),
     user(SEED_USER_IDS.riley, 'Riley', 'Chen', 'riley.chen@example.com', 'Administrator', 'Active', ago(HOUR)),
     user(SEED_USER_IDS.noel, 'Noel', 'Quadri', 'noel.quadri@example.com', 'Administrator', 'Active', ago(3 * HOUR)),
-    user(SEED_USER_IDS.tom, 'Tom', 'Bright', 'tom.bright@example.com', 'Run Manager', 'Active', ago(DAY)),
-    user(SEED_USER_IDS.owen, 'Owen', 'Marsh', 'owen.marsh@example.com', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'devon.reyes@example.com', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
-    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@example.com', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@example.com', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
-    user(SEED_USER_IDS.hana, 'Hana', 'Lindqvist', 'hana.lindqvist@example.com', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
+    user(SEED_USER_IDS.tom, 'Tom', 'Bright', 'tom.bright@testlane.dev', 'Run Manager', 'Active', ago(DAY)),
+    user(SEED_USER_IDS.marcus, 'Marcus', 'Webb', 'marcus.webb@testlane.dev', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'devon.reyes@testlane.dev', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
+    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@testlane.dev', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@testlane.dev', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
+    user(SEED_USER_IDS.priya, 'Priya', 'Malhotra', 'priya.malhotra@testlane.dev', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
   ]
 }
 
