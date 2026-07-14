@@ -52,6 +52,15 @@ export interface Project {
   description?: string
   /** When `'demo'`, project shows seeded dashboard UI and was created from the immutable demo template. */
   seedTemplate?: 'demo'
+  /**
+   * `'real'` = backed by an actual row in the real DB `projects` table (id is
+   * the real ULID, registered via FreshProvider's REGISTER_REAL_PROJECTS on
+   * mount from GET /api/projects — see project-client.ts). `'local'`/undefined
+   * = a purely client-side/localStorage project with no backend row. Real
+   * projects can't be renamed/deleted from this UI (no backend support for
+   * that yet) — ProjectSwitcher.tsx hides those actions when this is 'real'.
+   */
+  source?: 'real' | 'local'
   /** IDs from `adminSettings.customFields` that are active for this project. */
   activeCustomFieldIds: string[]
   /** Per-project overrides for org-level policies; omitted fields default to inherit in UI. */
@@ -227,9 +236,12 @@ export function planKeyToSlug(planKey: string): string {
   return planKey.replace(/^TP-/i, '')
 }
 
-/** Restore TP- prefix from a URL slug, e.g. 00001 → TP-00001. */
+/** Restore TP- prefix from a URL slug, e.g. 00001 → TP-00001. Real-backend
+ * plans use the server's `PLAN-<nnn>` ref as their planKey (which passes
+ * through planKeyToSlug unchanged) — recognise it here instead of mangling it
+ * into `TP-PLAN-<nnn>`. */
 export function slugToPlanKey(slug: string): string {
-  return /^TP-/i.test(slug) ? slug : `TP-${slug}`
+  return /^TP-/i.test(slug) || /^PLAN-/i.test(slug) ? slug : `TP-${slug}`
 }
 
 export const DEFAULT_SEED_PROJECT_ID = 'proj-core'

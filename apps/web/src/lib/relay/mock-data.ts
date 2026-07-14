@@ -62,7 +62,7 @@ export const MOCK_DEFECTS: MockDefect[] = [
     module: 'Reporting',
     linkedCaseRef: 'TC-1008',
     linkedRunName: 'Reporting Module — Integration Suite',
-    owner: 'James O\'Sullivan',
+    owner: 'Owen Marsh',
     createdAt: '4d ago',
     updatedAt: '3h ago',
   },
@@ -73,7 +73,7 @@ export const MOCK_DEFECTS: MockDefect[] = [
     status: 'open',
     module: 'Reporting',
     linkedRunName: 'CTMS Regression — Sprint 44',
-    owner: 'Marcus Webb',
+    owner: 'Devon Reyes',
     createdAt: '3d ago',
     updatedAt: '6h ago',
   },
@@ -85,7 +85,7 @@ export const MOCK_DEFECTS: MockDefect[] = [
     module: 'SSO/IAM',
     linkedCaseRef: 'TC-1012',
     linkedRunName: 'SSO/IAM Role Matrix — Permission Validation',
-    owner: 'Fatima Al-Amin',
+    owner: 'Tom Bright',
     createdAt: '1w ago',
     updatedAt: '2d ago',
   },
@@ -95,7 +95,7 @@ export const MOCK_DEFECTS: MockDefect[] = [
     severity: 'medium',
     status: 'open',
     module: 'API Gateway',
-    owner: 'Marcus Webb',
+    owner: 'Devon Reyes',
     createdAt: '5d ago',
     updatedAt: '8h ago',
   },
@@ -110,10 +110,10 @@ export interface MockWorkspaceUser {
 }
 
 export const MOCK_WORKSPACE_USERS: MockWorkspaceUser[] = [
-  { name: 'Noel Quadri', initials: 'NQ', email: 'noel@relay-dev.local', role: 'Super Admin', modules: ['All'] },
-  { name: 'Riley Chen', initials: 'SS', email: 'riley@relay-dev.local', role: 'Admin', modules: ['CTMS', 'eTMF'] },
-  { name: 'Priya Nair', initials: 'PN', email: 'priya@relay-dev.local', role: 'Contributor', modules: ['CTMS', 'Viewer'] },
-  { name: 'Alex Viewer', initials: 'AV', email: 'alex@relay-dev.local', role: 'Viewer', modules: ['CTMS'] },
+  { name: 'Noel Quadri', initials: 'NQ', email: 'noel.quadri@example.com', role: 'Super Admin', modules: ['All'] },
+  { name: 'Riley Chen', initials: 'SS', email: 'riley.chen@example.com', role: 'Admin', modules: ['CTMS', 'eTMF'] },
+  { name: 'Elena Voss', initials: 'MD', email: 'elena.voss@example.com', role: 'Contributor', modules: ['CTMS', 'Viewer'] },
+  { name: 'Sam Okafor', initials: 'AC', email: 'sam.okafor@example.com', role: 'Viewer', modules: ['CTMS'] },
 ]
 
 export const MOCK_WORKSPACE_MODULES = [
