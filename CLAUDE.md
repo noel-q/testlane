@@ -105,7 +105,7 @@ Never trust the ambient `git config user.name`/`user.email` on this machine as c
 
 | Person | Name | Email | GitHub login |
 |---|---|---|---|
-| Noel | Noel Quadri | `56097048+noel-q@users.noreply.github.com` | `qhedroid` |
+| Noel | Noel Quadri | `56097048+noel-q@users.noreply.github.com` | `noel-q` |
 | Riley | (a-collaborator account) | `56097048+noel-q@users.noreply.github.com` | `a-collaborator` |
 
 Only use Riley's identity when a commit is genuinely his work being committed on his behalf — that must be a stated, deliberate choice for that commit, never the silent default.
@@ -180,7 +180,7 @@ One-paragraph summary of the feature and its UI entry point.
 
 ### Feature Area
 
-**Commit title** ([`398f45a`](https://github.com/qhedroid/testlane/commit/398f45a))
+**Commit title** ([`398f45a`](https://github.com/noel-q/testlane/commit/398f45a))
 - bullet
 - bullet
 
@@ -207,7 +207,7 @@ Rules:
 - Separate major sections with `---`.
 - Prefer specifics over summaries in every bullet.
 
-When writing for GitHub, link the SHA: `([`398f45a`](https://github.com/qhedroid/testlane/commit/398f45a))`.
+When writing for GitHub, link the SHA: `([`398f45a`](https://github.com/noel-q/testlane/commit/398f45a))`.
 
 ## When information is missing
 Do not guess. Ask, or add a TODO in the relevant `docs/_authoritative/*` file.
