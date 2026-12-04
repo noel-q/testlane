@@ -91,7 +91,7 @@ export function CasesScreen() {
       priority: fields.priority ?? 'medium',
       type: 'Functional',
       lastResult: 'not_run',
-      assignedTo: 'Shaun Sevume',
+      assignedTo: 'Riley Chen',
       steps: fields.steps ?? [{ action: 'Execute test steps', expected: 'Expected result documented' }],
       preconditions: fields.preconditions ?? 'Demo case — add preconditions as needed.',
       tags: [suite.toLowerCase()],
@@ -138,18 +138,18 @@ export function CasesScreen() {
       <TestlaneTopbar
         breadcrumbs={[
           { label: 'Dashboard', href: '/dashboard' },
-          { label: 'TI-Core Platform' },
+          { label: 'Core Platform' },
           { label: 'Test cases' },
         ]}
         actions={
           <>
-            <button type="button" className="relay-btn" onClick={() => alert('Import dialog — demo stub')}>
+            <button type="button" className="testlane-btn" onClick={() => alert('Import dialog — demo stub')}>
               <i className="ti ti-upload" /> Import
             </button>
-            <button type="button" className="relay-btn" onClick={() => setQuickCreate((v) => !v)}>
+            <button type="button" className="testlane-btn" onClick={() => setQuickCreate((v) => !v)}>
               <i className="ti ti-bolt" /> Quick create
             </button>
-            <button type="button" className="relay-btn relay-btn-primary" onClick={() => setShowNewModal(true)}>
+            <button type="button" className="testlane-btn testlane-btn-primary" onClick={() => setShowNewModal(true)}>
               <i className="ti ti-plus" /> New case
             </button>
           </>
@@ -159,9 +159,9 @@ export function CasesScreen() {
       <div className="tc-lay">
         <aside className="suite-tree">
           <div className="st-hd">
-            <i className="ti ti-folder" style={{ fontSize: 13, color: 'var(--relay-muted)' }} />
+            <i className="ti ti-folder" style={{ fontSize: 13, color: 'var(--testlane-muted)' }} />
             <span className="st-ttl">Suites</span>
-            <button type="button" className="relay-btn relay-btn-icon" title="Add suite"><i className="ti ti-plus" /></button>
+            <button type="button" className="testlane-btn testlane-btn-icon" title="Add suite"><i className="ti ti-plus" /></button>
           </div>
           <div className="st-body">
             {SUITE_TREE.map((suite) => (
@@ -212,13 +212,13 @@ export function CasesScreen() {
 
           <div className={`bulk${selectedIds.size > 0 ? ' on' : ''}`}>
             <span className="bulk-n">{selectedIds.size} selected</span>
-            <button type="button" className="relay-btn relay-btn-sm">Add to run</button>
-            <button type="button" className="relay-btn relay-btn-sm">Clone</button>
-            <button type="button" className="relay-btn relay-btn-sm">Move</button>
-            <button type="button" className="relay-btn relay-btn-sm">Assign</button>
+            <button type="button" className="testlane-btn testlane-btn-sm">Add to run</button>
+            <button type="button" className="testlane-btn testlane-btn-sm">Clone</button>
+            <button type="button" className="testlane-btn testlane-btn-sm">Move</button>
+            <button type="button" className="testlane-btn testlane-btn-sm">Assign</button>
             <button
               type="button"
-              className="relay-btn relay-btn-sm relay-btn-danger"
+              className="testlane-btn testlane-btn-sm testlane-btn-danger"
               onClick={() => {
                 dispatch({ type: 'ARCHIVE_CASES', ids: [...selectedIds] })
                 setSelectedIds(new Set())
@@ -226,7 +226,7 @@ export function CasesScreen() {
             >
               Archive
             </button>
-            <button type="button" className="relay-btn relay-btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setSelectedIds(new Set())}>
+            <button type="button" className="testlane-btn testlane-btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setSelectedIds(new Set())}>
               <i className="ti ti-x" /> Clear
             </button>
           </div>
@@ -238,10 +238,10 @@ export function CasesScreen() {
               onChange={(e) => setQuickText(e.target.value)}
             />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <button type="button" className="relay-btn relay-btn-primary" onClick={addQuickCases}>
+              <button type="button" className="testlane-btn testlane-btn-primary" onClick={addQuickCases}>
                 <i className="ti ti-plus" /> Add
               </button>
-              <button type="button" className="relay-btn" onClick={() => setQuickCreate(false)}>Cancel</button>
+              <button type="button" className="testlane-btn" onClick={() => setQuickCreate(false)}>Cancel</button>
             </div>
           </div>
 
@@ -301,13 +301,13 @@ export function CasesScreen() {
                 <div className="empty-title">No test cases in this folder</div>
                 <div className="empty-copy">Create a new case, quick add several titles, or import existing cases into the selected folder.</div>
                 <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button type="button" className="relay-btn relay-btn-primary" onClick={() => setShowNewModal(true)}>
+                  <button type="button" className="testlane-btn testlane-btn-primary" onClick={() => setShowNewModal(true)}>
                     <i className="ti ti-plus" /> Create test case
                   </button>
-                  <button type="button" className="relay-btn" onClick={() => setQuickCreate(true)}>
+                  <button type="button" className="testlane-btn" onClick={() => setQuickCreate(true)}>
                     <i className="ti ti-bolt" /> Quick create
                   </button>
-                  <button type="button" className="relay-btn" onClick={() => alert('Import dialog — demo stub')}>
+                  <button type="button" className="testlane-btn" onClick={() => alert('Import dialog — demo stub')}>
                     <i className="ti ti-upload" /> Import existing cases
                   </button>
                 </div>
@@ -325,7 +325,7 @@ export function CasesScreen() {
                   <span className="dp-id">{detail.id}</span>
                   <div className="dp-ttl">{detail.title}</div>
                 </div>
-                <button type="button" className="relay-btn relay-btn-icon" onClick={() => setDetailId(null)}><i className="ti ti-x" /></button>
+                <button type="button" className="testlane-btn testlane-btn-icon" onClick={() => setDetailId(null)}><i className="ti ti-x" /></button>
               </div>
               <div className="nav-tab-bar">
                 {(['details', 'history', 'activity'] as const).map((t) => (
@@ -388,8 +388,8 @@ export function CasesScreen() {
                 ) : null}
               </div>
               <div className="dp-foot">
-                <button type="button" className="relay-btn relay-btn-primary" style={{ flex: 1 }}><i className="ti ti-edit" /> Edit case</button>
-                <button type="button" className="relay-btn"><i className="ti ti-player-play" /> Add to run</button>
+                <button type="button" className="testlane-btn testlane-btn-primary" style={{ flex: 1 }}><i className="ti ti-edit" /> Edit case</button>
+                <button type="button" className="testlane-btn"><i className="ti ti-player-play" /> Add to run</button>
               </div>
             </>
           ) : null}
@@ -401,7 +401,7 @@ export function CasesScreen() {
           <div className="create-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="create-hd shortcuts-hd">
               <div className="shortcuts-title">Create test case</div>
-              <button type="button" className="relay-btn relay-btn-icon" onClick={() => setShowNewModal(false)}><i className="ti ti-x" /></button>
+              <button type="button" className="testlane-btn testlane-btn-icon" onClick={() => setShowNewModal(false)}><i className="ti ti-x" /></button>
             </div>
             <div className="create-body">
               <div className="form-field">
@@ -439,8 +439,8 @@ export function CasesScreen() {
               </div>
             </div>
             <div className="create-foot">
-              <button type="button" className="relay-btn" onClick={() => setShowNewModal(false)}>Cancel</button>
-              <button type="button" className="relay-btn relay-btn-primary" onClick={createFullCase}><i className="ti ti-plus" /> Create case</button>
+              <button type="button" className="testlane-btn" onClick={() => setShowNewModal(false)}>Cancel</button>
+              <button type="button" className="testlane-btn testlane-btn-primary" onClick={createFullCase}><i className="ti ti-plus" /> Create case</button>
             </div>
           </div>
         </div>

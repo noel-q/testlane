@@ -8,18 +8,31 @@ build/
 *.tsbuildinfo
 .turbo/
 coverage/
+!apps/web/src/app/api/**/coverage/
 .env
 .env.local
+.env.prod
+# pnpm api:v1-check's base URL and API keys: never commit.
+.env.api-check.local
 .DS_Store
 
+# Local-only randomly generated seed passwords: never commit.
+packages/db/.seed-credentials.local.json
+
+# Editor and agent-tool local files
 .claude/
-.codex/
 .cursor/
+.codex/
 .vscode/
 .idea/
 
-Library/
-.Trash/
-Downloads/
-Desktop/
-HANDOFF.md
+# LibreOffice lock files
+~$*
+
+# Logs and local test output
+*.log
+test-results/
+playwright-report/
+
+# Local-only helper scripts
+scripts/local/

@@ -173,7 +173,7 @@ export function DemoRunsScreen() {
       <TestlaneTopbar
         breadcrumbs={[
           { label: 'Dashboard', href: '/dashboard' },
-          { label: 'TI-Core Platform' },
+          { label: 'Core Platform' },
           { label: 'Test runs' },
         ]}
         showSearch={false}
@@ -181,10 +181,10 @@ export function DemoRunsScreen() {
           <>
             <span className="autosave"><span className="as-dot" />Auto-saving</span>
             <span className="topbar-divider" />
-            <button type="button" className="relay-btn">
+            <button type="button" className="testlane-btn">
               <i className="ti ti-filter" /> Filter
             </button>
-            <button type="button" className="relay-btn relay-btn-primary" onClick={() => setShowNewRun(true)}>
+            <button type="button" className="testlane-btn testlane-btn-primary" onClick={() => setShowNewRun(true)}>
               <i className="ti ti-plus" /> New run
             </button>
           </>
@@ -243,7 +243,7 @@ export function DemoRunsScreen() {
           </div>
 
           <div className={`run-summary-card${summaryCollapsed ? ' collapsed' : ''}`}>
-            <button type="button" className="relay-btn relay-btn-icon" onClick={() => setSummaryCollapsed((v) => !v)}>
+            <button type="button" className="testlane-btn testlane-btn-icon" onClick={() => setSummaryCollapsed((v) => !v)}>
               <i className={`ti ti-chevron-${summaryCollapsed ? 'down' : 'up'}`} />
             </button>
             <div className="run-summary-details">
@@ -318,10 +318,10 @@ export function DemoRunsScreen() {
                   <div className="ed-ttl">{selectedCase.title}</div>
                 </div>
                 <div className="ed-nav">
-                  <button type="button" className="relay-btn" disabled={selectedIndex <= 0} onClick={() => setSelectedCaseId(flatFiltered[selectedIndex - 1]?.id ?? null)}>
+                  <button type="button" className="testlane-btn" disabled={selectedIndex <= 0} onClick={() => setSelectedCaseId(flatFiltered[selectedIndex - 1]?.id ?? null)}>
                     <i className="ti ti-arrow-left" /> Prev
                   </button>
-                  <button type="button" className="relay-btn" disabled={selectedIndex >= flatFiltered.length - 1} onClick={() => setSelectedCaseId(flatFiltered[selectedIndex + 1]?.id ?? null)}>
+                  <button type="button" className="testlane-btn" disabled={selectedIndex >= flatFiltered.length - 1} onClick={() => setSelectedCaseId(flatFiltered[selectedIndex + 1]?.id ?? null)}>
                     Next <i className="ti ti-arrow-right" />
                   </button>
                 </div>
@@ -448,8 +448,8 @@ export function DemoRunsScreen() {
               <p className="modal-hint">Spawns from {state.plans[0]?.title ?? 'first plan'}</p>
             </div>
             <div className="create-foot">
-              <button type="button" className="relay-btn" onClick={() => setShowNewRun(false)}>Cancel</button>
-              <button type="button" className="relay-btn relay-btn-primary" onClick={createRun}>Create run</button>
+              <button type="button" className="testlane-btn" onClick={() => setShowNewRun(false)}>Cancel</button>
+              <button type="button" className="testlane-btn testlane-btn-primary" onClick={createRun}>Create run</button>
             </div>
           </div>
         </div>

@@ -1,4 +1,12 @@
-import type { AdminUserRole, PermissionKey, RolePermissions } from './rbac'
+import {
+  resolvePlanQueries,
+  type PlanCaseRecord,
+} from '@testlane/db/predicates'
+import type { CaseTemplate } from '@testlane/db/case-template'
+import type { RolePermissions } from './rbac'
+import type { PlanReportOptions, RunReportOptions } from './report-options'
+
+export type { CaseTemplate }
 
 export type ExecStatus = 'Not run' | 'Passed' | 'Failed' | 'Blocked' | 'Skipped'
 export type CasePriority = 'Critical' | 'High' | 'Medium' | 'Low'
@@ -61,7 +69,11 @@ export interface Project {
    * that yet) — ProjectSwitcher.tsx hides those actions when this is 'real'.
    */
   source?: 'real' | 'local'
-  /** IDs from `adminSettings.customFields` that are active for this project. */
+  /**
+   * IDs from `adminSettings.customFields` that are active for this project.
+   * Server-authoritative for real projects (`custom_field_project_assignments.active`);
+   * not persisted in localStorage from schema v31.
+   */
   activeCustomFieldIds: string[]
   /** Per-project overrides for org-level policies; omitted fields default to inherit in UI. */
   projectSettings?: ProjectSettings
@@ -83,9 +95,25 @@ export interface Case {
   tags?: string[]
   updatedAt: string
   createdAt?: string
+  /** WI-94: who created the case, from the server read (null when unknown); fetched, not persisted (PERF-3a). */
+  createdBy?: string | null
+  createdByName?: string | null
+  createdByIsActive?: boolean | null
+  /** The owner's display name, for the list, filters and display; the owner itself is `assigneeId`. */
   assignee?: string
-  /** Step template format. Defaults to 'text'. */
-  template?: 'text' | 'bdd'
+  /**
+   * WI-72: the owner's user id (the server's `assignedTo`). Owner drop-downs and saves use it, never the
+   * name (two members can share a display name). Absent or '' = unassigned.
+   */
+  assigneeId?: string
+  /**
+   * WI-135: the server's template. 'steps' = the step rows; 'text' = one Steps block and one Expected
+   * result block (`stepsText` / `expectedResultText`) and no steps. Always set by realCaseToLocal;
+   * read a missing value as 'steps'.
+   */
+  template?: CaseTemplate
+  stepsText?: string
+  expectedResultText?: string
   /** Free-text references (issue links, doc links, etc.). */
   references?: string
   /** One-line summary / description. */
@@ -94,6 +122,29 @@ export interface Case {
   customFieldValues?: Record<string, string | boolean | string[]>
   /** Linked local requirement entity ids. */
   requirementIds?: string[]
+  /** Design-time linked defect entity ids (NEW-17). */
+  defectIds?: string[]
+  /** v19 — manual sort position (project-wide float; rows sort ascending in
+   * Manual order mode). Local-only: the server's position column isn't wired
+   * (int, always 0 on create); carried across syncs via
+   * mergeLocalOnlyCaseFields. */
+  position?: number
+  /** v19 — when set, case is hidden from library views (still resolvable in
+   * historical runs). Server-authoritative: mapped from `is_archived` on sync;
+   * archive/unarchive PATCH the real flag. */
+  archivedAt?: string
+  /** VF-18 — recycle-bin state, distinct from archivedAt (see recycleCase()/
+   * restoreCase() vs. the older bulkUpdateCases 'archive'/'unarchive'). Additive;
+   * no schema bump, matching the existing convention for optional server-backed
+   * fields (e.g. lastResult). */
+  recycledAt?: string
+  /** Server automationStatus (CASE-04). Defaults to manual when unset. */
+  automationStatus?: 'manual' | 'automated' | 'semi_automated'
+  /**
+   * Maintained last-execution result from `test_cases.last_result`.
+   * Additive; no schema bump — optional until the server page includes it.
+   */
+  lastResult?: ResultStatus
 }
 
 export interface Folder {
@@ -101,6 +152,8 @@ export interface Folder {
   projectId: string
   name: string
   parentId?: string | null
+  /** Server-authoritative descendant case count. */
+  caseCount?: number
 }
 
 export type QueryOperator = 'contains' | 'not_contains' | 'equals' | 'not_equals'
@@ -133,12 +186,107 @@ export interface TestPlan {
   projectId: string
   title: string
   description?: string
+  /** Server user id for the plan creator, when known. */
+  createdBy?: string | null
+  /** WI-106: the creator's name and active flag from the plan read (fetched, not persisted: PERF-3a). */
+  createdByName?: string | null
+  createdByIsActive?: boolean | null
   createdAt: string
   queries: TestQuery[]
+  /**
+   * Last case ids the server resolved for this plan (from `test_plan_cases`).
+   * Absent on demo-only plans and on a real plan that has not been synced yet.
+   * The overview count reads this instead of re-evaluating `queries` in the
+   * browser. Not authored data — a cache of the server's answer.
+   */
+  resolvedCaseIds?: string[]
+  /**
+   * BUG-216: the server's count of the plan's resolved cases (`caseCount` on every plan the client receives). Plan
+   * writes answer with this count and no list, so after an edit it is the only number the client has. Fetched-only,
+   * like `createdByName`: plans are not persisted, so no schema version change.
+   */
+  resolvedCaseCount?: number
+  /**
+   * BUG-301: a real plan with no stored query whose case ids haven't loaded yet (the list carries counts only);
+   * `ensurePlanCaseIds` fills its static group and clears this. While set, nothing may save the plan's queries.
+   */
+  caseIdsPending?: boolean
+  /** VF-18 — first added by the recycle bin; plans had no client-side status
+   * concept before this. Undefined means active (the historical default,
+   * matching every plan that existed before this field did). */
+  status?: 'draft' | 'active' | 'archived'
+  /** VF-18 — recycle-bin state. Set when Delete moves the plan to the Recycle Bin. */
+  recycledAt?: string
+}
+
+export type ScheduleCadence = 'once' | 'daily' | 'weekly' | 'monthly'
+
+/**
+ * v17 — a scheduled run definition (close-out Area F). Firing is SIMULATED
+ * client-side: due schedules spawn runs when the user presses "Check for due
+ * runs" (or on Plans-screen load) — there is no real background job here.
+ */
+export interface ScheduledRun {
+  id: string
+  projectId: string
+  name: string
+  planId: string
+  cadence: ScheduleCadence
+  /** ISO timestamp of the next simulated fire. */
+  nextRunAt: string
+  /** The default assignee's display name (display only). */
+  defaultAssignee?: string
+  /** v41 (WI-72): the default assignee's user id, what the panel offers and saves. Absent = none. */
+  defaultAssigneeId?: string
+  active: boolean
+  createdAt: string
+  /** Run ids spawned by this schedule (most recent last). */
+  spawnedRunIds: string[]
+}
+
+/**
+ * v17 — saved filters (close-out Area K). Deliberately a parallel type rather
+ * than `TestQuery`/`QueryCondition`: the Test Cases filter panel filters on the
+ * derived last-execution status (not a `Case` field, so `QueryField` cannot
+ * express it), and the Test Runs filter shape (result/assignee/priority/type +
+ * quick tab + search) does not map onto `QueryCondition` at all. Scoped per
+ * project. Persistence: MySQL `saved_filters` via SavedFilterService and
+ * `/api/projects/:id/saved-filters` (FreshProvider `saveFilter` /
+ * `fetchRealSavedFilters`). Wiring is live — not deferred.
+ */
+export type SavedFilterSurface = 'testcases' | 'testruns'
+
+export interface SavedCaseFilterPayload {
+  statusChip: string
+  /** First group, kept for older readers. Do not remove. */
+  conditions: { field: string; operator: string; value: string }[]
+  /** Optional OR-of-AND groups. Absent on filters saved before FLT-01. */
+  groups?: { conditions: { field: string; operator: string; value: string }[] }[]
+  keyword: string
+}
+
+export interface SavedRunFilterPayload {
+  quickTab: string
+  result: string
+  assignee: string
+  priority: string
+  type: string
+  search: string
+}
+
+export interface SavedFilter {
+  id: string
+  projectId: string
+  surface: SavedFilterSurface
+  name: string
+  createdAt: string
+  caseFilter?: SavedCaseFilterPayload
+  runFilter?: SavedRunFilterPayload
 }
 
 export type RequirementStatus = 'Draft' | 'Approved' | 'Implemented' | 'Obsolete'
 export type DefectStatus = 'Open' | 'In progress' | 'Resolved' | 'Closed'
+export type DefectSeverity = 'critical' | 'high' | 'medium' | 'low'
 
 export interface Requirement {
   id: string
@@ -148,7 +296,22 @@ export interface Requirement {
   title: string
   description?: string
   status: RequirementStatus
-  source: 'Local'
+  source: 'Local' | 'Jira'
+  externalKey?: string | null
+  externalUrl?: string | null
+  externalSummary?: string | null
+  externalStatus?: string | null
+  externalType?: string | null
+  externalPriority?: string | null
+  externalAssignee?: string | null
+  /** BUG-387: when the issue last changed in Jira, live from the last list load; never stored. */
+  externalUpdatedAt?: string | null
+  /** WI-154: Jira's status category key (`new`, `indeterminate`, `done`); null for rows not loaded from Jira. */
+  externalStatusCategory?: string | null
+  /** WI-154: Jira's issue type hierarchy level (−1 sub-task, 0 standard, 1+ epic). */
+  externalTypeLevel?: number | null
+  lastSyncedAt?: string | null
+  createdBy?: string | null
   createdAt: string
 }
 
@@ -159,20 +322,138 @@ export interface Defect {
   projectId: string
   title: string
   description?: string
+  severity: DefectSeverity
   status: DefectStatus
-  source: 'Local'
+  source: 'Local' | 'Jira'
   createdAt: string
+  /** Server createdBy user id (DFCT-06). */
+  createdBy?: string | null
+  /** Optional external tracker key (e.g. Jira PROJ-123). */
+  externalKey?: string | null
+  /** Optional deep link into the external tracker. */
+  externalUrl?: string | null
+  externalSummary?: string | null
+  externalStatus?: string | null
+  externalType?: string | null
+  externalPriority?: string | null
+  externalAssignee?: string | null
+  /** BUG-387: when the issue last changed in Jira, live from the last list load; never stored. */
+  externalUpdatedAt?: string | null
+  /** WI-154: Jira's status category key (`new`, `indeterminate`, `done`); null for rows not loaded from Jira. */
+  externalStatusCategory?: string | null
+  /** WI-154: Jira's issue type hierarchy level (−1 sub-task, 0 standard, 1+ epic). */
+  externalTypeLevel?: number | null
+  lastSyncedAt?: string | null
+  /** Design-time linked test case ids (NEW-17). */
+  caseIds?: string[]
+  /** BUG-243: execution links from the server's defect list (real projects only; not persisted). */
+  runLinks?: DefectRunLink[]
+}
+
+export interface DefectRunLink {
+  runId: string
+  runRef: string
+  runTitle: string
+  testRunCaseId: string
+  caseId: string
+  caseRef: string
+  caseTitle: string
+  status: ExecStatus
+}
+
+export type ReportScopeType = 'project' | 'plan' | 'run'
+
+/** A saved Reports-page view: control-bar state persisted per project (Area A). */
+export interface SavedReport {
+  id: string
+  projectId: string
+  name: string
+  /** WI-212: optional plain-text description (at most 1,000 characters); unset when none. */
+  description?: string
+  scopeType: ReportScopeType
+  /** Plan id (scopeType 'plan') or run id (scopeType 'run'). Unset for 'project'. */
+  scopeId?: string
+  /** Number of most-recent runs (sprint buckets) included in the range. */
+  rangeRuns: number
+  /** Whether "Compare vs previous sprint" is enabled. */
+  compare: boolean
+  createdAt: string
+  /**
+   * N-WI-9: server flags for a real project's saved report. Absent on the browser-only demo project, where a
+   * report counts as the user's own, editable and private.
+   */
+  isShared?: boolean
+  isMine?: boolean
+  canEdit?: boolean
+  /** The creator's name; null once the creator's account is removed. */
+  createdByName?: string | null
+}
+
+/** 'excel' is no longer offered; kept only for history entries created before WI-28. */
+export type ExportFormatChoice = 'pdf' | 'excel' | 'csv'
+/** What the prototype actually produces client-side (labelled honestly in the UI). */
+export type ExportArtifactKind = 'csv' | 'html'
+export type ExportSectionKey =
+  | 'summary'
+  | 'perCase'
+  | 'stepDetail'
+  | 'defects'
+  | 'requirements'
+  | 'auditTrail'
+
+/** WI-160: 'plan' is the test plan report (server-built PDF only; never the browser builder). */
+export type ExportEntryPoint = 'run' | 'dashboard' | 'audit' | 'reports' | 'plan'
+
+/**
+ * Export history entry (Area B). Only metadata + a regeneration spec are
+ * persisted — the generated file lives in an in-memory blob URL and expires
+ * on reload (surfaced honestly as "Expired" with a Re-generate action).
+ */
+export interface ExportArtifact {
+  id: string
+  projectId: string
+  fileName: string
+  formatChoice: ExportFormatChoice
+  artifactKind: ExportArtifactKind
+  scopeLabel: string
+  sections: ExportSectionKey[]
+  createdAt: string
+  sizeBytes: number
+  regen: {
+    entry: ExportEntryPoint
+    runId?: string
+    /** Case ids captured for filter/selection scopes at generation time. */
+    caseIds?: string[]
+    /** WI-160 (schema 39): the PDF report's options, so Re-generate rebuilds the same report. */
+    reportOptions?: RunReportOptions | PlanReportOptions
+    /** WI-160 (schema 39): the viewer's time zone the PDF's dates printed in. */
+    timeZone?: string
+    /** WI-160 (schema 39): the plan report's plan and chosen runs. */
+    planId?: string
+    runIds?: string[]
+    /** BUG-580 (schema 44): a Reports export's scope and range, so Re-generate prints the same runs. */
+    reportScope?: ExportReportScope
+  }
+}
+
+/** BUG-580: the Reports screen's scope and range, sent with a Reports export (the server resolves its runs). */
+export interface ExportReportScope {
+  scopeType: ReportScopeType
+  scopeId?: string
+  rangeRuns: number
 }
 
 export interface CaseExecution {
   status: ExecStatus
   assignee?: string
   stepResults: Record<string, ExecStatus>
-  /** Defect entity ids (local demo) or legacy external keys (e.g. TI-4419). */
+  /** Defect entity ids (local demo) or legacy external keys (e.g. DEF-4419). */
   defects?: string[]
   resultNotes?: string
   testedAt?: string
   testedBy?: string
+  /** WI-158a: the result's duration in ms when the automation ingest wrote it; not shown yet (WI-158b). */
+  durationMs?: number | null
 }
 
 export interface ExecutionLogEntry {
@@ -180,6 +461,8 @@ export interface ExecutionLogEntry {
   caseId: string
   at: string
   by: string
+  /** True when the named actor is a deactivated user (SN-15). */
+  byInactive?: boolean
   from: ExecStatus
   to: ExecStatus
   event?: 'created'
@@ -195,16 +478,71 @@ export interface DemoRun {
   planId?: string
   planName?: string
   due?: string
+  /** Server createdBy user id for the run creator, when known. */
+  createdBy?: string | null
+  /** Resolved creator display name from the server, when known. */
+  createdByName?: string | null
   createdAt: string
   sealed: boolean
   /** When set, run is hidden from the default picker list */
   archivedAt?: string
+  /** VF-18 — set only when this run was archived after the recycle bin
+   * shipped; see updateRun()'s conditional audit-action comment. */
+  recycledAt?: string
+  /** v18 — re-run lineage pointer to the source run's id (close-out Area C).
+   * Local-only: not persisted server-side; carried across syncs via
+   * mergeLocalOnlyRunFields. */
+  rerunOf?: string
   caseOrder: string[]
+  /** Snapshot display fields from the run (title/key/priority/type). Lets the
+   * run case list render without fetching every live case. */
+  caseIndex?: Record<string, { caseKey: string; title: string; priority: CasePriority; type: string }>
   executions: Record<string, CaseExecution>
   executionLog?: ExecutionLogEntry[]
+  /** Run-level team members (Task 9 extension) — server-backed for real runs, absent for local/demo runs. */
+  assignees?: { userId: string; name: string }[]
 }
 
-export const DEMO_SCHEMA_VERSION = 14
+export const DEMO_SCHEMA_VERSION = 45
+
+/** Cap stored versions per case to bound localStorage growth (Area L). */
+export const CASE_VERSION_CAP = 50
+
+export interface CaseVersionChange {
+  field: string
+  from: string
+  to: string
+}
+
+/**
+ * v19 — one entry per saved case edit: a human-readable diff plus a pre-edit
+ * snapshot of the editable content fields (never identity fields), so a
+ * version can be restored outright. Local-only at prototype fidelity.
+ */
+export interface CaseVersion {
+  id: string
+  caseId: string
+  /** Server version_no when synced from MySQL; omit for local-only entries. */
+  versionNo?: number
+  editedAt: string
+  editedBy: string
+  changes: CaseVersionChange[]
+  snapshot: {
+    title: string
+    summary?: string
+    preconditions?: string
+    references?: string
+    priority: CasePriority
+    type: string
+    template?: CaseTemplate
+    stepsText?: string
+    expectedResultText?: string
+    assignee?: string
+    tags?: string[]
+    steps: CaseStep[]
+    customFieldValues?: Record<string, string | boolean | string[]>
+  }
+}
 
 /** Format a per-project run counter as a 5-digit key (00001 … 99999). */
 export function formatRunKey(n: number): string {
@@ -244,7 +582,7 @@ export function slugToPlanKey(slug: string): string {
   return /^TP-/i.test(slug) || /^PLAN-/i.test(slug) ? slug : `TP-${slug}`
 }
 
-export const DEFAULT_SEED_PROJECT_ID = 'proj-ti-core'
+export const DEFAULT_SEED_PROJECT_ID = 'proj-core'
 export const DEFAULT_SEED_PROJECT_KEY = 'DP'
 
 /** Prefix for cloned demo projects (DP1, DP2, …). Initial seed uses `DP` exactly. */
@@ -286,12 +624,13 @@ export interface AdminUser {
   /** Display name — kept for backwards compatibility in audit strings. */
   name: string
   email: string
-  twoFa: boolean
-  role: AdminUserRole
+  role: string
   status: AdminUserStatus
   lastLoginAt: number
   /** Project keys, or `__all__` for all projects. */
   projectAccess: string[]
+  /** v42 (WI-119): where to fetch the user's profile photo, from `GET /api/users`; absent or null = initials. */
+  avatarUrl?: string | null
 }
 
 export interface AdminRole {
@@ -307,26 +646,30 @@ export interface AdminRole {
 export interface AdminCustomField {
   id: string
   name: string
-  type: 'Text' | 'Multi-Line Text' | 'Number (integer)' | 'Boolean' | 'Multi-Select' | 'Date & Time'
+  type:
+    | 'Text'
+    | 'Multi-Line Text'
+    | 'Number (integer)'
+    | 'Number (float)'
+    | 'URL'
+    | 'Boolean'
+    | 'Multi-Select'
+    | 'Date'
+    | 'Date & Time'
+    | 'Duration'
   required: boolean
   enabled: boolean
   inNewProjects: boolean
-  projects: string
-}
-
-export interface AdminAutomationSource {
-  id: string
-  name: string
-  displayName: string
-  project: string
-  retentionPeriod: string
-}
-
-export interface AdminAutomationField {
-  id: string
-  name: string
-  displayName: string
-  projects: string
+  /** Which projects may activate this field. `all`: every project the organisation has when saved; new projects only via `inNewProjects`. */
+  projectIds: string[] | 'all'
+  /** Options for Multi-Select, or Text when rendered as a dropdown. */
+  values?: string[]
+  /** Text-only: render one configured value in a select instead of free text. */
+  asDropdown?: boolean
+  /** Project-scoped reads only: whether this assignment is active. */
+  active?: boolean
+  storedCaseCount?: number
+  missingRequiredCaseCount?: number
 }
 
 export interface AuditLogEntry {
@@ -361,11 +704,7 @@ export interface AdminSettings {
   users: AdminUser[]
   roles: AdminRole[]
   customFields: AdminCustomField[]
-  automation: {
-    retentionPeriod: string
-    sources: AdminAutomationSource[]
-    fields: AdminAutomationField[]
-  }
+  // WI-158b: Admin › Automation's settings are server data (`GET /api/admin/automation`), not kept here.
   auditLog: AuditLogEntry[]
 }
 
@@ -388,6 +727,35 @@ export interface DemoState {
   defectsById: Record<string, Defect>
   nextRequirementNumByProject: Record<string, number>
   nextDefectNumByProject: Record<string, number>
+  /** v15 — saved Reports-page views, keyed by SavedReport.id. */
+  savedReportsById: Record<string, SavedReport>
+  /** v15 — export history (metadata only; artifacts are session blob URLs). */
+  exportsById: Record<string, ExportArtifact>
+  /** v16 — dashboard metric-card layout per demo actor (Area J). */
+  dashboardLayoutByActor: Record<string, DashboardLayout>
+  /** v17 — scheduled runs (simulated client-side firing, Area F). */
+  scheduledRunsById: Record<string, ScheduledRun>
+  /** v17 — saved filters for the Test Cases / Test Runs surfaces (Area K). */
+  savedFiltersById: Record<string, SavedFilter>
+  /** v19 — real per-case edit history, keyed by case id (Area L). */
+  caseVersionsById: Record<string, CaseVersion[]>
+}
+
+export interface DashboardGridItem {
+  i: string
+  x: number
+  y: number
+  w: number
+  h: number
+  minW: number
+  minH: number
+}
+
+/** v16/v24 — per-actor dashboard customisation and snap-grid positions. */
+export interface DashboardLayout {
+  order: string[]
+  hidden: string[]
+  grid: DashboardGridItem[]
 }
 
 export interface RunSummary {
@@ -494,64 +862,38 @@ export function casesInFolder(cases: Case[], folders: Folder[], folderId: string
   return cases.filter((c) => allowed.has(c.folderId ?? null))
 }
 
-function evaluateCondition(c: Case, cond: QueryCondition): boolean {
-  const v = cond.value.toLowerCase()
-  let fv = ''
-  if (cond.field === 'title') fv = c.title
-  else if (cond.field === 'priority') fv = c.priority
-  else if (cond.field === 'type') fv = c.type
-  else if (cond.field === 'assignee') fv = c.assignee ?? ''
-  else if (cond.field === 'tags') fv = (c.tags ?? []).join(',')
-  else if (cond.field === 'caseKey') fv = c.caseKey ?? c.id
-  fv = fv.toLowerCase()
-  if (cond.operator === 'equals') return fv === v
-  if (cond.operator === 'not_equals') return fv !== v
-  if (cond.operator === 'contains') return fv.includes(v)
-  if (cond.operator === 'not_contains') return !fv.includes(v)
-  return false
+function caseToPredicateRecord(c: Case): PlanCaseRecord {
+  return {
+    id: c.id,
+    title: c.title,
+    caseKey: c.caseKey ?? c.id,
+    priority: c.priority,
+    type: c.type,
+    assignee: c.assignee ?? '',
+    tags: c.tags ?? [],
+    folderId: c.folderId ?? null,
+  }
 }
 
 /**
  * Resolve all case IDs referenced by a plan's query groups.
- * Returns cases in their original order, deduplicated.
+ * Delegates to the shared predicate module (`@testlane/db/predicates`) with
+ * mode: 'plan-parity' and emptyMeans: 'none'. Returns cases in first-seen
+ * order, deduplicated.
  */
 export function resolvePlanCases(plan: TestPlan, cases: Case[], folders: Folder[]): Case[] {
-  const seen = new Set<string>()
-  const result: Case[] = []
-  for (const query of plan.queries) {
-    let matched: Case[] = []
-    if (query.type === 'static') {
-      const ids = new Set(query.caseIds ?? [])
-      matched = cases.filter((c) => ids.has(c.id))
-    } else if (query.type === 'folder') {
-      const allowed = new Set<string | null>()
-      for (const fid of query.folderIds ?? []) {
-        if (fid === '__unfiled__') {
-          allowed.add(null)
-        } else {
-          folderDescendantIds(folders, fid).forEach((id) => allowed.add(id))
-        }
-      }
-      matched = cases.filter((c) => allowed.has(c.folderId ?? null))
-    } else if (query.type === 'condition') {
-      const conditions = query.conditions ?? []
-      if (conditions.length > 0) {
-        matched = cases.filter((c) => conditions.every((cond) => evaluateCondition(c, cond)))
-      }
-    }
-    for (const c of matched) {
-      if (!seen.has(c.id)) {
-        seen.add(c.id)
-        result.push(c)
-      }
-    }
-  }
-  return result
+  const { caseIds } = resolvePlanQueries(
+    plan.queries,
+    cases.map(caseToPredicateRecord),
+    folders.map((f) => ({ id: f.id, parentId: f.parentId ?? null })),
+  )
+  const byId = new Map(cases.map((c) => [c.id, c]))
+  return caseIds.map((id) => byId.get(id)).filter((c): c is Case => c != null)
 }
 
 export function folderLabel(folders: Folder[], folderId: string | null | undefined): string {
-  if (!folderId) return 'Unfiled'
-  return folders.find((f) => f.id === folderId)?.name ?? 'Unfiled'
+  if (!folderId) return 'No folder'
+  return folders.find((f) => f.id === folderId)?.name ?? 'No folder'
 }
 
 export function parseTagsCsv(value: string): string[] {
@@ -599,4 +941,14 @@ export function defectIdsForCaseFromRuns(runs: DemoRun[], caseId: string): strin
     for (const id of ex?.defects ?? []) ids.add(id)
   }
   return [...ids]
+}
+
+/** Run keys that link a defect to a case via execution (NEW-17 source labels). */
+export function runKeysForCaseDefect(runs: DemoRun[], caseId: string, defectId: string): string[] {
+  const keys: string[] = []
+  for (const run of runs) {
+    const ex = run.executions[caseId]
+    if (ex?.defects?.includes(defectId)) keys.push(run.runKey)
+  }
+  return keys
 }

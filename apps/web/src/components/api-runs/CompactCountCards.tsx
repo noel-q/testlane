@@ -1,4 +1,4 @@
-import type { CaseCounts } from '@/lib/relay/types'
+import type { CaseCounts } from '@/lib/testlane/types'
 
 export function CompactCountCards({ counts }: { counts: CaseCounts }) {
   const cards = [

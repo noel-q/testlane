@@ -3,7 +3,7 @@
  * Testlane — Seed data
  *
  * The 7th seeded project: a richly-populated, explorable "Demo Project"
- * (Shaun, 2026-07-09 — mvp-backend "wire everything" session). Unlike the
+ * (Riley, 2026-07-09 — mvp-backend "wire everything" session). Unlike the
  * other 6 projects (CTMS/eTMF/Viewer/SSO-IAM/Reporting/API Gateway, each with
  * a handful of cases and no runs at all), this project exists specifically
  * to give every wired screen (Dashboard/Cases/Plans/Runs/Defects) real,
@@ -16,12 +16,12 @@
  * (see DemoProjectService.ts / POST /api/projects/:id/clone).
  *
  * Deliberate scope decisions:
- *   - Requirements linking is NOT modeled here — there is no requirements
- *     table in schema.ts (out of scope for this whole branch, see
- *     TestCaseService.ts's file header). Cases below are varied in every
- *     dimension the real schema *can* represent (steps, priority, type,
- *     tags, assignee, folder, archived) but do not attempt to fake
- *     requirement links.
+ *   - Requirements/defects are NOT modeled in this file — they're seeded
+ *     separately by requirements-defects-seed.ts's insertRequirementsDefectsSeed()
+ *     (BE-01/Task 1 seed backfill), which runs after this file and looks up
+ *     a handful of these cases by title to link against. Cases below are
+ *     varied in every dimension the real schema *can* represent (steps,
+ *     priority, type, tags, assignee, folder, archived).
  *   - Test plan "conditions": the real schema has no dynamic-query storage
  *     (see TestPlanService.ts's file header / known-bugs.md GAP-01) — the two
  *     plans below are built by resolving realistic conditions once, here at
@@ -44,8 +44,10 @@
  *     wouldn't naturally produce with historical timestamps).
  */
 
+import { sql } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'
 import {
+  caseVersions,
   folders,
   projectRoles,
   projects,
@@ -54,6 +56,7 @@ import {
   runCaseStepSnapshots,
   runDefectLinks,
   runStepResults,
+  scheduledRuns,
   testCaseSteps,
   testCases,
   testPlanCases,
@@ -77,7 +80,9 @@ import {
 } from '../../schema'
 import type * as schema from '../../schema'
 import { createId } from '../utils/id'
+import { recomputeLastResults } from '../../services/LastResultService'
 import { ids } from './ids'
+import { SEED_ROLE_DEFINITION_ID } from './admin-seed'
 
 type CasePriority = 'critical' | 'high' | 'medium' | 'low'
 type CaseType = 'functional' | 'smoke' | 'regression' | 'integration' | 'security'
@@ -109,40 +114,46 @@ function daysAgo(n: number, hour = 10): Date {
 
 export async function insertDemoProjectSeed(
   db: MySql2Database<typeof schema>,
+  options: { contentOnly?: boolean } = {},
 ): Promise<void> {
   const projectId = ids.projects.demo
 
   // ---------------------------------------------------------------------
   // Project
   // ---------------------------------------------------------------------
-  await db.insert(projects).values({
-    id: projectId,
-    orgId: ids.org,
-    slug: 'dp',
-    name: 'Demo Project',
-    description:
-      'Explorable reference project — populated with sample folders, test cases of varying complexity, plans, and runs at every lifecycle stage. Use "Create Demo Project" in the project switcher to get your own fresh copy.',
-    status: 'active',
-    createdBy: ids.users.noel,
-  })
+  if (!options.contentOnly) {
+    await db.insert(projects).values({
+      id: projectId,
+      orgId: ids.org,
+      slug: 'dp',
+      name: 'Demo Project',
+      description:
+        'Explorable reference project — populated with sample folders, test cases of varying complexity, plans, and runs at every lifecycle stage. Use "Create Demo Project" in the project switcher to get your own fresh copy.',
+      status: 'active',
+      createdBy: ids.users.noel,
+    })
 
-  // Every seed user gets an explicit project_roles row here (unlike the
-  // other 6 projects, which only grant 3 of 8 users a role) — this is meant
-  // to be the one project every account can see and explore regardless of
-  // global role, so contributor/viewer accounts (who only see projects with
-  // an explicit row — see ProjectService.listProjects()) aren't locked out
-  // of the default landing project.
-  const projectRoleRows: NewProjectRole[] = [
-    { id: createId(), projectId, userId: ids.users.noel, role: 'admin', grantedBy: ids.users.noel },
-    { id: createId(), projectId, userId: ids.users.shaun, role: 'admin', grantedBy: ids.users.noel },
-    { id: createId(), projectId, userId: ids.users.elena, role: 'contributor', grantedBy: ids.users.noel },
-    { id: createId(), projectId, userId: ids.users.devon, role: 'contributor', grantedBy: ids.users.noel },
-    { id: createId(), projectId, userId: ids.users.marcus, role: 'contributor', grantedBy: ids.users.noel },
-    { id: createId(), projectId, userId: ids.users.sam, role: 'contributor', grantedBy: ids.users.noel },
-    { id: createId(), projectId, userId: ids.users.priya, role: 'viewer', grantedBy: ids.users.noel },
-    { id: createId(), projectId, userId: ids.users.tom, role: 'contributor', grantedBy: ids.users.noel },
-  ]
-  await db.insert(projectRoles).values(projectRoleRows)
+    // Every seed user gets an explicit project_roles row here (unlike the
+    // other 6 projects, which only grant 3 of 8 users a role) — this is meant
+    // to be the one project every account can see and explore regardless of
+    // global role, so contributor/viewer accounts (who only see projects with
+    // an explicit row — see ProjectService.listProjects()) aren't locked out
+    // of the default landing project.
+    const projectRoleRows: NewProjectRole[] = [
+      { id: createId(), projectId, userId: ids.users.noel, roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.riley, roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.elena, roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.devon, roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.owen, roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.sam, roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.hana, roleDefinitionId: SEED_ROLE_DEFINITION_ID.viewer, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.tom, roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.grace, roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.demoAdmin, roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin, grantedBy: ids.users.noel },
+      { id: createId(), projectId, userId: ids.users.isaac, roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor, grantedBy: ids.users.noel },
+    ]
+    await db.insert(projectRoles).values(projectRoleRows)
+  }
 
   // ---------------------------------------------------------------------
   // Folders (one nested, to show hierarchy; 2 cases stay unfiled)
@@ -161,7 +172,7 @@ export async function insertDemoProjectSeed(
       name: 'Authentication',
       description: 'Login, lockout, and session behaviour',
       position: 0,
-      createdBy: ids.users.shaun,
+      createdBy: ids.users.riley,
     },
     {
       id: folderIds.authPwReset,
@@ -178,7 +189,7 @@ export async function insertDemoProjectSeed(
       name: 'Checkout & Payments',
       description: 'Cart, payment methods, promo codes, tax',
       position: 1,
-      createdBy: ids.users.marcus,
+      createdBy: ids.users.owen,
     },
     {
       id: folderIds.search,
@@ -186,7 +197,7 @@ export async function insertDemoProjectSeed(
       name: 'Search & Discovery',
       description: 'Search, filtering, and autocomplete',
       position: 2,
-      createdBy: ids.users.priya,
+      createdBy: ids.users.hana,
     },
   ]
   await db.insert(folders).values(folderRows)
@@ -202,7 +213,7 @@ export async function insertDemoProjectSeed(
       priority: 'critical',
       type: 'functional',
       tags: ['auth', 'login'],
-      assignedTo: ids.users.shaun,
+      assignedTo: ids.users.riley,
       steps: [
         { action: 'Navigate to /login and submit a valid email + password', expectedResult: 'User is redirected to the dashboard' },
         { action: 'Reload the dashboard page', expectedResult: 'Session persists; user remains logged in' },
@@ -258,7 +269,7 @@ export async function insertDemoProjectSeed(
       priority: 'critical',
       type: 'functional',
       tags: ['checkout', 'payments'],
-      assignedTo: ids.users.marcus,
+      assignedTo: ids.users.owen,
       steps: [
         { action: 'Add an item to the cart', expectedResult: 'Cart count increments' },
         { action: 'Proceed to checkout', expectedResult: 'Checkout page loads with shipping details prefilled' },
@@ -275,7 +286,7 @@ export async function insertDemoProjectSeed(
       priority: 'medium',
       type: 'functional',
       tags: ['checkout', 'promotions'],
-      assignedTo: ids.users.marcus,
+      assignedTo: ids.users.owen,
       steps: [
         { action: 'Enter a valid promo code at checkout', expectedResult: 'Discount is applied to the order total' },
         { action: 'Remove the promo code', expectedResult: 'Order total reverts to the original amount' },
@@ -321,7 +332,7 @@ export async function insertDemoProjectSeed(
       priority: 'medium',
       type: 'functional',
       tags: ['search'],
-      assignedTo: ids.users.priya,
+      assignedTo: ids.users.hana,
       steps: [
         { action: 'Enter a partial product name in search', expectedResult: 'Relevant matching products are returned' },
       ],
@@ -333,7 +344,7 @@ export async function insertDemoProjectSeed(
       priority: 'medium',
       type: 'functional',
       tags: ['search', 'filters'],
-      assignedTo: ids.users.priya,
+      assignedTo: ids.users.hana,
       steps: [
         { action: 'Run a search query', expectedResult: 'Result list is displayed' },
         { action: 'Apply a category filter', expectedResult: 'Results narrow to the selected category' },
@@ -385,7 +396,7 @@ export async function insertDemoProjectSeed(
       priority: 'low',
       type: 'functional',
       tags: ['deprecated'],
-      assignedTo: ids.users.shaun,
+      assignedTo: ids.users.riley,
       isArchived: true,
       steps: [
         { action: 'Old test — superseded by newer coverage', expectedResult: 'N/A — kept archived for reference' },
@@ -431,6 +442,61 @@ export async function insertDemoProjectSeed(
 
   await db.insert(testCases).values(caseRows)
   await db.insert(testCaseSteps).values(stepRows)
+
+  // Sample case_versions so the History tab demos real server data without a
+  // manual edit (mvp-completion task-01). Two versions on the login case.
+  const loginCaseId = caseIds.login
+  const loginSteps = stepsByCase.login ?? []
+  if (loginCaseId) {
+    await db.insert(caseVersions).values([
+      {
+        id: createId(),
+        caseId: loginCaseId,
+        versionNo: 1,
+        snapshot: {
+          title: 'User can log in with valid credentials',
+          description: 'Earlier draft of the login case.',
+          preconditions: 'User account exists',
+          priority: 'critical',
+          type: 'functional',
+          assignedTo: ids.users.noel,
+          tags: ['auth', 'smoke'],
+          steps: loginSteps.map((s) => ({
+            id: s.id,
+            action: s.action,
+            expected: s.expectedResult,
+            expectedResult: s.expectedResult,
+          })),
+        },
+        changes: [
+          { field: 'title', from: 'Login works', to: 'User can log in with valid credentials' },
+        ],
+        createdBy: ids.users.noel,
+      },
+      {
+        id: createId(),
+        caseId: loginCaseId,
+        versionNo: 2,
+        snapshot: {
+          title: 'User can log in with valid credentials',
+          description: 'Pre-refine snapshot before tagging polish.',
+          preconditions: 'User account exists and is unlocked',
+          priority: 'critical',
+          type: 'functional',
+          assignedTo: ids.users.noel,
+          tags: ['auth'],
+          steps: loginSteps.map((s) => ({
+            id: s.id,
+            action: s.action,
+            expected: s.expectedResult,
+            expectedResult: s.expectedResult,
+          })),
+        },
+        changes: [{ field: 'tags', from: 'auth', to: 'auth, smoke' }],
+        createdBy: ids.users.riley,
+      },
+    ])
+  }
 
   // ---------------------------------------------------------------------
   // Plans — two different "conditions", resolved here and persisted as
@@ -492,9 +558,9 @@ export async function insertDemoProjectSeed(
       description: 'Critical/high-priority coverage across Authentication and Checkout — resolved from a priority + folder condition.',
       status: 'active',
       environment: 'Staging',
-      ownerId: ids.users.shaun,
-      createdBy: ids.users.shaun,
-      assigneeIds: [ids.users.shaun, ids.users.marcus],
+      ownerId: ids.users.riley,
+      createdBy: ids.users.riley,
+      assigneeIds: [ids.users.riley, ids.users.owen],
       queryDefinition: criticalPathQueryDefinition,
     },
     {
@@ -519,7 +585,7 @@ export async function insertDemoProjectSeed(
       testPlanId: planIds.criticalPath,
       testCaseId: caseIds[key],
       position: i,
-      addedBy: ids.users.shaun,
+      addedBy: ids.users.riley,
     })),
     ...fullRegressionCaseKeys.map((key, i): NewTestPlanCase => ({
       id: createId(),
@@ -599,6 +665,10 @@ export async function insertDemoProjectSeed(
       const result = input.results[key] ?? { status: 'not_run' as CaseResultStatus }
       const runCaseId = createId()
       const isExecuted = result.status !== 'not_run'
+      // DASH-06/08: stagger executedAt within a run so trend/sparkline has
+      // multiple day buckets (base offset + ~6h per executed case index).
+      const caseExecutedAt = new Date(executedAt)
+      caseExecutedAt.setHours(caseExecutedAt.getHours() + i * 6)
 
       runCaseRows.push({
         id: runCaseId,
@@ -616,10 +686,10 @@ export async function insertDemoProjectSeed(
         status: result.status,
         comment: result.comment ?? null,
         executedBy: isExecuted ? (result.testedBy ?? def.assignedTo) : null,
-        executedAt: isExecuted ? executedAt : null,
+        executedAt: isExecuted ? caseExecutedAt : null,
         position: i,
         createdAt: input.createdAt,
-        updatedAt: isExecuted ? executedAt : input.createdAt,
+        updatedAt: isExecuted ? caseExecutedAt : input.createdAt,
       })
 
       // run_case_events (new-tables candidate, Phase B): a 'created' event per
@@ -645,7 +715,7 @@ export async function insertDemoProjectSeed(
           event: 'result',
           fromStatus: 'not_run',
           toStatus: result.status,
-          at: executedAt,
+          at: caseExecutedAt,
         })
       }
 
@@ -676,9 +746,9 @@ export async function insertDemoProjectSeed(
             stepSnapshotId: snapId,
             status: stepStatus,
             executedBy: result.testedBy ?? def.assignedTo,
-            executedAt,
+            executedAt: caseExecutedAt,
             createdAt: input.createdAt,
-            updatedAt: executedAt,
+            updatedAt: caseExecutedAt,
           })
         })
       }
@@ -725,7 +795,7 @@ export async function insertDemoProjectSeed(
     createdBy: ids.users.noel,
     assignees: [ids.users.noel, ids.users.devon, ids.users.elena],
     caseKeys: fullRegressionCaseKeys,
-    executedDaysAfterCreate: 0,
+    executedDaysAfterCreate: 1,
     results: Object.fromEntries(
       fullRegressionCaseKeys.map((key): [string, RunResultDef] => {
         if (key === 'multiRegionTax') {
@@ -756,7 +826,7 @@ export async function insertDemoProjectSeed(
     createdBy: ids.users.noel,
     assignees: [ids.users.noel, ids.users.devon, ids.users.elena],
     caseKeys: fullRegressionCaseKeys,
-    executedDaysAfterCreate: 0,
+    executedDaysAfterCreate: 1,
     results: Object.fromEntries(
       fullRegressionCaseKeys.map((key): [string, RunResultDef] => {
         if (key === 'multiRegionTax') {
@@ -775,12 +845,12 @@ export async function insertDemoProjectSeed(
     status: 'active',
     createdAt: daysAgo(2),
     environment: 'Staging',
-    createdBy: ids.users.shaun,
-    assignees: [ids.users.shaun, ids.users.marcus],
+    createdBy: ids.users.riley,
+    assignees: [ids.users.riley, ids.users.owen],
     caseKeys: criticalPathCaseKeys,
     executedDaysAfterCreate: 0,
     results: {
-      login: { status: 'pass', testedBy: ids.users.shaun },
+      login: { status: 'pass', testedBy: ids.users.riley },
       lockout: { status: 'pass', testedBy: ids.users.devon },
       expiredCard: { status: 'fail', testedBy: ids.users.sam, comment: 'Expired card is accepted instead of blocked — regression from last release.' },
       // pwResetLink, checkoutSavedCard, multiRegionTax intentionally left
@@ -804,22 +874,56 @@ export async function insertDemoProjectSeed(
 
   await db.insert(testRuns).values(runRows)
   await db.insert(testRunCases).values(runCaseRows)
+  await recomputeLastResults(db, caseRows.map((c) => c.id).filter((id): id is string => Boolean(id)))
   if (stepSnapshotRows.length > 0) await db.insert(runCaseStepSnapshots).values(stepSnapshotRows)
   if (stepResultRows.length > 0) await db.insert(runStepResults).values(stepResultRows)
   if (defectLinkRows.length > 0) await db.insert(runDefectLinks).values(defectLinkRows)
   if (runAssigneeRows.length > 0) await db.insert(runAssignees).values(runAssigneeRows)
   if (runCaseEventRows.length > 0) await db.insert(runCaseEvents).values(runCaseEventRows)
+
+  // Sample scheduled run (mvp-completion task-02) — due tomorrow so the panel
+  // demos a persisted schedule without auto-firing on every Plans load.
+  await db.insert(scheduledRuns).values({
+    id: createId(),
+    projectId,
+    testPlanId: planIds.criticalPath,
+    name: 'Critical Path — daily smoke',
+    cadence: 'daily',
+    nextFireAt: daysAgo(-1),
+    defaultAssignee: ids.users.noel,
+    active: true,
+    spawnedRunIds: [],
+    createdBy: ids.users.noel,
+  })
 }
 
 /** Ref-counter seed rows for the demo project — next case/run/plan number after everything above. */
 export function demoProjectRefCounterRows(): Array<{
   projectId: string
-  entityType: 'case' | 'run' | 'plan'
+  entityType: 'case' | 'run' | 'plan' | 'requirement' | 'defect'
   nextValue: number
 }> {
   return [
     { projectId: ids.projects.demo, entityType: 'case', nextValue: 1015 },
     { projectId: ids.projects.demo, entityType: 'run', nextValue: 5 },
     { projectId: ids.projects.demo, entityType: 'plan', nextValue: 3 },
+    // 4 requirements (REQ-1..4) + 3 defects (DEF-1..3) seeded by
+    // requirements-defects-seed.ts's insertRequirementsDefectsSeed().
+    { projectId: ids.projects.demo, entityType: 'requirement', nextValue: 5 },
+    { projectId: ids.projects.demo, entityType: 'defect', nextValue: 4 },
   ]
+}
+
+/**
+ * BUG-213: set the Demo Project's five ref counters to the seed's values, as the full seed does (upsert). A project
+ * reset deletes them, and a missing counter starts at 1, so the next run would reuse RUN-0001 (DUPLICATE_RUN_REF).
+ */
+export async function upsertDemoProjectRefCounters(db: MySql2Database<typeof schema>): Promise<void> {
+  for (const row of demoProjectRefCounterRows()) {
+    await db.execute(sql`
+      INSERT INTO ref_counters (project_id, entity_type, next_value)
+      VALUES (${row.projectId}, ${row.entityType}, ${row.nextValue})
+      ON DUPLICATE KEY UPDATE next_value = ${row.nextValue}
+    `)
+  }
 }

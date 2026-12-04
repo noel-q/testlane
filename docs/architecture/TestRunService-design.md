@@ -407,7 +407,7 @@ indexRunDocument(runId, ...)
   "status":           "active",
   "environment":      "UAT",
   "project_id":       "01HW...",
-  "project_name":     "TI-Core Platform",
+  "project_name":     "Core Platform",
   "plan_title":       "CTMS Module — Full Regression",
   "plan_ref":         "PLAN-003",
   "created_by_name":  "Aisha Rahman",
@@ -657,7 +657,7 @@ Uses: `trc_run_id_idx`. Pure count — fast.
 
 ## OpenSearch Document — Field Reference
 
-Index: `relay_test_runs`
+Index: `testlane_test_runs`
 
 | Field | Value | Notes |
 |---|---|---|
@@ -667,7 +667,7 @@ Index: `relay_test_runs`
 | `status` | `'active'` | Used as filter in Cmd K |
 | `environment` | `'UAT'` or null | boost 0.5 at search time |
 | `project_id` | ULID | Used for project-scoped search |
-| `project_name` | `'TI-Core Platform'` | Denormalised at index time |
+| `project_name` | `'Core Platform'` | Denormalised at index time |
 | `plan_title` | `'CTMS Module — Full Regression'` | boost 1.0 at search time |
 | `plan_ref` | `'PLAN-003'` | For exact plan matching |
 | `created_by_name` | `'Aisha Rahman'` | Denormalised at index time |

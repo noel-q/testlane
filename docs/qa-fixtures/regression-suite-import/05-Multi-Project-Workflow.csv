@@ -1,0 +1,21 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+PROJ-001 — Create a new blank project grants creator project-level admin membership,05 - Multi-Project Workflow,Logged in,"1. ProjectSwitcher → ""Create project…""; enter Name, Key (e.g. TESTX)
+2. Submit",Project created; creator becomes project-level admin; navigates to /TESTX/dashboard; new project has zero test cases (triggers DASH-002).,Medium,Regression,PROJ;regression-suite-2026-09-05,
+PROJ-002 — Project key validation rejects underscores and enforces charset at typing time,05 - Multi-Project Workflow,Create Project modal open,"1. Type TEST_X into the Key field
+2. Type test-x, then TEST-X",Underscore rejected/stripped at typing time; field auto-uppercases; TEST-X accepted.,Medium,Regression,PROJ;regression-suite-2026-09-05,
+PROJ-003 — Duplicate project key shows inline DUPLICATE_SLUG; a freed key can be reused,05 - Multi-Project Workflow,An existing project with key TESTX,"1. Attempt to create a new project with key TESTX
+2. Delete the original TESTX project
+3. Attempt to create a new project with key TESTX again",Step 1 shows inline DUPLICATE_SLUG; step 3 succeeds.,High,Regression,PROJ;destructive;regression-suite-2026-09-05,
+"PROJ-004 — ""Add demo project"" clones the pristine template, ignoring live edits to existing demo projects",05 - Multi-Project Workflow,"DP has been edited in-session (renamed case, customised dashboard)","1. Edit a case title and customise the dashboard on DP
+2. ProjectSwitcher → ""Add demo project""","New project (DP1/DP2…) matches the immutable in-code template, not the edited live DP; starts on default dashboard layout, not inheriting DP's customisation.",Medium,Regression,PROJ;regression-suite-2026-09-05,
+PROJ-005 — Cloned/new project data is fully isolated from the source project,05 - Multi-Project Workflow,A cloned demo project DP1 exists alongside DP,"1. In DP1, edit a case, add a comment, create a new run
+2. Switch back to DP",None of the DP1 edits appear in DP — full entity-id remap on clone.,Medium,Regression,PROJ;regression-suite-2026-09-05,
+PROJ-006 — Renaming a project's key rewrites the current URL and old key is not redirected,05 - Multi-Project Workflow,A disposable project RENTEST open at /RENTEST/testcases,"1. Admin → Projects → RENTEST → Details → change key to RENTEST2, save
+2. Navigate back to /RENTEST/testcases",Rename persists; UI redirects to the new key's URL; case/run/plan refs unchanged; old key URL is not redirected (see PROJ-007).,High,Regression,PROJ;destructive;regression-suite-2026-09-05,
+PROJ-007 — Visiting a renamed-away (now-unknown) project key silently lands on the active project with no notice,05 - Multi-Project Workflow,A project renamed from RENTEST to RENTEST2; a different project (e.g. DP) currently active,1. Navigate directly to /RENTEST/testcases,"ProjectRouteSync's unknown-key fallback silently redirects to the active project (/DP/testcases) with no notice — known, open BUG-45.",Medium,Regression,PROJ;regression-suite-2026-09-05,
+PROJ-008 — Deleting the active project falls back to another project,05 - Multi-Project Workflow,A disposable project DELTEST active; at least one other project (e.g. DP) exists,"1. Delete DELTEST via ProjectSwitcher, confirm",Cascade delete removes DELTEST's folders/cases/runs; app activates another existing project.,High,Regression,PROJ;destructive;regression-suite-2026-09-05,
+PROJ-009 — Navigating away and back to a non-Demo active project via Admin does not reset to DP (VF-14 happy path),05 - Multi-Project Workflow,Active project set to a non-Demo project (e.g. UAT),"1. Navigate UAT → Test runs; go to Admin; click ""Back to Testlane""; reload /UAT/testcases",Every step stays on UAT.,Medium,Regression,PROJ;regression-suite-2026-09-05,
+PROJ-010 — Fresh login or bare / always lands on DP regardless of last-active project (VF-14 documented gap),05 - Multi-Project Workflow,Active project was UAT in a previous session,"1. Log out, log back in
+2. Separately, navigate to bare /","Both land on /DP/dashboard, not /UAT/dashboard — VF-14 candidates 2/3, disclosed unfixed scope.
+
+---",Medium,Regression,PROJ;regression-suite-2026-09-05,

@@ -1,8 +1,13 @@
 # Testlane — Project context
 
-*Last updated: June 2026. Branch `demo/contract-aware-prototype`.*
+> **Phase language in this file is historical.** Testlane is full-stack and server-authoritative.
+> Start with [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md) and
+> [`FRONTEND_CONTRACTS.md`](FRONTEND_CONTRACTS.md). The frontend-only phase this file describes
+> is closed. **Current integration tip (2026-09-18):** `mvp-main` @ `2a69365`.
 
-**Authoritative entry point** for Cursor, ChatGPT, and collaborators. Read before planning or coding.
+*Last updated: June 2026 (banners 2026-09-04). Originally written on branch `demo/contract-aware-prototype`.*
+
+**Historical entry point** — route map below is still useful; do not treat "frontend-only" rules as current.
 
 If this file conflicts with the repository, **the repo wins** — update this file after verifying.
 
@@ -52,11 +57,11 @@ Backend-phase reference (do not treat as current UI scope): [`docs/implementatio
 ## 3. Architectural rules (agents must follow)
 
 1. **Frontend-first is allowed; frontend-only without contracts is not.** Every screen must be documented in [`FRONTEND_CONTRACTS.md`](FRONTEND_CONTRACTS.md).
-2. **Do not remove API-backed execution.** APIs stay at `/runs/api` until Shaun's `/runs` UI is wired to them. **Do not replace `/runs` with the legacy three-pane layout.**
+2. **Do not remove API-backed execution.** APIs stay at `/runs/api` until Riley's `/runs` UI is wired to them. **Do not replace `/runs` with the legacy three-pane layout.**
 3. **Do not change backend services, schema, or migrations** unless explicitly required (frontend-only phase).
 4. **Do not add new real APIs** for prototype screens without a ticket.
 5. **Label mock and placeholder screens** in the UI (`PrototypeBanner`).
-6. **Centralise mock data** in `apps/web/src/lib/relay/mock-data.ts` — avoid scattering arrays in components.
+6. **Centralise mock data** in `apps/web/src/lib/testlane/mock-data.ts` — avoid scattering arrays in components.
 7. **Keep API routes thin** — business logic in `packages/db/services/`.
 8. **Run `pnpm build`** after changes; run `pnpm api:validate` if APIs/services touched.
 9. **Do not commit unless asked.**
@@ -73,7 +78,7 @@ Backend-phase reference (do not treat as current UI scope): [`docs/implementatio
 | `/test-cases` | Alias | — | Redirects to `/cases` |
 | `/plans` | Test Plans | **Mock** | `fresh/screens/PlansScreen.tsx` |
 | `/test-plans` | Alias | — | Redirects to `/plans` |
-| `/runs` | Test Runs (demo) | **Mock** | `fresh/screens/RunsScreen.tsx` — Shaun v1.2 UI |
+| `/runs` | Test Runs (demo) | **Mock** | `fresh/screens/RunsScreen.tsx` — Riley v1.2 UI |
 | `/runs/api` | Test Runs (API) | **API-backed** | `components/api-runs/ApiRunsWorkspace.tsx` |
 | `/audit` | Audit History | **Mock** | `fresh/screens/AuditScreen.tsx` |
 | `/defects` | Defects | **Mock** | `fresh/screens/DefectsScreen.tsx` |
@@ -100,7 +105,7 @@ apps/web/src/
 ├── app/(app)/           # Routes — dashboard, cases, plans, runs, runs/api, …
 ├── fresh/               # Mock prototype UI (shell, screens, seed, styles)
 ├── components/api-runs/ # API-backed workspace at /runs/api
-├── lib/relay/           # api-client, config, types, mock-data, prototype-contracts
+├── lib/testlane/           # api-client, config, types, mock-data, prototype-contracts
 └── legacy/              # Quarantined — excluded from tsconfig; do not import
 
 packages/db/             # Schema, migrations, seed, services (backend-phase)
@@ -114,19 +119,19 @@ docs/_authoritative/     # Maintained docs (start here)
 | `fresh/screens/RunsScreen.tsx` | Primary demo execution UI at `/runs` |
 | `components/api-runs/ApiRunsWorkspace.tsx` | MySQL workspace at `/runs/api` |
 | `fresh/components/PrototypeBanner.tsx` | Mock/API/placeholder labelling |
-| `lib/relay/mock-data.ts` | Centralised mock data |
-| `lib/relay/prototype-contracts.ts` | Route metadata for agents |
+| `lib/testlane/mock-data.ts` | Centralised mock data |
+| `lib/testlane/prototype-contracts.ts` | Route metadata for agents |
 | `fresh/data/FreshProvider.tsx` | localStorage state (`testlane-demo-v2`) |
 
 ---
 
 ## 6. `/runs` — demo vs API split
 
-**`/runs` (primary demo):** Shaun's FRESH v1.2 `RunsScreen` — in-memory + localStorage, full UX (donuts, run picker, step results, defect linking, shortcuts). No Docker required.
+**`/runs` (primary demo):** Riley's FRESH v1.2 `RunsScreen` — in-memory + localStorage, full UX (donuts, run picker, step results, defect linking, shortcuts). No Docker required.
 
 **`/runs/api` (integration):** Legacy three-pane `ApiRunsWorkspace` — MySQL-backed, used for `pnpm api:validate`. Requires Docker + seed. Not in sidebar; cross-linked via banners.
 
-**Next slice (post frontend-only phase):** Wire Shaun's `/runs` UI to `/api/runs` without changing the layout.
+**Next slice (post frontend-only phase):** Wire Riley's `/runs` UI to `/api/runs` without changing the layout.
 
 ---
 
@@ -172,7 +177,7 @@ pnpm api:validate           # needs dev server + seeded DB
 - Mock screens are **not** backed by MySQL
 - Placeholder screens are **not** partially implemented
 - No real login, SSO, OpenSearch in app, defects API, audit read API
-- [`docs/collaboration/relay-build-context.md`](../collaboration/relay-build-context.md) and [`docs/implementation/current-state.md`](../implementation/current-state.md) are **stale** — use [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md)
+- internal notes (not published) and [`docs/implementation/current-state.md`](../implementation/current-state.md) are **stale** — use [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md)
 - Do not import from `src/legacy/`
 
 ---
@@ -193,5 +198,5 @@ pnpm api:validate           # needs dev server + seeded DB
 ```
 You are working on Testlane (branch demo/contract-aware-prototype). Read docs/_authoritative/PROJECT_CONTEXT.md and docs/_authoritative/MVP_FRONTEND_ONLY_SCOPE.md first.
 
-Rules: `/runs` = Shaun demo UI (mock); `/runs/api` = API workspace; mock screens labelled; run pnpm build (+ api:validate if APIs touched); do not commit unless asked.
+Rules: `/runs` = Riley demo UI (mock); `/runs/api` = API workspace; mock screens labelled; run pnpm build (+ api:validate if APIs touched); do not commit unless asked.
 ```

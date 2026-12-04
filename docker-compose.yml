@@ -1,19 +1,19 @@
 services:
   mysql:
     image: mysql:8.0
-    container_name: relay-mysql
+    container_name: testlane-mysql
     restart: unless-stopped
     ports:
       - '3306:3306'
     environment:
-      MYSQL_ROOT_PASSWORD: relay_root
-      MYSQL_DATABASE: relay
-      MYSQL_USER: relay
-      MYSQL_PASSWORD: relay
+      MYSQL_ROOT_PASSWORD: testlane_root
+      MYSQL_DATABASE: testlane
+      MYSQL_USER: testlane
+      MYSQL_PASSWORD: testlane
     volumes:
-      - relay_mysql_data:/var/lib/mysql
+      - testlane_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-u', 'relay', '-prelay']
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-u', 'testlane', '-ptestlane']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -21,7 +21,7 @@ services:
 
   opensearch:
     image: opensearchproject/opensearch:2.18.0
-    container_name: relay-opensearch
+    container_name: testlane-opensearch
     restart: unless-stopped
     ports:
       - '9200:9200'
@@ -31,7 +31,7 @@ services:
       DISABLE_SECURITY_PLUGIN: 'true'
       OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
     volumes:
-      - relay_opensearch_data:/usr/share/opensearch/data
+      - testlane_opensearch_data:/usr/share/opensearch/data
     healthcheck:
       test: ['CMD-SHELL', 'curl -sf http://localhost:9200/_cluster/health || exit 1']
       interval: 10s
@@ -39,6 +39,50 @@ services:
       retries: 10
       start_period: 40s
 
+  # Local mail catcher — required so agents/devs never send real mail from a
+  # laptop. No healthcheck: the Mailpit image ships no shell/curl/wget, so a
+  # CMD-SHELL probe would report permanently unhealthy.
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: testlane-mailpit
+    restart: unless-stopped
+    ports:
+      - '1025:1025'   # SMTP — SMTP_PORT for local dev
+      - '8025:8025'   # web UI — http://localhost:8025
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
+      MP_MAX_MESSAGES: '5000'
+
+  # S3 for attachment files (WI-92, R3); bucket per checkout from S3_ATTACHMENTS_BUCKET,
+  # created by the app on first use. Console: http://localhost:9001 (testlane / testlane_minio_dev).
+  # The minio/minio image left Docker Hub in 2026; pgsty/minio is a community build of the
+  # same server. If a lane started testlane-minio with `docker run` (parallel-lanes.md), remove
+  # that container first (`docker rm -f testlane-minio`; the data volume stays) or
+  # `docker compose up -d minio` fails on the container name.
+  minio:
+    image: pgsty/minio:RELEASE.2026-06-18T00-00-00Z
+    container_name: testlane-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - '9000:9000'   # S3 API — S3_ENDPOINT for local dev
+      - '9001:9001'   # web console
+    environment:
+      MINIO_ROOT_USER: testlane
+      MINIO_ROOT_PASSWORD: testlane_minio_dev
+    volumes:
+      - testlane_minio_data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
-  relay_mysql_data:
-  relay_opensearch_data:
+  testlane_mysql_data:
+  testlane_opensearch_data:
+  # Named explicitly so compose reuses the volume the lanes' `docker run -v testlane_minio_data:/data` made.
+  testlane_minio_data:
+    name: testlane_minio_data

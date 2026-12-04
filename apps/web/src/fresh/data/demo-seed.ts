@@ -150,7 +150,7 @@ function execCaseToCase(c: ExecCase, projectId: string): Case {
     const seedComment =
       c.sr[i] === 'fail' && i === 0 && c.id === 'TC-2041'
         ? {
-            author: 'Priya Malhotra',
+            author: 'Hana Lindqvist',
             body: 'Viewer permission is saved on submit but reverts to previous value after profile reload.',
           }
         : undefined
@@ -162,7 +162,7 @@ function execCaseToCase(c: ExecCase, projectId: string): Case {
       ? [
           {
             id: newId('gcmt'),
-            author: 'Shaun Sevume',
+            author: 'Riley Chen',
             createdAt: '2026-06-09T13:58:00.000Z',
             body: 'Reproduced on both UAT and staging. Role sync delay suspected after the permission mapper update.',
           },
@@ -313,7 +313,6 @@ function buildAllRuns(projectId: string): DemoRun[] {
         fail: 0,
         blocked: 0,
         notrun: 0,
-        stalled: false,
         assignees: [{ n: 'Noel Quadri' }],
         env: 'UAT',
         defects: [],
@@ -365,7 +364,7 @@ export function buildDemoProjectEntities(projectId: string): {
       generalComments: [],
       tags: ['smoke'],
       updatedAt: NOW,
-      assignee: 'Shaun Sevume',
+      assignee: 'Riley Chen',
     },
     {
       id: 'TC-UF-02',
@@ -429,6 +428,12 @@ export function buildInitialDemoState(): DemoState {
     defectsById: {},
     nextRequirementNumByProject: {},
     nextDefectNumByProject: {},
+    savedReportsById: {},
+    exportsById: {},
+    dashboardLayoutByActor: {},
+    scheduledRunsById: {},
+    savedFiltersById: {},
+    caseVersionsById: {},
   }
 }
 

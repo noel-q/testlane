@@ -1,6 +1,6 @@
 'use client'
 
-import type { RunDetail, RunListItem } from '@/lib/relay/types'
+import type { RunDetail, RunListItem } from '@/lib/testlane/types'
 import { CompactCountCards } from './CompactCountCards'
 import {
   CASE_STATUS_FILTERS,

@@ -68,7 +68,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
 - Test Plans: Test Cases tab with expandable suites
 - Test Plans: Metrics tab with trend chart
 - Run history renamed to "Runs created / spawned from this plan"
-- Shaun Sevume added throughout — run assignees, exec ownership, plan authorship, comments
+- Riley Chen added throughout — run assignees, exec ownership, plan authorship, comments
 
 ### Architecture
 - Stack revised: AWS mandatory, MySQL replaces PostgreSQL, OpenSearch replaces Meilisearch

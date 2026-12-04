@@ -1,0 +1,31 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+RPT-001 — Reports toolbar layout and action-control position,15 - Reports,"Logged in on DP, navigate to /:key/reports","1. Load the Reports screen.
+2. Observe the position of the screen's own action controls relative to the shared create controls, and the global icon/avatar cluster.",Reports actions sit before the shared create controls; the global icon/avatar cluster stays at the right edge.,Medium,Regression,RPT;regression-suite-2026-09-05,
+RPT-002 — Real metrics render from DP data,15 - Reports,"DP has runs, cases, plans, and requirements with a mix of execution results","1. Load Reports and review the KPI strip, run trend, and drill-down rows.
+2. Cross-check one KPI (e.g. pass rate) against the raw run data.","Displayed KPI/trend/drill-down values are computed from real DP data (synced reducer state), not placeholder numbers, and match a manual spot-check.",Medium,Regression,RPT;regression-suite-2026-09-05,
+"RPT-003 — Scope, range, and compare controls update the displayed metrics",15 - Reports,DP has multiple runs/plans across enough history to exercise range options,"1. Change scope from project to a specific plan, then to a specific run.
+2. Change the range (last N runs) to a smaller/larger window.
+3. Enable Compare.",Each control change recomputes and updates the on-screen metrics correctly for the new scope/range/compare selection.,Medium,Regression,RPT;regression-suite-2026-09-05,
+RPT-004 — Save a named report view persists across reload,15 - Reports,A specific scope/range/compare configuration set up,"1. Save the current configuration as a named view.
+2. Reload the page.
+3. Select the saved view from the list.",The saved view appears after reload and re-applies the exact saved scope/range/compare configuration.,Medium,Regression,RPT;regression-suite-2026-09-05,
+RPT-005 — Rename and delete a saved report view,15 - Reports,At least one saved view exists,"1. Rename the saved view.
+2. Reload and confirm the new name persists.
+3. Delete the saved view.
+4. Reload and confirm it no longer appears.",Rename and delete both persist correctly across reload.,High,Regression,RPT;destructive;regression-suite-2026-09-05,
+RPT-006 — Export drawer: CSV format produces a real CSV,15 - Reports,Reports screen loaded with data,"1. Open the Export drawer from the Reports entry point.
+2. Choose CSV format, generate, and download/inspect the file.","A well-formed CSV is generated via POST /api/projects/:projectId/exports then fetched via GET …/exports/:id, containing the expected report data.",Medium,Regression,RPT;regression-suite-2026-09-05,
+"RPT-007 — Export drawer: ""Excel"" format documented behavior is a CSV, not real xlsx",15 - Reports,Reports screen loaded with data,"1. Open the Export drawer, choose the ""Excel"" format option.
+2. Generate and inspect the resulting file's content and extension/MIME type.","The file produced is a CSV (content-type text/csv) intended to be opened in Excel — there is no real binary .xlsx writer. This is the confirmed, intentional current behavior (no ExcelJS/XLSX dependency added; real binary XLSX explicitly not pursued per the 2026-09-01 decision) and should be verified as such, not filed as a defect.",Medium,Regression,RPT;regression-suite-2026-09-05,
+RPT-008 — Export drawer: PDF format produces print-friendly HTML,15 - Reports,Reports screen loaded with data,"1. Open the Export drawer, choose PDF format, generate.
+2. Inspect the returned artifact.","The artifact is print-friendly HTML (text/html) suitable for browser print-to-PDF, not a real binary PDF — consistent with the documented contract.",Medium,Regression,RPT;regression-suite-2026-09-05,
+"RPT-009 — Exports rail lists history, regenerate works, expired artifacts are labeled",15 - Reports,At least one prior export recorded in this session,"1. Navigate to /:key/reports?view=exports.
+2. Confirm the export appears in history.
+3. Click regenerate on it.
+4. Simulate/wait past the 30-minute artifact TTL (or use an already-expired entry) and observe its label.",History lists the export with correct metadata; regenerate calls the same generate-then-fetch path and succeeds; an artifact past its TTL is clearly labeled expired rather than silently failing or showing stale content as valid.,Medium,Regression,RPT;regression-suite-2026-09-05,
+RPT-010 — Share creates a link that shows a frozen snapshot logged out,15 - Reports,A specific scope/range/compare configuration on DP,"1. Click Share; confirm a link/token is generated.
+2. Open the link in an incognito/logged-out browser context.",/share/reports/[token] renders the frozen snapshot with no app shell (no nav/session UI) and requires no login — token alone grants access.,Medium,Regression,RPT;regression-suite-2026-09-05,
+"RPT-011 — Shared report snapshot is computed server-side, not trusted from the client",15 - Reports,Ability to inspect/modify the outgoing POST /api/projects/:projectId/report-shares request (e.g. via devtools),"1. Trigger Share from the UI.
+2. Inspect the request body sent; if a snapshot field is present, alter its values before it reaches the server (or otherwise confirm the server does not use the client-sent snapshot verbatim).
+3. Open the resulting /share/reports/[token] link.","The publicly served snapshot matches what ReportService.computeReportShareSnapshot computes server-side from (scopeType, scopeId, rangeRuns, compare) — not any tampered client-supplied value. This confirms SRV-02's fix (the server previously trusted the client's POST body as an opaque snapshot; it now recomputes it).",Medium,Regression,RPT;regression-suite-2026-09-05,
+RPT-012 — Expired or revoked share link shows a clear unavailable message,15 - Reports,"A share link older than 30 days, or one manually revoked",1. Open an expired (or revoked) /share/reports/[token] link.,"A clear ""link unavailable/expired"" message renders — no stale data, no crash, no silent blank page.",Medium,Regression,RPT;regression-suite-2026-09-05,

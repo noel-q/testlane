@@ -24,7 +24,7 @@
 | Migrations | `0000` initial schema, `0001` capability RBAC roles |
 | Docker local stack | MySQL 8.0 + OpenSearch 2.18 |
 | DB connection module | `packages/db/src/index.ts` (`getDb`, `pingDatabase`) |
-| Idempotent dev seed | `relay-dev` org, 6 module projects, users, cases, plans, `ref_counters` |
+| Dev seed | 6 module projects, users, cases, plans, `ref_counters`. Destructive: deletes every project in the seed org (`testlane-dev`), clones included, then reinserts the seed data. Refuses on a database that holds data unless `ALLOW_DESTRUCTIVE_SEED=true`. |
 | RBAC model | Platform roles: `super_admin`, `admin`, `contributor`, `viewer` |
 | TestRunService.create() | Wired to `@testlane/db` runtime; validated via `pnpm db:validate-create-run` |
 | ExecutionService.updateCaseResult() | Wired; validated via `pnpm db:validate-update-case-result` |
@@ -34,7 +34,7 @@
 ### Intentionally deferred
 
 - Product UI screens beyond `/runs` integration (Dashboard, Cases, Plans, Cmd K, etc.)
-- Real authentication (NextAuth / SSO) — dev uses `x-relay-user-id` header only
+- Real authentication (NextAuth / SSO) — dev uses `x-testlane-user-id` header only
 - Auth / session (NextAuth, credentials, SSO)
 - OpenSearch indexing and `SearchService`
 - Remaining service layer (`ExecutionService` step results, `AuditService` wiring, etc.)
@@ -64,7 +64,7 @@
 ## 3. Repository Structure
 
 ```
-relay/
+testlane/
 ├── apps/web/              # Next.js application (health route only at MVP shell stage)
 ├── packages/db/           # Drizzle schema, migrations, connection, seed, service references
 ├── docs/
@@ -135,7 +135,7 @@ Container runs locally with security plugin disabled. **No application client or
 ### Seed data
 
 ```bash
-pnpm db:seed    # Idempotent — clears `relay-dev` org scope and reinserts
+pnpm db:seed    # Destructive: deletes every project in the seed org (`testlane-dev`), clones included, then reinserts the seed data. Refuses on a database that holds data unless `ALLOW_DESTRUCTIVE_SEED=true`.
 ```
 
 Provides organisation, five users, six module projects (CTMS, eTMF, Viewer, SSO/IAM, Reporting, API Gateway), folders, cases, steps, plans, and `ref_counters`. Stable IDs for manual testing are in `packages/db/src/seed/ids.ts`.
@@ -167,7 +167,7 @@ curl http://localhost:3000/api/health
 | **Project = module** | CTMS, eTMF, etc. are `projects` in the data model; UI may say "module" contextually |
 | **MySQL primary, OpenSearch for search** | No NoSQL at MVP; search index is denormalised sync from MySQL writes |
 
-Full detail: `docs/architecture/relay-architecture-baseline.md`.
+Full detail: `docs/architecture/testlane-architecture-baseline.md`.
 
 ---
 
@@ -224,7 +224,7 @@ pnpm build
 
 # 2. Docker services healthy
 docker compose ps
-# relay-mysql and relay-opensearch should show healthy
+# testlane-mysql and testlane-opensearch should show healthy
 
 # 3. Schema + seed (after compose up)
 pnpm db:migrate
@@ -251,7 +251,7 @@ git status
 Optional DB sanity check:
 
 ```bash
-docker compose exec mysql mysql -u relay -prelay relay -e \
+docker compose exec mysql mysql -u testlane -ptestlane testlane -e \
   "SELECT email, global_role FROM users; SELECT plan_ref, status FROM test_plans;"
 ```
 
@@ -265,7 +265,7 @@ docker compose exec mysql mysql -u relay -prelay relay -e \
 
 - Commit: `8f84e3a` — *Complete execution experience workspace*
 - Remote: https://github.com/noel-q/testlane.git
-- Repo is ready for collaborator onboarding once GitHub access is granted (see `docs/collaboration/`).
+- Repo is ready for collaborator onboarding once GitHub access is granted (see internal notes (not published)).
 
 **Next immediate focus:** collaboration setup, ticket-led delivery, and **v0.1 Execution Readiness** (UX polish, loading/empty states, RBAC clarity—not new product surfaces).
 
@@ -276,7 +276,7 @@ docker compose exec mysql mysql -u relay -prelay relay -e \
 - Three-pane layout (runs · case list · case detail)
 - Client-side status filters and case search (ref, title, assignee, suite)
 - Result updates and execution comments via `POST .../result` (existing `test_run_cases.comment`)
-- Read-only UI when dev actor is viewer (`NEXT_PUBLIC_RELAY_USER_ID` = seed viewer ULID)
+- Read-only UI when dev actor is viewer (`NEXT_PUBLIC_TESTLANE_USER_ID` = seed viewer ULID)
 
 ### Next implementation phase
 
@@ -297,11 +297,7 @@ Dashboard, global search, auth providers, OpenSearch, Test Plans/Cases library U
 
 | Document | Use when |
 |----------|----------|
-| `docs/collaboration/getting-started.md` | New collaborator: clone, run, troubleshoot |
-| `docs/collaboration/working-agreement.md` | Branches, commits, PR expectations |
-| `docs/collaboration/github-setup.md` | GitHub project, labels, first issues |
-| `docs/collaboration/friend-handover.md` | Short handover for a technical friend |
-| `docs/architecture/relay-architecture-baseline.md` | Full architecture, schema domains, permission matrix |
+| `docs/architecture/testlane-architecture-baseline.md` | Full architecture, schema domains, permission matrix |
 | `docs/architecture/TestRunService-design.md` | Run spawn flow, errors, transaction phases |
 | `docs/database/schema-rationale.md` | ULID, refs, snapshot design rationale |
 | `README.md` | Quick local setup commands |

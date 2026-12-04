@@ -1,0 +1,30 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+DEF-001 — Defects toolbar layout and create-control position,13 - Defects,"Logged in on DP, navigate to /:key/defects","1. Load the Defects list screen.
+2. Observe + New defect position relative to the shared create controls and the global icon/avatar cluster.",+ New defect sits before the shared create controls; the global icon/avatar cluster stays at the right edge.,Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-002 — Defects toolbar controls render and function,13 - Defects,DP has multiple defects across severities/statuses,"1. Confirm the toolbar shows: ""All defects"" label, a shown-count, search box, severity filter, status chips, and a Details toggle.
+2. Type into search; verify list filters.
+3. Toggle Details.",All listed controls are present and functional; search filters the list; Details toggle changes the row/detail presentation without error.,Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-003 — Defect list server-side pagination (10/25/50/100),13 - Defects,DP has more defects than the largest page size (seed if necessary),"1. Set page size to 10, 25, 50, then 100 in turn.
+2. Confirm each change issues a fresh server-paginated request rather than slicing a fully-loaded list.","Defect list pages from the server at each size (GET /api/projects/:projectId/defects?limit=&offset=), ordered by defect_ref.",Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-004 — Status chips are keyboard-focusable,13 - Defects,Defects list loaded,"1. Tab through the page using only the keyboard until reaching the status chip row.
+2. Confirm each chip receives visible focus and can be activated with Enter/Space.",Status chips are real focusable buttons (not divs with click handlers only); each is operable via keyboard.,Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-005 — Table row selection opens and closes the detail panel,13 - Defects,At least one defect exists,"1. Click a defect row.
+2. Click the same row again (or a close control).",Detail panel opens on first click showing that defect's data; closes cleanly on the second action without leaving stale state.,Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-006 — Create defect with each severity persists across reload,13 - Defects,Logged in as Contributor-or-above,"1. Create four defects, one each with severity Critical, High, Medium, Low.
+2. Reload the page.","All four persist with the exact severity selected (severity lowercase end-to-end server-side, capitalized in UI); default severity when omitted is Medium.",Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-007 — Edit severity/status persists and drives filtering,13 - Defects,"An existing defect with status Open, severity Medium","1. Edit the defect to status ""In progress"" and severity High; save.
+2. Reload the page.
+3. Apply the status filter for ""In progress"" and the severity filter for High.","Edited values persist after reload; the defect appears under both the ""In progress"" status filter and the High severity filter (confirms in_progress ↔ ""In progress"" label mapping is correct).",High,Regression,DEF;destructive;regression-suite-2026-09-05,
+DEF-008 — Standalone defect links an unsealed Failed/Blocked execution with deep-link back,13 - Defects,"An unsealed run with a case executed as Failed or Blocked, and a standalone defect not yet linked to it","1. Open the standalone defect's detail view.
+2. Use its link-execution action to link the Failed/Blocked run-case execution.
+3. Click the resulting deep link.",Link succeeds and appears in the defect's linked-executions list; the deep link lands on the exact run-case execution that was linked.,Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-009 — Defect created from a Failed/Blocked run-case execution appears in Defects and survives reload,13 - Defects,An unsealed run; a case ready to be marked Failed or Blocked,"1. In Test Runs, mark a case Failed (or Blocked), triggering the create-defect flow from that tab.
+2. Fill in the defect creation form and submit.
+3. Navigate to /:key/defects and reload the page.","The newly created defect appears in the Defects list with the correct severity/description, and the link is present (backed by a defects row plus a run_defect_links.defect_id row) — both survive reload.",Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-010 — External free-text (Jira-style) ref linking works without creating an internal defect,13 - Defects,An unsealed run-case execution marked Failed or Blocked,"1. From that execution, choose the external-reference linking path (free-text ref, e.g. ""JIRA-123"") instead of creating/selecting an internal defect.
+2. Save, then reload.","The link is recorded with the free-text defectRef and defectId: null; no row is created in the Defects module list — external refs remain a distinct, lighter-weight path from internal defects.",Medium,Regression,DEF;regression-suite-2026-09-05,
+DEF-011 — No unlink capability anywhere for defect links (documented limitation),13 - Defects,A defect linked to at least one run-case execution (from DEF-008 or DEF-009),"1. Search the defect detail panel, the linked-executions list, and the originating Test Runs Failed/Blocked tab for any unlink/remove-link action.","No unlink control exists in either direction (defect → execution or execution → defect); this is expected current behavior, not a gap to fix. run_defect_links.unlinkedAt/unlinkedBy fields exist in the schema but no UI path sets them.",Medium,Regression,DEF;regression-suite-2026-09-05,
+"DEF-012 — Defect detail Attachments section: upload, list, remove",13 - Defects,An existing defect,"1. Open the defect detail panel's Attachments section.
+2. Upload a small file; confirm it appears in the list.
+3. Reload the page and confirm the attachment is still listed.
+4. Remove the attachment.","Upload, list, and remove all work and persist correctly across reload.",High,Regression,DEF;destructive;regression-suite-2026-09-05,

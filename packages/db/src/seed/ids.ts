@@ -1,19 +1,23 @@
 /** Stable ULIDs for local dev seed — safe to reference in tests and docs. */
 
-export const SEED_ORG_SLUG = 'relay-dev'
+export const SEED_ORG_SLUG = 'testlane-dev'
 
 export const ids = {
   org: '01SEED00000000000000000001',
 
   users: {
     noel: '01SEED00000000000000000002',
-    shaun: '01SEED00000000000000000003',
+    riley: '01SEED00000000000000000003',
     elena: '01SEED00000000000000000004',
     devon: '01SEED00000000000000000005',
-    marcus: '01SEED00000000000000000006',
+    owen: '01SEED00000000000000000006',
     sam: '01SEED00000000000000000007',
-    priya: '01SEED00000000000000000008',
+    hana: '01SEED00000000000000000008',
     tom: '01SEED00000000000000000009',
+    grace: '01SEED00000000000000000020',
+    /** Break-glass Testlane Admin — password from DEMO_USER_PASSWORD, not SEED_EMAILS. */
+    demoAdmin: '01SEED00000000000000000021',
+    isaac: '01SEED00000000000000000022',
   },
 
   projects: {
@@ -94,9 +98,9 @@ export const ids = {
   },
 
   projectRoles: {
-    shaunCtms: '01SEED00000000000000000600',
+    rileyCtms: '01SEED00000000000000000600',
     elenaCtms: '01SEED00000000000000000601',
-    marcusEtmf: '01SEED00000000000000000602',
+    owenEtmf: '01SEED00000000000000000602',
   },
 
   /** Admin-panel built-in role definitions (Phase G). Matched to the frontend
@@ -111,18 +115,6 @@ export const ids = {
     runExecutor: '01SEED00000000000000000705',
     viewer: '01SEED00000000000000000706',
   },
-
-  /** Admin-panel demo API keys (Phase G). */
-  apiKeys: {
-    myApiKey: '01SEED00000000000000000710',
-    ciKey: '01SEED00000000000000000711',
-    automationKey: '01SEED00000000000000000712',
-    noelDev: '01SEED00000000000000000713',
-    elenaCi: '01SEED00000000000000000714',
-    samSync: '01SEED00000000000000000715',
-    stagingKey: '01SEED00000000000000000716',
-    tomExport: '01SEED00000000000000000717',
-  },
 } as const
 
 /** Primary IDs for TestRunService.create() manual testing */
@@ -131,5 +123,5 @@ export const seedRefs = {
   // now, so validation scripts target it instead of CTMS.
   projectId: ids.projects.demo,
   testPlanId: ids.plans.demoCriticalPath,
-  createdBy: ids.users.shaun,
+  createdBy: ids.users.riley,
 } as const

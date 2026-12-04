@@ -2,7 +2,7 @@ import { addCaseComment } from '@testlane/db/services/test-case'
 import { resolveSessionActor } from '@/lib/api/session'
 import { handleRouteError } from '@/lib/api/errors'
 import { createCaseCommentBodySchema } from '@/lib/api/schemas'
-import { jsonSuccess } from '@/lib/api/response'
+import { jsonCreated } from '@/lib/api/response'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,9 +28,13 @@ export async function POST(request: Request, context: RouteContext) {
       caseId,
       stepId: body.stepId ?? null,
       body: body.body,
+      externalSource: body.externalSource,
+      externalId: body.externalId,
+      createdAt: body.createdAt,
+      authorId: body.authorId,
     })
 
-    return jsonSuccess(created, 201)
+    return jsonCreated(created)
   } catch (err) {
     return handleRouteError(err)
   }

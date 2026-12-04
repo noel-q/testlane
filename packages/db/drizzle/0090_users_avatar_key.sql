@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `avatar_key` varchar(255);

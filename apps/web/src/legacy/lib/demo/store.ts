@@ -1,7 +1,7 @@
 import type { DemoAction, DemoState, ExecCase, ResultStatus, TestRun } from './types'
 import { createInitialState } from './seed'
 
-const STORAGE_KEY = 'relay-demo-v1'
+const STORAGE_KEY = 'testlane-demo-v1'
 
 function recountRun(run: TestRun): TestRun {
   const counts = run.cases.reduce(
@@ -60,7 +60,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         id: action.run.id,
         status: 'active' as const,
         name: action.run.name,
-        meta: 'Started just now · Shaun Sevume',
+        meta: 'Started just now · Riley Chen',
       }
       return {
         ...state,
@@ -254,7 +254,7 @@ export function makeSpawnedRun(planId: string, state: DemoState, name?: string):
     blocked: 0,
     notrun: cases.length,
     stalled: false,
-    assignees: [{ name: 'Shaun Sevume', cases: cases.length }],
+    assignees: [{ name: 'Riley Chen', cases: cases.length }],
     defects: [],
     cases,
   }

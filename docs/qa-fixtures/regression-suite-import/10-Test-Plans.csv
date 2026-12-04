@@ -1,0 +1,43 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+TP-001 — Plan list renders and row selection navigates,10 - Test Plans,Project DP has at least 3 test plans.,"1. Navigate to /DP/plans.
+2. Observe the left-pane plan list.
+3. Click a plan row.","List shows TP key, title, open run count, last run date. URL updates to /DP/plans/tp/:planKey and the right pane loads that plan's detail.",Medium,Regression,TP;regression-suite-2026-09-05,
+TP-002 — Plan list pagination sizes 10/25/50/100 are server-paged,10 - Test Plans,Project has 30+ plans.,"1. Set page size to 10, note the plans.
+2. Switch to 25, then 50, then 100.
+3. Inspect the network request each time.","Each change issues a fresh server request; no ""All"" option; ceiling is 100.",Medium,Regression,TP;regression-suite-2026-09-05,
+TP-003 — Plan row ⋯ menu: Edit updates title/description,10 - Test Plans,A plan exists.,"1. ⋯ → Edit; change title/description, save.
+2. Reload.",New title/description shown in list and detail after reload.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-004 — Plan row ⋯ menu: Duplicate copies with incremented key,10 - Test Plans,A plan with at least one query group exists.,1. ⋯ → Duplicate.,"New plan with a new sequential key, copied query groups; editing the duplicate's query doesn't affect the source.",Medium,Regression,TP;regression-suite-2026-09-05,
+TP-005 — Plan row ⋯ menu: Delete removes from list,10 - Test Plans,A disposable test plan with no dependent runs.,"1. ⋯ → Delete, confirm.
+2. Reload the plan list.",Plan no longer appears after reload — verify actual server semantics (hard delete vs. archive-style) before treating list-absence as proof of hard deletion.,High,Regression,TP;destructive;regression-suite-2026-09-05,
+"TP-006 — Overview tab: creator, coverage, open runs, history render real data",10 - Test Plans,A plan with at least one spawned run.,1. Open the plan's Overview tab.,"Real creator, coverage %, fixed-height scrollable open-runs panel, and history panel with result bars referencing canonical RUN-<nnnn> keys.",Medium,Regression,TP;regression-suite-2026-09-05,
+TP-007 — Overview open-runs and history panels scroll independently without resizing the page,10 - Test Plans,Plan with 10+ historical runs.,1. Scroll within each panel.,Each scrolls internally; surrounding layout doesn't reflow.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-008 — Test cases tab: add a condition group using ConditionBuilder (single-group mode),10 - Test Plans,Plan with no query groups; project cases with varied priority/type/tags.,"1. Add a Condition group; add a condition (e.g. priority = High).
+2. Observe the ConditionBuilder controls available.","Only a single AND-group offered — no ""+ Add group""/OR joiner (flat groups={false} mode); dropdowns populated from real project data.",Medium,Regression,TP;regression-suite-2026-09-05,
+TP-009 — Live resolved-case preview updates as a condition is edited,10 - Test Plans,Plan with a condition group; matching and non-matching cases exist.,1. Change the condition's operator/value; watch the preview panel without saving.,"Preview updates immediately, before any explicit save.",Medium,Regression,TP;regression-suite-2026-09-05,
+TP-010 — Query edit persists query_definition and updates exact test_plan_cases membership,10 - Test Plans,Plan with a saved condition group.,"1. Edit the condition, wait for auto-persist.
+2. Reload.",Condition reappears unchanged; resolved case set matches the live preview exactly.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-011 — Add a Folder query group,10 - Test Plans,Project has 2+ folders with cases.,"1. Add a Folder group, select one folder via ""+ Add folder…"".
+2. Add a second folder.",Both show as removable chips; membership includes all cases in both folders (and descendants); removing a chip shrinks the preview.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-012 — Add a Static group (hand-picked cases),10 - Test Plans,Project has searchable cases.,"1. Add a Static group, search and check 3 specific cases.",Exactly those 3 contribute to membership regardless of priority/type/folder.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-013 — Multiple query groups combine (condition + folder + static),10 - Test Plans,Plan configured with one of each group type.,1. Add one of each group type to the same plan.,Resolved membership is the union of all three (de-duplicated).,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-014 — Spawn run from plan waits for pending edits before snapshotting,10 - Test Plans,Plan with a query group; a write is currently in flight.,"1. Immediately after changing a query condition, click ""Spawn run"".","Waits for the pending write, re-resolves current cases, snapshots exactly the post-edit resolved list.",Medium,Regression,TP;regression-suite-2026-09-05,
+"TP-015 — Spawned run snapshots an exact, immutable case set",10 - Test Plans,Plan resolves to N cases.,"1. Spawn a run.
+2. Add a new case matching the plan's condition.
+3. Reload the run.",Run still contains exactly N cases — it does not silently grow.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-016 — Spawn run navigates to the new run,10 - Test Plans,Plan resolves to ≥1 case.,"1. Click Spawn run, name it, confirm.",Navigates to /tr/:runKey of the newly created run.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-017 — Spawning a run from a plan resolving to zero cases,10 - Test Plans,Plan resolves to 0 cases.,1. Attempt to spawn a run.,"Either blocked with a clear message, or an empty run created with the standard empty-run state — no silent crash.",Medium,Regression,TP;regression-suite-2026-09-05,
+"TP-018 — Create a schedule from ""Schedule this plan…""",10 - Test Plans,Plan exists.,"1. More… → ""Schedule this plan…""; fill name/cadence/next-fire/default assignee; save.",Schedule persists server-side; the panel lists it with pause/edit/delete controls.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-019 — Pause and resume a schedule,10 - Test Plans,An active schedule.,"1. Pause; reload.
+2. Resume/unpause.",Paused state persists across reload; a paused schedule doesn't fire even if due.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-020 — Edit and delete a schedule,10 - Test Plans,A schedule exists.,"1. Edit cadence/name, save, reload, confirm.
+2. Delete, reload.",Edits persist; delete removes it from the panel.,High,Regression,TP;destructive;regression-suite-2026-09-05,
+TP-021 — Due schedule fires a real server-backed run on Plans load,10 - Test Plans,A schedule with nextRunAt in the past.,"1. Load/reload Plans, or use ""Check for due runs"".","A real run spawns (visible in Test Runs with a real key) — simulated firing mechanism, but a genuinely server-backed result.",Medium,Regression,TP;regression-suite-2026-09-05,
+TP-022 — Schedule persist-failure handling does not advance next-fire,10 - Test Plans,Ability to force a failed fire-persist request on a due schedule.,1. Trigger a due-schedule check with the persist request forced to fail.,Error toast; nextRunAt does not advance; next successful check can fire again.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-023 — Stored default assignee is not applied on real spawn,10 - Test Plans,A schedule with a non-empty default assignee.,"1. Let the schedule fire.
+2. Inspect the resulting run's per-case assignees.",No assignee applied from this setting on the real spawn path.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-024 — Project switch clears plan selection and updates URL,10 - Test Plans,2+ projects with plans; a plan selected in DP.,"1. With a plan open, switch active project.",Plan selection clears; URL updates to new project's /plans — no stale plan or projectMismatch flash.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-025 — Create plan modal saves and auto-selects the new plan,10 - Test Plans,None.,"1. ""New test plan""; fill title; save.",Plan created and app auto-navigates to/selects it.,Medium,Regression,TP;regression-suite-2026-09-05,
+TP-026 — Legacy /plans and /test-plans redirect,10 - Test Plans,None.,1. Navigate to /plans and to /test-plans (top-level).,"Both redirect to /:projectKey/plans.
+
+---",Medium,Regression,TP;regression-suite-2026-09-05,

@@ -550,7 +550,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
     <div class="sbi on" id="snav-dashboard" onclick="go('dashboard')" title="Dashboard"><i class="ti ti-layout-dashboard"></i><span class="sbi-text"> Dashboard</span></div>
   </div>
   <div class="sb-sec">
-    <div class="sb-lbl">TI-Core Platform</div>
+    <div class="sb-lbl">Core Platform</div>
     <div class="sbi" id="snav-cases" onclick="go('cases')" title="Test Cases"><i class="ti ti-file-description"></i><span class="sbi-text"> Test Cases</span></div>
     <div class="sbi" id="snav-plans" onclick="go('plans')" title="Test Plans"><i class="ti ti-clipboard-list"></i><span class="sbi-text"> Test Plans</span></div>
     <div class="sbi" id="snav-runs" onclick="go('runs')" title="Test Runs"><i class="ti ti-player-play"></i><span class="sbi-text"> Test Runs</span></div>
@@ -586,7 +586,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
 <div class="view on" id="view-dashboard">
   <div class="topbar">
     <div class="module-switcher">
-      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span id="module-current">TI-Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
+      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span id="module-current">Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
       <div class="module-menu" id="module-menu">
         <div class="module-search"><i class="ti ti-search" style="font-size:12px;color:var(--text3)"></i><input id="module-filter" placeholder="Switch project or module..." oninput="renderModuleMenu(this.value)"></div>
         <div id="module-list"></div>
@@ -718,7 +718,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
                   <span class="att-actor">James O. · 3h</span>
                 </div>
               </div>
-              <div class="att-item-right"><span class="defect-tag-sm"><i class="ti ti-bug" style="font-size:9px"></i>TI-4421</span></div>
+              <div class="att-item-right"><span class="defect-tag-sm"><i class="ti ti-bug" style="font-size:9px"></i>DEF-4421</span></div>
             </div>
             <div class="att-item" onclick="go('runs')">
               <div class="att-item-stripe high"></div>
@@ -742,7 +742,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
                   <span class="att-actor">Fatima A. · 6h</span>
                 </div>
               </div>
-              <div class="att-item-right"><span class="defect-tag-sm"><i class="ti ti-bug" style="font-size:9px"></i>TI-4398</span></div>
+              <div class="att-item-right"><span class="defect-tag-sm"><i class="ti ti-bug" style="font-size:9px"></i>DEF-4398</span></div>
             </div>
           </div>
           <div class="att-footer"><a onclick="go('runs')">View all 11 failures →</a></div>
@@ -773,12 +773,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
 <div class="view" id="view-cases">
   <div class="topbar">
     <div class="module-switcher">
-      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">TI-Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
+      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
       <div class="module-menu"><div class="module-search"><i class="ti ti-search" style="font-size:12px;color:var(--text3)"></i><input placeholder="Switch project or module..." oninput="renderModuleMenu(this.value)"></div><div class="module-list"></div></div>
     </div>
     <div class="bc">
       <a onclick="go('dashboard')">Dashboard</a><span class="sep">/</span>
-      <a>TI-Core Platform</a><span class="sep">/</span>
+      <a>Core Platform</a><span class="sep">/</span>
       <span class="cur">Test cases</span>
     </div>
     <div class="ta">
@@ -940,7 +940,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
         <div id="dp-tab-history" style="display:none">
           <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — CTMS Regression · Sprint 44</div><div class="hist-meta">Aisha R. · 2d ago · all steps passed</div></div></div>
           <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — CTMS Regression · Sprint 43</div><div class="hist-meta">Marcus W. · 14d ago · all steps passed</div></div></div>
-          <div class="hist-item"><div class="hist-dot" style="background:var(--fail)"></div><div><div class="hist-label">Failed — Sprint 43 Smoke Test</div><div class="hist-meta">James O. · 15d ago · Step 2 failed · Defect TI-4401</div></div></div>
+          <div class="hist-item"><div class="hist-dot" style="background:var(--fail)"></div><div><div class="hist-label">Failed — Sprint 43 Smoke Test</div><div class="hist-meta">James O. · 15d ago · Step 2 failed · Defect DEF-4401</div></div></div>
           <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — Sprint 42 Regression</div><div class="hist-meta">Aisha R. · 28d ago · all steps passed</div></div></div>
         </div>
         <div id="dp-tab-activity" style="display:none">
@@ -962,12 +962,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
 <div class="view" id="view-runs">
   <div class="topbar">
     <div class="module-switcher">
-      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">TI-Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
+      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
       <div class="module-menu"><div class="module-search"><i class="ti ti-search" style="font-size:12px;color:var(--text3)"></i><input placeholder="Switch project or module..." oninput="renderModuleMenu(this.value)"></div><div class="module-list"></div></div>
     </div>
     <div class="bc">
       <a onclick="go('dashboard')">Dashboard</a><span class="sep">/</span>
-      <a>TI-Core Platform</a><span class="sep">/</span>
+      <a>Core Platform</a><span class="sep">/</span>
       <span class="cur">Test runs</span>
     </div>
     <div class="ta">
@@ -1137,12 +1137,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
 <div class="view" id="view-plans">
   <div class="topbar">
     <div class="module-switcher">
-      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">TI-Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
+      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
       <div class="module-menu"><div class="module-search"><i class="ti ti-search" style="font-size:12px;color:var(--text3)"></i><input placeholder="Switch project or module..." oninput="renderModuleMenu(this.value)"></div><div class="module-list"></div></div>
     </div>
     <div class="bc">
       <a onclick="go('dashboard')">Dashboard</a><span class="sep">/</span>
-      <a>TI-Core Platform</a><span class="sep">/</span>
+      <a>Core Platform</a><span class="sep">/</span>
       <span class="cur">Test plans</span>
     </div>
     <div class="ta">
@@ -1266,12 +1266,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
 <div class="view" id="view-audit">
   <div class="topbar">
     <div class="module-switcher">
-      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">TI-Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
+      <button class="module-btn" onclick="toggleModuleMenu(event)"><i class="ti ti-layout-grid"></i><span class="module-current-label">Core Platform</span><i class="ti ti-chevron-down" style="margin-left:auto;color:var(--text3)"></i></button>
       <div class="module-menu"><div class="module-search"><i class="ti ti-search" style="font-size:12px;color:var(--text3)"></i><input placeholder="Switch project or module..." oninput="renderModuleMenu(this.value)"></div><div class="module-list"></div></div>
     </div>
     <div class="bc">
       <a onclick="go('dashboard')">Dashboard</a><span class="sep">/</span>
-      <a>TI-Core Platform</a><span class="sep">/</span>
+      <a>Core Platform</a><span class="sep">/</span>
       <span class="cur">Audit History</span>
     </div>
     <div class="ta">
@@ -1309,7 +1309,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
         <div class="audit-row">
           <div class="audit-ic link"><i class="ti ti-bug"></i></div>
           <div style="flex:1;min-width:0">
-            <div class="audit-desc"><strong>Aisha R.</strong> linked defect <span class="audit-ref">TI-4419</span> to <span class="audit-ref">TC-2041</span></div>
+            <div class="audit-desc"><strong>Aisha R.</strong> linked defect <span class="audit-ref">DEF-4419</span> to <span class="audit-ref">TC-2041</span></div>
             <div class="audit-ctx">CTMS Regression — Sprint 44 · defect linked</div>
           </div>
           <div class="audit-time">2h ago</div>
@@ -1572,7 +1572,7 @@ const EXEC_CASES=[
     {a:'Save the permission update',e:'Success toast confirms the role mapping was saved'},
     {a:'Reopen the user profile',e:'Viewer permission is still present'},
     {a:'Open CTMS as that user',e:'User can view CTMS records in read-only mode'},
-  ],sr:['fail',null,null,null],defects:['TI-4419']},
+  ],sr:['fail',null,null,null],defects:['DEF-4419']},
   {id:'TC-2042',title:'eTMF bulk upload preserves document classifications',status:'not_run',by:'Aisha Rahman',pri:'critical',precond:'eTMF module has bulk upload enabled and five sample PDFs ready.',steps:[
     {a:'Open the eTMF bulk upload dialog',e:'Dialog supports multiple files and classification columns'},
     {a:'Upload five PDFs and classify each row',e:'Each row has document type, owner, and workflow state'},
@@ -1596,7 +1596,7 @@ const EXEC_CASES=[
     {a:'Open run report while aggregation is in progress',e:'Report shows syncing state'},
     {a:'Attempt to export CSV before aggregation completes',e:'Export is blocked with a clear message'},
     {a:'Wait for aggregation to complete and retry export',e:'CSV export is enabled and downloads successfully'},
-  ],sr:['blocked',null,null],defects:['TI-4422']},
+  ],sr:['blocked',null,null],defects:['DEF-4422']},
   {id:'TC-2047',title:'Archived CTMS record remains visible in audit history',status:'not_run',by:'Fatima Al-Amin',pri:'low',precond:'CTMS record has historical edits and linked audit events.',steps:[
     {a:'Archive inactive CTMS record',e:'Record is removed from active lists'},
     {a:'Open audit history for the module',e:'Archived record activity remains visible with archived label'},
@@ -1618,14 +1618,14 @@ const EXEC_CASES=[
   ],sr:[null,null,null],defects:[]},
 ]
 
-const DEFECT_NAMES={'TI-4419':'Viewer permission not persisted after role mapping','TI-4421':'Run summary export omits skipped execution rows','TI-4422':'Reporting export blocked while run data is syncing','TI-4398':'Reader role accessing executor-only endpoint'};
+const DEFECT_NAMES={'DEF-4419':'Viewer permission not persisted after role mapping','DEF-4421':'Run summary export omits skipped execution rows','DEF-4422':'Reporting export blocked while run data is syncing','DEF-4398':'Reader role accessing executor-only endpoint'};
 let selectedCases=new Set();
 let currentFolderEmpty=false;
 let activeExecIdx=0;
 let currentFilter='all';
 const storedCases=JSON.parse(sessionStorage.getItem('bt_demo_cases')||'[]');
 if(storedCases.length)CASES.push(...storedCases);
-const MODULES=['TI-Core Platform','CTMS','eTMF','SSO/IAM','Viewer','Reporting','GlobalLearn','API Gateway','User Management'];
+const MODULES=['Core Platform','CTMS','eTMF','SSO/IAM','Viewer','Reporting','GlobalLearn','API Gateway','User Management'];
 const PLANS=[
   {title:'CTMS Module — Full Regression',status:'active',cases:87,desc:'Full functional regression coverage for the CTMS module. Covers record management, role permissions, user assignment, and audit trail validation. Spawned each sprint.',env:'UAT',owner:'Aisha Rahman',suiteCt:'4 suites',modules:[
     {name:'CTMS — Record creation & editing',ct:24,pass:88},
@@ -1679,11 +1679,11 @@ const RUN_CARDS=[
   {id:'R1',name:'CTMS Regression — Sprint 44',plan:'Release 2.4.1 Regression',
    status:'active',due:'12 May',total:132,pass:71,fail:24,blocked:7,notrun:30,stalled:false,
    assignees:[{n:'Aisha Rahman'},{n:'Marcus Webb'},{n:'Priya Nair'}],
-   env:'UAT',defects:['TI-4419','TI-4422']},
+   env:'UAT',defects:['DEF-4419','DEF-4422']},
   {id:'R2',name:'eTMF Document Workflow Smoke — Pre-release',plan:'Pre-release Smoke Suite',
    status:'active',due:'9 May',total:40,pass:32,fail:4,blocked:0,notrun:4,stalled:false,
    assignees:[{n:"James O'Sullivan"}],
-   env:'QA',defects:['TI-4421']},
+   env:'QA',defects:['DEF-4421']},
   {id:'R3',name:'Viewer Module — Functional Regression',plan:'Viewer Module Regression',
    status:'stalled',due:'10 May',total:70,pass:28,fail:6,blocked:8,notrun:28,stalled:true,
    assignees:[{n:'Fatima Al-Amin'}],
@@ -1691,7 +1691,7 @@ const RUN_CARDS=[
   {id:'R4',name:'Reporting Module — Integration Suite',plan:'Reporting Integration Tests',
    status:'active',due:'11 May',total:80,pass:49,fail:12,blocked:2,notrun:17,stalled:false,
    assignees:[{n:'Marcus Webb'},{n:'Priya Nair'}],
-   env:'Staging',defects:['TI-4421','TI-4422']},
+   env:'Staging',defects:['DEF-4421','DEF-4422']},
   {id:'R5',name:'SSO/IAM Role Matrix — Permission Validation',plan:'Permissions Hardening Suite',
    status:'active',due:'12 May',total:24,pass:8,fail:2,blocked:0,notrun:14,stalled:false,
    assignees:[{n:"James O'Sullivan"},{n:'Aisha Rahman'}],
@@ -2028,11 +2028,11 @@ function selRun(el){
 
 function renderModuleMenu(q=''){
   const ql=q.toLowerCase();
-  const current=document.querySelector('#module-current,.module-current-label')?.textContent||'TI-Core Platform';
+  const current=document.querySelector('#module-current,.module-current-label')?.textContent||'Core Platform';
   document.querySelectorAll('.module-list,#module-list').forEach(list=>{
     list.innerHTML=MODULES.filter(m=>m.toLowerCase().includes(ql)).map(m=>`
       <div class="module-item${m===current?' on':''}" onclick="selectModule('${m.replace(/'/g,"\\'")}')">
-        <i class="ti ${m==='TI-Core Platform'?'ti-building':'ti-box'}" style="font-size:13px"></i><span>${m}</span>
+        <i class="ti ${m==='Core Platform'?'ti-building':'ti-box'}" style="font-size:13px"></i><span>${m}</span>
       </div>`).join('');
   });
 }

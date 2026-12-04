@@ -1,8 +1,8 @@
-import { listFolders, createFolder } from '@testlane/db/services/test-case'
+import { listFolders, listFolderCounts, listFolderTree, createFolder } from '@testlane/db/services/test-case'
 import { resolveSessionActor } from '@/lib/api/session'
 import { handleRouteError } from '@/lib/api/errors'
-import { createFolderBodySchema } from '@/lib/api/schemas'
-import { jsonSuccess } from '@/lib/api/response'
+import { createFolderBodySchema, parseFolderListQuery } from '@/lib/api/schemas'
+import { jsonCreated, jsonSuccess } from '@/lib/api/response'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,9 +15,13 @@ export async function GET(request: Request, context: RouteContext) {
     const actor = await resolveSessionActor(request)
     const { projectId } = await context.params
 
-    const folders = await listFolders(actor.id, projectId)
+    const { view, externalRef } = parseFolderListQuery(new URL(request.url).searchParams)
+    // WI-127: the app asks for a slim view; without `view` the body is every field, as scripts and the importer read it.
+    if (view === 'tree') return jsonSuccess(await listFolderTree(actor.id, projectId))
+    if (view === 'counts') return jsonSuccess(await listFolderCounts(actor.id, projectId))
+    const { folders, unfiledCount, totalCount } = await listFolders(actor.id, projectId, { externalRef })
 
-    return jsonSuccess({ folders })
+    return jsonSuccess({ folders, unfiledCount, totalCount })
   } catch (err) {
     return handleRouteError(err)
   }
@@ -34,10 +38,16 @@ export async function POST(request: Request, context: RouteContext) {
       projectId,
       name: body.name,
       parentId: body.parentId,
+      position: body.position,
       description: body.description,
+      externalSource: body.externalSource,
+      externalId: body.externalId,
+      createdAt: body.createdAt,
+      createdBy: body.createdBy,
+      updatedAt: body.updatedAt,
     })
 
-    return jsonSuccess(folder, 201)
+    return jsonCreated(folder)
   } catch (err) {
     return handleRouteError(err)
   }

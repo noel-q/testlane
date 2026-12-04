@@ -13,8 +13,8 @@ export * from '../schema'
  * just a single shared instance.
  */
 const globalForDb = globalThis as unknown as {
-  __relayPool?: mysql.Pool
-  __relayDb?: MySql2Database<typeof schema>
+  __testlanePool?: mysql.Pool
+  __testlaneDb?: MySql2Database<typeof schema>
 }
 
 function getDatabaseUrl(): string {
@@ -27,12 +27,20 @@ function getDatabaseUrl(): string {
 
 /** Lazily initialised Drizzle client backed by a single shared mysql2 pool. */
 export function getDb(): MySql2Database<typeof schema> {
-  if (!globalForDb.__relayDb) {
-    const pool = mysql.createPool(getDatabaseUrl())
-    globalForDb.__relayPool = pool
-    globalForDb.__relayDb = drizzle(pool, { schema, mode: 'default' })
+  if (!globalForDb.__testlaneDb) {
+    const pool = mysql.createPool({
+      uri: getDatabaseUrl(),
+      connectionLimit: 20,
+      queueLimit: 50,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10_000,
+      connectTimeout: 10_000,
+      timezone: 'Z',
+    })
+    globalForDb.__testlanePool = pool
+    globalForDb.__testlaneDb = drizzle(pool, { schema, mode: 'default' })
   }
-  return globalForDb.__relayDb
+  return globalForDb.__testlaneDb
 }
 
 /** Convenience export used by application code. */
@@ -41,6 +49,50 @@ export const db = new Proxy({} as MySql2Database<typeof schema>, {
     return Reflect.get(getDb(), prop)
   },
 })
+
+/**
+ * Runs `fn` holding the MySQL named lock `name` (GET_LOCK), on one pooled connection
+ * kept for the whole call, so another request asking for the same name waits up to
+ * `waitSeconds` and then gets `onBusy()` thrown. The lock goes with the connection if
+ * the process dies. `fn` uses `db` as usual; the lock only serialises callers.
+ */
+export async function withNamedLock<T>(
+  name: string,
+  waitSeconds: number,
+  onBusy: () => Error,
+  fn: () => Promise<T>,
+): Promise<T> {
+  getDb()
+  const connection = await globalForDb.__testlanePool!.getConnection()
+  // A connection whose lock state is unknown never goes back to the pool: destroying it
+  // ends the session, and MySQL drops a session's named locks with it.
+  let reusable = true
+  try {
+    let got: number
+    try {
+      const [rows] = await connection.query('SELECT GET_LOCK(?, ?) AS got', [name, waitSeconds])
+      got = Number((rows as Array<{ got: number | null }>)[0]?.got)
+    } catch (err) {
+      reusable = false
+      throw err
+    }
+    if (got !== 1) throw onBusy()
+    try {
+      return await fn()
+    } finally {
+      try {
+        const [rows] = await connection.query('SELECT RELEASE_LOCK(?) AS released', [name])
+        reusable = Number((rows as Array<{ released: number | null }>)[0]?.released) === 1
+      } catch {
+        reusable = false
+      }
+      if (!reusable) console.warn('[testlane] named lock not released cleanly; dropping its connection', { name })
+    }
+  } finally {
+    if (reusable) connection.release()
+    else connection.destroy()
+  }
+}
 
 /** Verify MySQL connectivity without requiring migrated schema. */
 export async function pingDatabase(): Promise<void> {
@@ -56,18 +108,30 @@ export async function pingDatabase(): Promise<void> {
 export { resolveUserById } from './auth/resolve-user'
 export { getRunProjectId } from './runs/lookup'
 export {
+  getRunMembershipDetail,
+  getRunSummary,
   getRunDetail,
+  listProjectRunSummaries,
+  listRunMembershipsPage,
+  listPlanRunStats,
   listProjectRuns,
+  locateRunMembership,
   RunReadError,
   type CaseCountSummary,
+  type PlanRunStats,
   type RunDetail,
   type RunListItem,
+  type RunMembershipDetail,
+  type RunMembershipListItem,
+  type RunMembershipsPage,
+  type RunSummary,
+  type RunSummaryItem,
 } from './runs/read'
 
 export async function closeDb(): Promise<void> {
-  if (globalForDb.__relayPool) {
-    await globalForDb.__relayPool.end()
-    globalForDb.__relayPool = undefined
-    globalForDb.__relayDb = undefined
+  if (globalForDb.__testlanePool) {
+    await globalForDb.__testlanePool.end()
+    globalForDb.__testlanePool = undefined
+    globalForDb.__testlaneDb = undefined
   }
 }

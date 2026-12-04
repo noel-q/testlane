@@ -1,5 +1,5 @@
 import { updateCaseResult } from '@testlane/db/services/execution'
-import { resolveActor } from '@/lib/api/auth'
+import { resolveSessionActor } from '@/lib/api/session'
 import { handleRouteError } from '@/lib/api/errors'
 import { getRunProjectId } from '@testlane/db'
 import { updateCaseResultBodySchema } from '@/lib/api/schemas'
@@ -13,7 +13,7 @@ type RouteContext = {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
-    const actor = await resolveActor(request)
+    const actor = await resolveSessionActor(request)
     const { runId, runCaseId } = await context.params
     const body = updateCaseResultBodySchema.parse(await request.json())
 
@@ -29,6 +29,8 @@ export async function POST(request: Request, context: RouteContext) {
       actorId: actor.id,
       status: body.status,
       comment: body.comment,
+      executedAt: body.executedAt,
+      executedBy: body.executedBy,
     })
 
     return jsonSuccess(result)

@@ -68,7 +68,6 @@ export interface RunCard {
   fail: number
   blocked: number
   notrun: number
-  stalled: boolean
   assignees: { n: string }[]
   env: string
   defects: string[]
@@ -102,6 +101,7 @@ export interface AuditEvent {
   html: string
   ctx: string
   time: string
+  timeTitle?: string
 }
 
 export interface FreshState {

@@ -9,12 +9,36 @@ export const EXEC_PILL_MAP: Record<ExecStatus, string> = {
   Skipped: 'p-skip',
 }
 
+export const EXEC_RESULT_GLYPH: Record<ExecStatus, string> = {
+  'Not run': '○',
+  Passed: '✓',
+  Failed: '✗',
+  Blocked: '⊘',
+  Skipped: '▶|',
+}
+
 export const EXEC_PILL_LABEL: Record<ExecStatus, string> = {
-  'Not run': '○ Not run',
-  Passed: '✓ Passed',
-  Failed: '✗ Failed',
-  Blocked: '⊘ Blocked',
-  Skipped: '→ Skipped',
+  'Not run': `${EXEC_RESULT_GLYPH['Not run']} Not run`,
+  Passed: `${EXEC_RESULT_GLYPH.Passed} Passed`,
+  Failed: `${EXEC_RESULT_GLYPH.Failed} Failed`,
+  Blocked: `${EXEC_RESULT_GLYPH.Blocked} Blocked`,
+  Skipped: `${EXEC_RESULT_GLYPH.Skipped} Skipped`,
+}
+
+export const EXEC_RESULT_COLOR: Record<ExecStatus, string> = {
+  'Not run': 'var(--text3)',
+  Passed: 'var(--pass)',
+  Failed: 'var(--fail)',
+  Blocked: 'var(--block)',
+  Skipped: 'var(--skip)',
+}
+
+export function srbModifier(status: ExecStatus): 'n' | 'p' | 'f' | 'b' | 's' {
+  if (status === 'Not run') return 'n'
+  if (status === 'Passed') return 'p'
+  if (status === 'Failed') return 'f'
+  if (status === 'Blocked') return 'b'
+  return 's'
 }
 
 export const EXEC_DOT_MAP: Record<ExecStatus, string> = {
@@ -42,12 +66,28 @@ export const PILL_MAP: Record<string, string> = {
   act: 'p-act',
 }
 
+export const RESULT_GLYPH: Record<ResultStatus, string> = {
+  pass: EXEC_RESULT_GLYPH.Passed,
+  fail: EXEC_RESULT_GLYPH.Failed,
+  blocked: EXEC_RESULT_GLYPH.Blocked,
+  not_run: EXEC_RESULT_GLYPH['Not run'],
+  skip: EXEC_RESULT_GLYPH.Skipped,
+}
+
+export const RESULT_COLOR: Record<ResultStatus, string> = {
+  pass: EXEC_RESULT_COLOR.Passed,
+  fail: EXEC_RESULT_COLOR.Failed,
+  blocked: EXEC_RESULT_COLOR.Blocked,
+  not_run: EXEC_RESULT_COLOR['Not run'],
+  skip: EXEC_RESULT_COLOR.Skipped,
+}
+
 export const PILL_LABEL: Record<ResultStatus, string> = {
-  pass: '✓ Pass',
-  fail: '✗ Fail',
-  blocked: '⊘ Blocked',
-  not_run: '○ Not run',
-  skip: '→ Skip',
+  pass: `${RESULT_GLYPH.pass} Pass`,
+  fail: `${RESULT_GLYPH.fail} Fail`,
+  blocked: `${RESULT_GLYPH.blocked} Blocked`,
+  not_run: `${RESULT_GLYPH.not_run} Not run`,
+  skip: `${RESULT_GLYPH.skip} Skip`,
 }
 
 export const DOT_MAP: Record<ResultStatus, string> = {

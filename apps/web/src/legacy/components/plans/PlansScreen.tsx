@@ -43,8 +43,8 @@ export function PlansScreen() {
       cases: 0,
       description: 'New test plan — add description and suites.',
       environment: 'UAT',
-      owner: 'Shaun Sevume',
-      createdBy: 'Shaun Sevume',
+      owner: 'Riley Chen',
+      createdBy: 'Riley Chen',
       createdAt: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
       suiteCount: '0 suites',
       modules: [],
@@ -67,11 +67,11 @@ export function PlansScreen() {
       <TestlaneTopbar
         breadcrumbs={[
           { label: 'Dashboard', href: '/dashboard' },
-          { label: 'TI-Core Platform' },
+          { label: 'Core Platform' },
           { label: 'Test plans' },
         ]}
         actions={
-            <button type="button" className="relay-btn relay-btn-primary" onClick={() => setShowNewPlan(true)}>
+            <button type="button" className="testlane-btn testlane-btn-primary" onClick={() => setShowNewPlan(true)}>
               <i className="ti ti-plus" /> New plan
             </button>
         }
@@ -80,7 +80,7 @@ export function PlansScreen() {
       <div className="tp-lay">
         <aside className="tp-list-pane">
           <div className="tpl-hd">
-            <i className="ti ti-clipboard-list" style={{ fontSize: 13, color: 'var(--relay-muted)' }} />
+            <i className="ti ti-clipboard-list" style={{ fontSize: 13, color: 'var(--testlane-muted)' }} />
             <span className="st-ttl">Plans</span>
             <span className="pnl-ct">{state.plans.length}</span>
           </div>
@@ -160,9 +160,9 @@ export function PlansScreen() {
               </div>
               <div className="tpd-panel">
                 <div className="tpd-panel-hd">
-                  <i className="ti ti-chart-donut" style={{ fontSize: 13, color: 'var(--relay-accent)' }} />
+                  <i className="ti ti-chart-donut" style={{ fontSize: 13, color: 'var(--testlane-accent)' }} />
                   <span className="tpd-panel-title">Coverage / metrics</span>
-                  <span style={{ fontSize: 10.5, color: 'var(--relay-muted)', marginLeft: 'auto' }}>Release validation readiness</span>
+                  <span style={{ fontSize: 10.5, color: 'var(--testlane-muted)', marginLeft: 'auto' }}>Release validation readiness</span>
                 </div>
                 <div className="cov-grid">
                   {plan.modules.map((m) => (
@@ -190,7 +190,7 @@ export function PlansScreen() {
             <div className={`tp-tab-pane${tab === 'suites' ? ' on' : ''}`}>
               <div className="tpd-panel">
                 <div className="tpd-panel-hd">
-                  <i className="ti ti-folder" style={{ fontSize: 13, color: 'var(--relay-accent)' }} />
+                  <i className="ti ti-folder" style={{ fontSize: 13, color: 'var(--testlane-accent)' }} />
                   <span className="tpd-panel-title">Included suites</span>
                   <span className="pnl-ct">{plan.suiteCount}</span>
                 </div>
@@ -211,7 +211,7 @@ export function PlansScreen() {
             <div className={`tp-tab-pane${tab === 'runs' ? ' on' : ''}`}>
               <div className="tpd-panel">
                 <div className="tpd-panel-hd">
-                  <i className="ti ti-history" style={{ fontSize: 13, color: 'var(--relay-muted)' }} />
+                  <i className="ti ti-history" style={{ fontSize: 13, color: 'var(--testlane-muted)' }} />
                   <span className="tpd-panel-title">Run history</span>
                   <span className="pnl-ct">{plan.spawnedRuns.length} runs</span>
                 </div>
@@ -223,7 +223,7 @@ export function PlansScreen() {
                     <span className="tp-run-name">{r.name}</span>
                     <span className="tp-run-date">{r.meta}</span>
                     {r.status === 'active' ? (
-                      <Link href="/runs" className="relay-btn relay-btn-sm">Open →</Link>
+                      <Link href="/runs" className="testlane-btn testlane-btn-sm">Open →</Link>
                     ) : null}
                   </div>
                 )) : (
@@ -234,11 +234,11 @@ export function PlansScreen() {
           </div>
 
           <div className="tpd-cta">
-            <button type="button" className="relay-btn relay-btn-primary" onClick={() => spawnRun(plan)}>
+            <button type="button" className="testlane-btn testlane-btn-primary" onClick={() => spawnRun(plan)}>
               <i className="ti ti-player-play" /> Spawn new run from this plan
             </button>
-            <button type="button" className="relay-btn"><i className="ti ti-edit" /> Edit plan</button>
-            <button type="button" className="relay-btn"><i className="ti ti-copy" /> Clone plan</button>
+            <button type="button" className="testlane-btn"><i className="ti ti-edit" /> Edit plan</button>
+            <button type="button" className="testlane-btn"><i className="ti ti-copy" /> Clone plan</button>
           </div>
         </div>
       </div>
@@ -252,8 +252,8 @@ export function PlansScreen() {
               <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Plan title" />
             </label>
             <div className="modal-actions">
-              <button type="button" className="relay-btn" onClick={() => setShowNewPlan(false)}>Cancel</button>
-              <button type="button" className="relay-btn relay-btn-primary" onClick={createPlan}>Create</button>
+              <button type="button" className="testlane-btn" onClick={() => setShowNewPlan(false)}>Cancel</button>
+              <button type="button" className="testlane-btn testlane-btn-primary" onClick={createPlan}>Create</button>
             </div>
           </div>
         </div>

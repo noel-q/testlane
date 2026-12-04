@@ -1,12 +1,12 @@
 /** Canonical demo team — single source of truth for assignee / person names in the UI. */
 export const TEAM_USERS = [
   'Noel Quadri',
-  'Shaun Sevume',
+  'Riley Chen',
   'Devon Reyes',
   'Elena Voss',
-  'Marcus Webb',
+  'Owen Marsh',
   'Sam Okafor',
-  'Priya Malhotra',
+  'Hana Lindqvist',
   'Tom Bright',
 ] as const
 
@@ -16,37 +16,27 @@ const TEAM_USER_SET = new Set<string>(TEAM_USERS)
 
 /** Maps legacy placeholder names (full or abbreviated) to a team user. */
 const LEGACY_ASSIGNEE_MAP: Record<string, TeamUser> = {
-  You: 'Shaun Sevume',
+  You: 'Riley Chen',
   'Noel Q.': 'Noel Quadri',
   'Noel Quinn': 'Noel Quadri',
-  'Aisha Rahman': 'Priya Malhotra',
-  'Aisha R.': 'Priya Malhotra',
-  // Former placeholder that previously mapped to today's Devon Reyes persona.
-  // Not keyed as "Marcus Webb" — that name is now a canonical TEAM_USERS entry.
-  // Old abbreviated key kept for localStorage.
+  'Aisha Rahman': 'Hana Lindqvist',
+  'Aisha R.': 'Hana Lindqvist',
+  'Marcus Webb': 'Devon Reyes',
   'Marcus W.': 'Devon Reyes',
   'Priya Nair': 'Elena Voss',
   'Priya N.': 'Elena Voss',
-  "James O'Sullivan": 'Marcus Webb',
-  'James O.': 'Marcus Webb',
+  "James O'Sullivan": 'Owen Marsh',
+  'James O.': 'Owen Marsh',
   'Fatima Al-Amin': 'Tom Bright',
   'Fatima A.': 'Tom Bright',
   'Alex Viewer': 'Sam Okafor',
-  // Prior abbreviated forms (kept so old localStorage assignee strings still normalize)
-  'Nadim S.': 'Priya Malhotra',
-  'Nasir D.': 'Devon Reyes',
-  'Monica D.': 'Elena Voss',
-  'Jamil K.': 'Marcus Webb',
-  'Syed A.': 'Tom Bright',
-  'Arvindh C.': 'Sam Okafor',
-  'Shaun S.': 'Shaun Sevume',
-  // Current abbreviated forms
+  'Hana L.': 'Hana Lindqvist',
   'Devon R.': 'Devon Reyes',
   'Elena V.': 'Elena Voss',
-  'Marcus K.': 'Marcus Webb',
-  'Sam O.': 'Sam Okafor',
-  'Priya M.': 'Priya Malhotra',
+  'Owen M.': 'Owen Marsh',
   'Tom B.': 'Tom Bright',
+  'Riley C.': 'Riley Chen',
+  'Sam O.': 'Sam Okafor',
 }
 
 export function isTeamUserName(name: string): boolean {
@@ -62,5 +52,6 @@ export function normalizeAssigneeName(name: string | undefined | null): TeamUser
 }
 
 export function displayAssigneeName(name: string | undefined | null): string {
-  return normalizeAssigneeName(name) ?? '—'
+  if (!name || name === '—' || name === 'Unassigned') return '—'
+  return normalizeAssigneeName(name) ?? name.trim()
 }

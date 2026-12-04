@@ -54,7 +54,7 @@ async function main(): Promise<void> {
     projectId: seedRefs.projectId,
     testPlanId: seedRefs.testPlanId,
     createdBy: seedRefs.createdBy,
-    assigneeIds: [ids.users.shaun, ids.users.elena],
+    assigneeIds: [ids.users.riley, ids.users.elena],
   })
 
   console.log('[validate] Result:', result)

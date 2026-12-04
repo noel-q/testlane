@@ -2,19 +2,6 @@ import { formatAdminUserName, SEED_ADMIN_USER_ID } from './admin-initial-setting
 import type { AdminSettings, AuditLogEntry, DemoState } from './demo-model'
 import { newId } from './demo-model'
 
-const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-const ALPHANUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-
-export function generateMaskedApiKey(): string {
-  const a = ALPHA[Math.floor(Math.random() * ALPHA.length)]
-  const b = ALPHA[Math.floor(Math.random() * ALPHA.length)]
-  let mid = ''
-  for (let i = 0; i < 4; i += 1) {
-    mid += ALPHANUM[Math.floor(Math.random() * ALPHANUM.length)]
-  }
-  return `${a}${b}${mid}***`
-}
-
 export function auditByUser(state: DemoState): string {
   const actorId = state.currentActorUserId ?? SEED_ADMIN_USER_ID
   const actor = state.adminSettings.users.find((u) => u.id === actorId)

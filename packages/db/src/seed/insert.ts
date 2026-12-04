@@ -13,107 +13,186 @@ import {
   users,
 } from '../../schema'
 import type * as schema from '../../schema'
-import { ids } from './ids'
-import { demoProjectRefCounterRows, insertDemoProjectSeed } from './demo-project-seed'
-import { insertAdminSeed } from './admin-seed'
+import { createId } from '../utils/id'
+import { generatePassword } from '../auth/generate-password'
+import { isLocalDatabaseUrl } from '../database-url'
+import {
+  assertProductionDemoPasswordSafe,
+  LOCAL_DEMO_ADMIN_PASSWORD_DEFAULT,
+} from '../auth/demo-password-guard'
+import { ids, SEED_ORG_SLUG } from './ids'
+import { loadOrCreateLocalSeedCredentials } from './local-credentials'
 
-/** Shared local-dev password for all seed users. Documented in README.md. */
-export const SEED_DEV_PASSWORD = 'testlane-demo-2026'
+export { LOCAL_DEMO_ADMIN_PASSWORD_DEFAULT } from '../auth/demo-password-guard'
+
+function resolveDemoAdminPassword(): string {
+  assertProductionDemoPasswordSafe()
+  const fromEnv = process.env.DEMO_USER_PASSWORD
+  if (fromEnv && fromEnv.length > 0) return fromEnv
+  if (isLocalDatabaseUrl(process.env.DATABASE_URL ?? '')) return LOCAL_DEMO_ADMIN_PASSWORD_DEFAULT
+  const generated = generatePassword()
+  console.warn(
+    '[seed] DEMO_USER_PASSWORD is unset on a remote database. Testlane Admin (demo@example.com) was given a random unknown password. Set DEMO_USER_PASSWORD and reseed before relying on break-glass login.',
+  )
+  return generated
+}
+import { demoProjectRefCounterRows, insertDemoProjectSeed } from './demo-project-seed'
+import { insertBuiltinRoleDefinitions, SEED_ROLE_DEFINITION_ID } from './admin-seed'
+import { insertRequirementsDefectsSeed } from './requirements-defects-seed'
+import { insertAuditBackfillSeed } from './audit-backfill-seed'
+
+/** All seed account emails — used for per-account local credential generation. */
+export const SEED_EMAILS = [
+  'noel.quadri@example.com',
+  'riley.chen@example.com',
+  'elena.voss@example.com',
+  'devon.reyes@example.com',
+  'owen.marsh@example.com',
+  'sam.okafor@example.com',
+  'hana.lindqvist@example.com',
+  'tom.bright@example.com',
+  'grace.holloway@example.com',
+  'isaac.brandt@example.com',
+] as const
 
 export async function insertSeedData(
   db: MySql2Database<typeof schema>,
-): Promise<void> {
-  await db.insert(organisations).values({
-    id: ids.org,
-    slug: 'relay-dev',
-    name: 'Testlane Development Organisation',
-    isActive: true,
-  })
+): Promise<Record<string, string>> {
+  // BUG-169: upserts, so a full Workspace Reset that kept the org row and seed users (their audit rows stay
+  // attached) puts them back as the seed sets them. On an empty database these are plain inserts.
+  await db
+    .insert(organisations)
+    .values({
+      id: ids.org,
+      slug: SEED_ORG_SLUG,
+      name: 'Testlane Development Organisation',
+      isActive: true,
+    })
+    .onDuplicateKeyUpdate({ set: { slug: SEED_ORG_SLUG, name: 'Testlane Development Organisation', isActive: true } })
 
-  const devPasswordHash = bcryptjs.hashSync(SEED_DEV_PASSWORD, 12)
+  await insertBuiltinRoleDefinitions(db)
+
+  const seedPasswords = loadOrCreateLocalSeedCredentials([...SEED_EMAILS])
+  const demoAdminPassword = resolveDemoAdminPassword()
 
   await db.insert(users).values([
     {
       id: ids.users.noel,
       orgId: ids.org,
-      email: 'nquadri@ti.com',
+      email: 'noel.quadri@example.com',
       name: 'Noel Quadri',
-      globalRole: 'super_admin',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.super_admin,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['noel.quadri@example.com']!, 12),
     },
     {
-      id: ids.users.shaun,
+      id: ids.users.riley,
       orgId: ids.org,
-      email: 'ssevume@ti.com',
-      name: 'Shaun Sevume',
-      globalRole: 'admin',
+      email: 'riley.chen@example.com',
+      name: 'Riley Chen',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.super_admin,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['riley.chen@example.com']!, 12),
     },
     {
       id: ids.users.elena,
       orgId: ids.org,
-      email: 'elena.voss@testlane.dev',
+      email: 'elena.voss@example.com',
       name: 'Elena Voss',
-      globalRole: 'contributor',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['elena.voss@example.com']!, 12),
     },
     {
       id: ids.users.devon,
       orgId: ids.org,
-      email: 'devon.reyes@testlane.dev',
+      email: 'devon.reyes@example.com',
       name: 'Devon Reyes',
       // Run Executor (frontend admin role) -> contributor. Was 'admin'; downgraded
-      // to match the "Run Executor" designation from Shaun's 2026-07-09 role pass.
-      globalRole: 'contributor',
+      // to match the "Run Executor" designation from Riley's 2026-07-09 role pass.
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['devon.reyes@example.com']!, 12),
     },
     {
-      id: ids.users.marcus,
+      id: ids.users.owen,
       orgId: ids.org,
-      email: 'marcus.webb@testlane.dev',
-      name: 'Marcus Webb',
-      globalRole: 'contributor', // Run Executor
+      email: 'owen.marsh@example.com',
+      name: 'Owen Marsh',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['owen.marsh@example.com']!, 12),
     },
     {
       id: ids.users.sam,
       orgId: ids.org,
-      email: 'sam.okafor@testlane.dev',
+      email: 'sam.okafor@example.com',
       name: 'Sam Okafor',
       // Editor (frontend admin role) -> contributor. Was 'viewer'; upgraded to
-      // match the "Editor" designation from Shaun's 2026-07-09 role pass.
-      globalRole: 'contributor',
+      // match the "Editor" designation from Riley's 2026-07-09 role pass.
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['sam.okafor@example.com']!, 12),
     },
     {
-      id: ids.users.priya,
+      id: ids.users.hana,
       orgId: ids.org,
-      email: 'priya.malhotra@testlane.dev',
-      name: 'Priya Malhotra',
-      globalRole: 'viewer', // Viewer
+      email: 'hana.lindqvist@example.com',
+      name: 'Hana Lindqvist',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.viewer,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['hana.lindqvist@example.com']!, 12),
     },
     {
       id: ids.users.tom,
       orgId: ids.org,
-      email: 'tom.bright@testlane.dev',
+      email: 'tom.bright@example.com',
       name: 'Tom Bright',
-      globalRole: 'contributor', // Run Manager -> contributor (DB has no distinct Run Manager role)
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
       isActive: true,
-      passwordHash: devPasswordHash,
+      passwordHash: bcryptjs.hashSync(seedPasswords['tom.bright@example.com']!, 12),
     },
-  ])
+    {
+      id: ids.users.grace,
+      orgId: ids.org,
+      email: 'grace.holloway@example.com',
+      name: 'Grace Holloway',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      isActive: true,
+      passwordHash: bcryptjs.hashSync(seedPasswords['grace.holloway@example.com']!, 12),
+    },
+    {
+      id: ids.users.demoAdmin,
+      orgId: ids.org,
+      email: 'demo@example.com',
+      name: 'Testlane Admin',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.super_admin,
+      isActive: true,
+      passwordHash: bcryptjs.hashSync(demoAdminPassword, 12),
+    },
+    {
+      id: ids.users.isaac,
+      orgId: ids.org,
+      email: 'isaac.brandt@example.com',
+      name: 'Isaac Brandt',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      isActive: true,
+      passwordHash: bcryptjs.hashSync(seedPasswords['isaac.brandt@example.com']!, 12),
+    },
+  ]).onDuplicateKeyUpdate({
+    set: {
+      orgId: sql.raw('values(`org_id`)'),
+      email: sql.raw('values(`email`)'),
+      name: sql.raw('values(`name`)'),
+      roleDefinitionId: sql.raw('values(`role_definition_id`)'),
+      isActive: sql.raw('values(`is_active`)'),
+      passwordHash: sql.raw('values(`password_hash`)'),
+    },
+  })
 
   // Default workspace roster (reset baseline): Demo Project (richly seeded,
   // via insertDemoProjectSeed below) plus five EMPTY projects — no cases,
-  // plans, or runs. Shaun's 2026-07-10 spec: DP, CTMS, eTMF, IAM,
+  // plans, or runs. Riley's 2026-07-10 spec: DP, CTMS, eTMF, IAM,
   // eFeasibility, GL.
   await db.insert(projects).values([
     {
@@ -157,7 +236,7 @@ export async function insertSeedData(
       orgId: ids.org,
       slug: 'gl',
       name: 'GL',
-      description: 'GlobalLink module',
+      description: 'Example module',
       status: 'active',
       createdBy: ids.users.noel,
     },
@@ -165,74 +244,348 @@ export async function insertSeedData(
 
   await db.insert(projectRoles).values([
     {
-      id: ids.projectRoles.shaunCtms,
+      id: ids.projectRoles.rileyCtms,
       projectId: ids.projects.ctms,
-      userId: ids.users.shaun,
-      role: 'admin',
+      userId: ids.users.riley,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
       grantedBy: ids.users.noel,
     },
     {
       id: ids.projectRoles.elenaCtms,
       projectId: ids.projects.ctms,
       userId: ids.users.elena,
-      role: 'contributor',
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
       grantedBy: ids.users.noel,
     },
     {
-      id: ids.projectRoles.marcusEtmf,
+      id: createId(),
+      projectId: ids.projects.ctms,
+      userId: ids.users.grace,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ctms,
+      userId: ids.users.demoAdmin,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: ids.projectRoles.owenEtmf,
       projectId: ids.projects.etmf,
-      userId: ids.users.marcus,
-      role: 'contributor',
+      userId: ids.users.owen,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.noel,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.riley,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.grace,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.demoAdmin,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.isaac,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.elena,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.devon,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.owen,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.sam,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.hana,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.viewer,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.ssoIam,
+      userId: ids.users.tom,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.noel,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.riley,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.grace,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.demoAdmin,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.isaac,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.elena,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.devon,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.owen,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.sam,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.hana,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.viewer,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.efeasibility,
+      userId: ids.users.tom,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.noel,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.riley,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.grace,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.demoAdmin,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.admin,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.isaac,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.elena,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.devon,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.owen,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.sam,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.hana,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.viewer,
+      grantedBy: ids.users.noel,
+    },
+    {
+      id: createId(),
+      projectId: ids.projects.gl,
+      userId: ids.users.tom,
+      roleDefinitionId: SEED_ROLE_DEFINITION_ID.contributor,
       grantedBy: ids.users.noel,
     },
   ])
 
   await insertDemoProjectSeed(db)
 
-  // Admin panel: built-in role definitions + demo API keys (Phase G).
-  await insertAdminSeed(db)
+  // BE-01/Task 1 seed backfill: requirements + defects + audit_log for the
+  // Demo Project (see file header) — must run after insertDemoProjectSeed
+  // since it looks up that project's cases by title to link against.
+  await insertRequirementsDefectsSeed(db)
+
+  // AUDIT-02/Task 8: backfill folder/case/plan/run creation audit_log rows
+  // for the Demo Project — must run after insertDemoProjectSeed, which it
+  // reads back from.
+  await insertAuditBackfillSeed(db)
+
+  // No demo API keys: the Admin panel showed them as if they were real (WI-22).
 
   await ensureRefCountersTable(db)
   await seedRefCounters(db)
+
+  return { ...seedPasswords, 'demo@example.com': demoAdminPassword }
 }
 
-async function ensureRefCountersTable(
+/**
+ * BUG-09 / SCHEMA-01 hardening: `ref_counters` is now a real, migrated table
+ * (see drizzle/0014_ref_counters_schema_checkpoint.sql + schema.ts's
+ * `refCounters`). This function is a defensive fallback only, for any DB
+ * that runs `pnpm db:seed` without first running the migration — it
+ * idempotently ensures the table exists and its `entity_type` enum is fully
+ * widened, so a stale pre-migration DB can't resurface the old "Data
+ * truncated for column 'entity_type'" failure on requirement/defect create.
+ */
+export async function ensureRefCountersTable(
   db: MySql2Database<typeof schema>,
 ): Promise<void> {
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS ref_counters (
       project_id VARCHAR(26) NOT NULL,
-      entity_type ENUM('case', 'run', 'plan') NOT NULL,
+      entity_type ENUM('case', 'run', 'plan', 'requirement', 'defect', 'milestone') NOT NULL,
       next_value INT UNSIGNED NOT NULL DEFAULT 1,
       PRIMARY KEY (project_id, entity_type)
     )
   `)
+  // Widen enum on older local DBs that were created with case/run/plan only
+  // (requirement/defect minting needs these values — S2-04 / BUG-06). Keep it in step with schema.ts's
+  // refCounters list: N-BUG-75, it dropped 0095's 'milestone' and broke milestone creation after a seed or a reset.
+  await db.execute(sql`
+    ALTER TABLE ref_counters
+    MODIFY COLUMN entity_type ENUM('case', 'run', 'plan', 'requirement', 'defect', 'milestone') NOT NULL
+  `)
 }
 
-async function seedRefCounters(db: MySql2Database<typeof schema>): Promise<void> {
-  const rows: Array<{
+export async function seedRefCounters(db: MySql2Database<typeof schema>): Promise<void> {
+  type RefCounterRow = {
     projectId: string
-    entityType: 'case' | 'run' | 'plan'
+    entityType: 'case' | 'run' | 'plan' | 'requirement' | 'defect' | 'milestone'
     nextValue: number
-  }> = [
-    { projectId: ids.projects.ctms, entityType: 'case', nextValue: 1005 },
-    { projectId: ids.projects.ctms, entityType: 'run', nextValue: 1 },
-    { projectId: ids.projects.ctms, entityType: 'plan', nextValue: 2 },
-    { projectId: ids.projects.etmf, entityType: 'case', nextValue: 1003 },
-    { projectId: ids.projects.etmf, entityType: 'run', nextValue: 1 },
-    { projectId: ids.projects.etmf, entityType: 'plan', nextValue: 2 },
-    { projectId: ids.projects.viewer, entityType: 'case', nextValue: 1002 },
-    { projectId: ids.projects.viewer, entityType: 'run', nextValue: 1 },
-    { projectId: ids.projects.viewer, entityType: 'plan', nextValue: 1 },
-    { projectId: ids.projects.ssoIam, entityType: 'case', nextValue: 1003 },
-    { projectId: ids.projects.ssoIam, entityType: 'run', nextValue: 1 },
-    { projectId: ids.projects.ssoIam, entityType: 'plan', nextValue: 1 },
-    { projectId: ids.projects.reporting, entityType: 'case', nextValue: 1002 },
-    { projectId: ids.projects.reporting, entityType: 'run', nextValue: 1 },
-    { projectId: ids.projects.reporting, entityType: 'plan', nextValue: 1 },
-    { projectId: ids.projects.apiGateway, entityType: 'case', nextValue: 1002 },
-    { projectId: ids.projects.apiGateway, entityType: 'run', nextValue: 1 },
-    { projectId: ids.projects.apiGateway, entityType: 'plan', nextValue: 1 },
+  }
+  const emptyProjectIds = [
+    ids.projects.ctms,
+    ids.projects.etmf,
+    ids.projects.ssoIam,
+    ids.projects.efeasibility,
+    ids.projects.gl,
+  ]
+  const entityTypes: RefCounterRow['entityType'][] = [
+    'case',
+    'run',
+    'plan',
+    'requirement',
+    'defect',
+    // BUG-591: milestones mint MS-<n> from ref_counters too (0095).
+    'milestone',
+  ]
+  const rows: RefCounterRow[] = [
+    ...emptyProjectIds.flatMap((projectId) =>
+      entityTypes.map((entityType) => ({ projectId, entityType, nextValue: 1 })),
+    ),
     ...demoProjectRefCounterRows(),
   ]
 
