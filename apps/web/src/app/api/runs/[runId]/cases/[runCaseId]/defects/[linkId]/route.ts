@@ -1,5 +1,5 @@
 import { unlinkDefect } from '@testlane/db/services/defect'
-import { resolveActor } from '@/lib/api/auth'
+import { resolveSessionActor } from '@/lib/api/session'
 import { handleRouteError } from '@/lib/api/errors'
 import { unlinkDefectBodySchema } from '@/lib/api/schemas'
 import { jsonSuccess } from '@/lib/api/response'
@@ -15,7 +15,7 @@ type RouteContext = {
 // across HTTP clients/proxies.
 export async function DELETE(request: Request, context: RouteContext) {
   try {
-    const actor = await resolveActor(request)
+    const actor = await resolveSessionActor(request)
     const { runId, runCaseId, linkId } = await context.params
     const { searchParams } = new URL(request.url)
     const body = unlinkDefectBodySchema.parse({

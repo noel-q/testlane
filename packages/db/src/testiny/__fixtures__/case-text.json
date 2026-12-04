@@ -1,0 +1,9 @@
+{
+  "id": 4022,
+  "project_id": 1,
+  "title": "Export the audit report",
+  "template": "TEXT",
+  "steps_text": "{\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Open Reports and export the audit report.\"}]}]}",
+  "expected_result_text": "{\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"A PDF downloads.\"}]}]}",
+  "priority": 2
+}

@@ -29,29 +29,29 @@ export function TestlaneTopbar({
 
   return (
     <>
-      <header className="relay-topbar relay-topbar-full">
+      <header className="testlane-topbar testlane-topbar-full">
         <ModuleSwitcher />
-        <div className="relay-bc">
+        <div className="testlane-bc">
           {breadcrumbs.map((crumb, i) => (
-            <span key={crumb.label} className="relay-bc-part">
-              {i > 0 ? <span className="relay-bc-sep">/</span> : null}
+            <span key={crumb.label} className="testlane-bc-part">
+              {i > 0 ? <span className="testlane-bc-sep">/</span> : null}
               {crumb.href ? (
-                <Link href={crumb.href} className="relay-bc-link">
+                <Link href={crumb.href} className="testlane-bc-link">
                   {crumb.label}
                 </Link>
               ) : (
-                <span className="relay-bc-cur">{crumb.label}</span>
+                <span className="testlane-bc-cur">{crumb.label}</span>
               )}
             </span>
           ))}
           {subtitle ? (
             <>
-              <span className="relay-bc-sep">·</span>
-              <span className="relay-bc-sub">{subtitle}</span>
+              <span className="testlane-bc-sep">·</span>
+              <span className="testlane-bc-sub">{subtitle}</span>
             </>
           ) : null}
         </div>
-        <div className="relay-topbar-actions">
+        <div className="testlane-topbar-actions">
           {showSearch ? (
             <button type="button" className="search-trigger" onClick={() => setSearchOpen(true)}>
               <i className="ti ti-search" />

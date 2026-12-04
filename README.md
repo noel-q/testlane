@@ -25,54 +25,76 @@ module by module onto a real database and API layer.
 
 ## What it does
 
-- **Test cases** — organise cases into folders, tag them, track history, and
-  link them to requirements they verify.
-- **Test runs** — execute a plan against a project, record pass/fail/blocked
-  results per case, and see run history at a glance.
-- **Test plans** — group cases into a run-ready set for a release or a cycle.
-- **Requirements** — create and link requirements to the test cases that
-  cover them, so coverage isn't guesswork.
-- **Defects** — raise and link a defect straight from a failed or blocked run
-  result, with traceability back to the case and run that caught it.
-- **Admin panel** — manage users, roles, and API-key settings, with project-
-  scoped RBAC enforced at the service layer and an audited activity trail.
+- **Test cases**: nested folders, tags, custom fields, rich text, step-level
+  results, version history, copy and move between projects, a recycle bin, and
+  bulk actions that work on "Select all" with server-side counts.
+- **Test plans**: query-built plans that resolve as you build them.
+- **Test runs**: keyboard-first execution (one keypress per Pass, Fail, Blocked
+  or Skip), per-case assignees, sealed and reopened runs, scheduled runs, and
+  run history on every case.
+- **Requirements and defects**: traceability back to the cases and runs that
+  cover them, with optional Jira linking.
+- **Milestones and reports**: server-counted dashboards, saved and shareable
+  reports, PDF and CSV exports, milestone reports.
+- **Import and automation**: CSV import with column mapping, an import from a
+  Testiny server, and CI results posted as JUnit, Playwright or JSON.
+- **Public API (v1)**: API keys with access levels and project limits, rate
+  limits, and an OpenAPI 3.1 spec in `docs/product/openapi-v1.yaml`.
+- **Administration**: users, role definitions and permissions, project-scoped
+  RBAC enforced at the service layer, organisations, mail settings, and an
+  audit trail of who did what.
+- **Themes**: a light theme and four dark themes.
+
+How it got here, month by month, is in [`docs/TIMELINE.md`](docs/TIMELINE.md).
+Release notes for 0.6.0 to 0.11.1 are in [`docs/release-notes/`](docs/release-notes/).
+
+---
 
 ## What's still a work in progress
 
-Built as a portfolio project, so some areas are intentionally further along
-than others. The core case/run/plan workflow is real and wired to the
-database. Requirements and Defects list live project data (empty when none
-exist — no fake fallback rows). Reports Run Summary uses the dashboard API;
-Failure Trends / Flaky Cases / Tester Workload are labelled Roadmap. My Work
-aggregates assignees client-side. Milestones persist in `localStorage` only
-(no DB schema). AI Studio is a Concept preview — no generation backend.
+Testlane is at `0.12.0-beta`. The core workflow is real and runs on MySQL.
+Some parts are deliberately thin in this public copy:
+
+- **Single sign-on is a placeholder.** The CAS sign-in and the outbound
+  provisioning queue (SQS) exist as code, are off unless `CAS_ENABLED` /
+  `PROVISIONING_SYNC_ENABLED` are set, and have never been pointed at a real
+  identity provider in this repository. The baseline SSO domain is the
+  placeholder `example.com` (`packages/db/src/auth/sso-domain.ts`); set
+  `SSO_DOMAINS` for a real one.
+- **Help** pages are copied from a BookStack wiki. With no `BOOKSTACK_*`
+  settings the Help screen shows its empty state.
+- **The `/demo` page** has no video: the walkthrough recording is not published
+  here.
+- **Search** is plain MySQL queries. The OpenSearch container in
+  `docker-compose.yml` is not used by the app.
+- **Specs that need the Docker stack** (`-db` and `-http` scripts) are not run in
+  CI here, and the build has only been checked on Node 22 in this refresh.
 
 ## Known limitations
 
-- **Local demo auth only.** Seeded users share the password
-  `testlane-demo-2026`. That is intentional for a clone-and-run portfolio
-  demo, not a production identity model.
-- **`x-relay-user-id` header bypass on `/api/runs/*`.** Those routes still
-  accept a bare `x-relay-user-id` header without a NextAuth session, using
-  deterministic seed user IDs. This exists for local/demo convenience while
-  wiring run APIs. **It is not suitable for any real deployment.** Production
-  traffic must authenticate exclusively through the session-based path
-  (`resolveSessionActor` / NextAuth JWT). See also
-  [`docs/ops/cloudflare-tunnel-local-launch.md`](docs/ops/cloudflare-tunnel-local-launch.md)
-  (Security section).
-- **Not production hosting.** No SSO, no hardened multi-tenant isolation, and
-  several screens remain local-only or roadmap-labelled as above.
+- **Local demo accounts only.** `pnpm db:seed` creates fictional people on
+  `example.com` and gives each a random local-only password, printed by the
+  seed and saved to `packages/db/.seed-credentials.local.json` (git-ignored).
+  A break-glass `demo@example.com` account uses `DEMO_USER_PASSWORD`, whose
+  `.env.example` default is for local use only. Replace it anywhere else.
+- **Not production hosting.** There is no production deployment recipe in this
+  repository, and a real deployment needs its own secrets, SMTP, storage and
+  identity provider.
+- **Seed data is fictional.** Every person, email and host in the seed and the
+  fixtures is invented (`example.com`, `example.test`).
 
 ## Tech stack
 
 - **Frontend**: Next.js 15 App Router, React 19, authored CSS
 - **Backend**: Next.js API routes, Drizzle ORM, MySQL 8
-- **Auth**: NextAuth.js (credentials + JWT sessions)
-- **Tooling**: pnpm workspaces, Docker Compose
+- **Auth**: NextAuth.js (credentials + JWT sessions), API tokens for the public API
+- **Storage and mail (local)**: MinIO (S3 API) and Mailpit via Docker Compose
+- **Tooling**: pnpm workspaces, Docker Compose, `node --test` and `tsx --test`
 
 ## Running it locally
 
-Requirements: Node.js 20+, pnpm 9+, Docker Desktop, and Git.
+Requirements: Node.js 24.22.1 or newer (see `.nvmrc`), pnpm 9, Docker Desktop,
+and Git.
 
 ```bash
 git clone https://github.com/noel-q/testlane.git
@@ -86,14 +108,14 @@ pnpm dev
 ```
 
 Open `http://localhost:3000`. The app redirects to `/login`; the seed command
-prints the demo account emails. All seeded users share the local-only password
-`testlane-demo-2026`.
+prints the demo account emails and their local passwords.
 
-Build and API validation:
+Build and checks:
 
 ```bash
-pnpm build
-pnpm api:validate   # requires the database and dev server
+pnpm build                              # journal check, typecheck, Next build
+pnpm --filter @testlane/web test:theme  # unit tests are per-area scripts
+pnpm api:validate                       # needs the database and a running server
 ```
 
 ## Case study

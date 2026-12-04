@@ -1,6 +1,6 @@
 'use client'
 
-import type { RunDetail, RunListItem } from '@/lib/relay/types'
+import type { RunDetail, RunListItem } from '@/lib/testlane/types'
 import { CompactCountCards } from './CompactCountCards'
 import {
   CASE_STATUS_FILTERS,
@@ -72,7 +72,6 @@ export function CaseListPane({
             <span className="pill-dot" />
             {detail.status}
           </span>
-          {detail.isStalled ? <span>Stalled</span> : null}
           <span>Env: {detail.environment ?? '—'}</span>
         </div>
         <div className="tmono ec-rref">{detail.runRef}</div>

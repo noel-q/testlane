@@ -1,6 +1,8 @@
 # Testlane — Frontend screen contracts
 
-*Branch: `demo/prototype-parity`. Companion: `docs/collaboration/relay-agent-context.md`.*
+> **Frozen original.** This file is preserved as the historical source for [`docs/_authoritative/FRONTEND_CONTRACTS.md`](../_authoritative/FRONTEND_CONTRACTS.md), which is the maintained, current copy. Edit that file, not this one.
+
+*Branch: `demo/prototype-parity`. Companion: internal notes (not published).*
 
 This document defines what each visible screen shows, what data powers it today, and what future APIs are expected. **Do not treat mock screens as production-ready.**
 
@@ -41,7 +43,7 @@ This document defines what each visible screen shows, what data powers it today,
 
 **Real/API-backed, mock-backed, or placeholder:** Mock-backed (`localStorage` for user-created cases).
 
-**Data source:** `fresh/data/seed.ts` + `FreshProvider` + `localStorage` key `relay-fresh-cases`.
+**Data source:** `fresh/data/seed.ts` + `FreshProvider` + `localStorage` key `testlane-fresh-cases`.
 
 **Data shown:** Suite/folder tree, case table (ref, title, priority, type, last result, owner, steps), detail panel (details/history/activity), bulk selection bar.
 
@@ -128,32 +130,17 @@ This document defines what each visible screen shows, what data powers it today,
 
 **User actions:** Create run; update case result; save comment (persisted).
 
-**Known backend dependency:** Docker MySQL, migrations, seed. Auth via `NEXT_PUBLIC_RELAY_USER_ID`.
+**Known backend dependency:** Docker MySQL, migrations, seed. Auth via `NEXT_PUBLIC_TESTLANE_USER_ID`.
 
 **Notes:** Preserved for `pnpm api:validate` and backend integration testing. Not the stakeholder demo surface.
 
 ---
 
-## Audit History
+## Audit Trail
 
-**Route:** `/audit`
+**Route:** `/:projectKey/audit` (the project Audit Trail) and `/admin/audit-trail` (the org Audit Trail; `/admin/audit-log` redirects).
 
-**Current state:** Frontend prototype only.
-
-**Real/API-backed, mock-backed, or placeholder:** Mock-backed.
-
-**Data source:** `fresh/data/seed.ts` (`AUDIT_EVENTS`).
-
-**Data shown:** Audit timeline, event type icon, actor/action HTML, context line, timestamp. Filter chips (client-side).
-
-**User actions:** Filter by event category; export button (visual only).
-
-**Future API contract:**
-- `GET /api/audit-events?module=&actor=&from=&to=`
-
-**Known backend dependency:** `audit_log` table written on run create and case result update; **no read API**.
-
-**Out of scope:** Real-time feed, pagination, export, write from UI.
+Real and API-backed: live `audit_log` reads with server-side filters, an entity trail panel and a server CSV export. This page no longer describes it: the source of truth is the **Audit Trail** section of [`docs/_authoritative/FRONTEND_CONTRACTS.md`](../_authoritative/FRONTEND_CONTRACTS.md) (routes, API, data shown, the admin org Audit Trail).
 
 ---
 
@@ -165,7 +152,7 @@ This document defines what each visible screen shows, what data powers it today,
 
 **Real/API-backed, mock-backed, or placeholder:** Mock-backed.
 
-**Data source:** `apps/web/src/lib/relay/mock-data.ts` (`MOCK_DEFECTS`).
+**Data source:** `apps/web/src/lib/testlane/mock-data.ts` (`MOCK_DEFECTS`).
 
 **Data shown:** Defect table (ID, title, severity, status, module, owner); detail panel with linked case/run, timestamps.
 
@@ -191,7 +178,7 @@ This document defines what each visible screen shows, what data powers it today,
 
 **Real/API-backed, mock-backed, or placeholder:** Mock-backed.
 
-**Data source:** `apps/web/src/lib/relay/mock-data.ts` (workspace modules, users preview).
+**Data source:** `apps/web/src/lib/testlane/mock-data.ts` (workspace modules, users preview).
 
 **Data shown:** Workspace fields (read-only), module list, users/roles table, local demo status notes.
 
@@ -246,8 +233,8 @@ This document defines what each visible screen shows, what data powers it today,
 
 | File | Purpose |
 |------|---------|
-| `apps/web/src/lib/relay/mock-data.ts` | Central mock exports + defects/settings data |
-| `apps/web/src/lib/relay/prototype-contracts.ts` | Route metadata for agents |
+| `apps/web/src/lib/testlane/mock-data.ts` | Central mock exports + defects/settings data |
+| `apps/web/src/lib/testlane/prototype-contracts.ts` | Route metadata for agents |
 | `apps/web/src/fresh/data/seed.ts` | Dashboard, cases, plans, audit seed |
 | `apps/web/src/fresh/data/FreshProvider.tsx` | In-memory state for cases screen |
 

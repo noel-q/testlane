@@ -1,0 +1,30 @@
+{
+  "id": 4023,
+  "project_id": 1,
+  "title": "Case with custom fields",
+  "template": "STEPS",
+  "content_text": "[{\"step\": \"Do the thing\", \"expected\": \"It works\"}]",
+  "priority": 7,
+  "testcase_type": "Smoke & Sanity",
+  "owner_user_id": 99,
+  "created_by": 99,
+  "cf__summary": "{\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Checks the \"}, {\"text\": \"happy\", \"i\": true}, {\"text\": \" path.\"}]}]}",
+  "cf__references": "REQ-1, REQ-2",
+  "cf__automationref": "auto/login.spec.ts",
+  "cf__testrailid": "C1234",
+  "cf__teamtag": "T2",
+  "cf__efeasibilitytags": [
+    "EF-A",
+    "EF-B"
+  ],
+  "cf__isautomated": true,
+  "cf__reviewcomments": null,
+  "cf__ursids": "URS-9",
+  "cf__estimatehours": 3.5,
+  "cf__devicecount": "4",
+  "cf__needsreview": "false",
+  "cf__duedate": "2025-07-01T00:00:00.000Z",
+  "cf__lastrun": "2025-07-02T10:30:00Z",
+  "cf__platforms": "[\"iOS\",\"Android\"]",
+  "cf__riskclass": "High"
+}

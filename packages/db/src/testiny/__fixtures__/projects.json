@@ -1,0 +1,8 @@
+{
+  "meta": { "totalCount": 3, "limit": 2000 },
+  "data": [
+    { "id": 1, "name": "Sample Portal", "project_key": "SP", "is_archived": false },
+    { "id": 2, "name": "Archived Study", "project_key": "AS", "is_archived": true },
+    { "id": 3, "name": "Device Diary", "project_key": "DD", "is_archived": false }
+  ]
+}

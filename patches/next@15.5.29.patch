@@ -1,0 +1,34 @@
+diff --git a/dist/esm/server/send-response.js b/dist/esm/server/send-response.js
+index 080d60cb20a57b7e81411c12ed16e41e1fdbf621..ddde832eaa07941fc2d997c56680538c65daa11e 100644
+--- a/dist/esm/server/send-response.js
++++ b/dist/esm/server/send-response.js
+@@ -55,8 +55,11 @@ const FORBIDDEN_HEADERS = [
+                 // only append the header if it is either not present in the outbound response
+                 // or if the header supports multiple values
+                 const isHeaderPresent = typeof res.getHeader(name) !== 'undefined';
+-                if (headersWithMultipleValuesAllowed.includes(name.toLowerCase()) || !isHeaderPresent) {
++                if (headersWithMultipleValuesAllowed.includes(name.toLowerCase())) {
+                     res.appendHeader(name, value);
++                } else if (!isHeaderPresent) {
++                    // Testlane BUG-541: a plain string, so Next's compression() can read Content-Type (an array reads as not compressible)
++                    res.setHeader(name, value);
+                 }
+             }
+         });
+diff --git a/dist/server/send-response.js b/dist/server/send-response.js
+index 6232e7a729e33f6550e83f8ff7ffe0581c891683..7e256012686d669f1f9ec6d5d660762068fc1b78 100644
+--- a/dist/server/send-response.js
++++ b/dist/server/send-response.js
+@@ -59,8 +59,11 @@ async function sendResponse(req, res, response, waitUntil) {
+                 // only append the header if it is either not present in the outbound response
+                 // or if the header supports multiple values
+                 const isHeaderPresent = typeof res.getHeader(name) !== 'undefined';
+-                if (headersWithMultipleValuesAllowed.includes(name.toLowerCase()) || !isHeaderPresent) {
++                if (headersWithMultipleValuesAllowed.includes(name.toLowerCase())) {
+                     res.appendHeader(name, value);
++                } else if (!isHeaderPresent) {
++                    // Testlane BUG-541: a plain string, so Next's compression() can read Content-Type (an array reads as not compressible)
++                    res.setHeader(name, value);
+                 }
+             }
+         });

@@ -1,8 +1,10 @@
 'use client'
 
-import Link from 'next/link'
+import { GuardedLink } from '@/fresh/components/UnsavedChangesGuard'
 import { type ReactNode } from 'react'
 import { useFreshUI } from '../hooks/useFreshUI'
+import { useModKeyLabel } from '../hooks/useModKeyLabel'
+import { OrgPill } from './OrgSwitcher'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { TopbarGlobalActions } from './TopbarGlobalActions'
 import { UserMenu } from './UserMenu'
@@ -25,23 +27,25 @@ export function FreshTopbar({
   breadcrumbs,
   subtitle,
   actions,
-  searchPlaceholder = 'Search…',
+  searchPlaceholder = 'Search test cases, runs, plans…',
   searchWidth,
   showSearch = true,
 }: FreshTopbarProps) {
   const { openSearch } = useFreshUI()
+  const modKey = useModKeyLabel()
 
   return (
     <div className="topbar">
+      <OrgPill />
       <ProjectSwitcher />
       <div className="bc">
         {breadcrumbs.map((crumb, i) => (
           <span key={`${crumb.label}-${i}`} style={{ display: 'contents' }}>
             {i > 0 ? <span className="sep">/</span> : null}
             {crumb.href ? (
-              <Link href={crumb.href} className="bc-link">
+              <GuardedLink href={crumb.href} className="bc-link">
                 {crumb.label}
-              </Link>
+              </GuardedLink>
             ) : (
               <span className="cur">{crumb.label}</span>
             )}
@@ -63,13 +67,13 @@ export function FreshTopbar({
             onClick={openSearch}
           >
             <i className="ti ti-search" />
-            <span style={{ flex: 1, textAlign: 'left' }}>{searchPlaceholder}</span>
-            <span className="kbd">⌘K</span>
+            <span className="search-trigger-label" style={{ textAlign: 'left' }}>{searchPlaceholder}</span>
+            {modKey ? <span className="kbd">{modKey === '⌘' ? '⌘K' : 'Ctrl K'}</span> : null}
           </button>
         ) : null}
+        {actions}
         <TopbarGlobalActions />
         <UserMenu />
-        {actions}
       </div>
     </div>
   )

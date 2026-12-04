@@ -1,0 +1,6 @@
+{
+  "loggedIn": true,
+  "email": "qa.lead@example.com",
+  "tenant": { "id": 7, "name": "Example Trials Ltd" },
+  "apiLimits": { "items": { "read": 2000, "write": 1000 } }
+}

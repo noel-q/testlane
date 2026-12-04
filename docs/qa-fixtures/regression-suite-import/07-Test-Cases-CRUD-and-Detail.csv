@@ -1,0 +1,79 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+TC-001 — Create test case via New case modal,07 - Test Cases - CRUD and Detail,Logged in on project DP; at least one folder exists.,"1. Open Test Cases, click ""New case"" in the case-list toolbar.
+2. Fill Title, Priority, Type, Folder, and Steps; save.
+3. Refresh the browser before navigating away.","Case is created with a real TC-<n> ref, appears in the list under the chosen folder, and survives the refresh.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-002 — Rich text round-trips through Edit/Preview and survives reload,07 - Test Cases - CRUD and Detail,An existing test case is open in the detail panel.,"1. Edit Summary, Preconditions, and a step's Action/Expected Result using markdown (bold, italic, code, a link, a list).
+2. Toggle Preview, confirm rendered formatting, save.
+3. Reload the page and reopen the case.",All four fields render correctly formatted after reload; storage remains plain markdown strings.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-003 — Quick create a single case,07 - Test Cases - CRUD and Detail,On the Test Cases list for DP.,"1. Type a title into the toolbar Quick create input and press Enter.
+2. Refresh the page.","A new case with that title appears immediately with a real ref, and remains after refresh.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-004 — Rapid quick-create queues 20+ titles serially,07 - Test Cases - CRUD and Detail,On the Test Cases list.,"1. Type a title and press Enter 20+ times in rapid succession with different titles.
+2. Observe the pending indicator while the queue drains.","A ""Creating N…"" pending count is shown and counts down; titles created serially; the app never hangs; all 20+ cases eventually appear.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-005 — Quick-create queue handles a mid-queue failure,07 - Test Cases - CRUD and Detail,Ability to force one create call to fail partway through a queued batch.,"1. Queue 10+ quick-create titles.
+2. Force one create request to fail partway through.",Queue stops at the failure; a single toast is shown; remaining un-created titles are still visible; Reload/Retry stay available.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-006 — Edit case updates fields; steps replaced wholesale,07 - Test Cases - CRUD and Detail,An existing case with 2+ steps.,"1. Open the case, change title/priority/type and remove one of its two steps.
+2. Save via the Edit path.
+3. Reload and reopen the case.",All field changes persist; step list reflects exactly the edited set (PATCH replaces steps wholesale rather than diffing).,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-007 — Duplicate case creates an independent copy,07 - Test Cases - CRUD and Detail,"An existing case with steps, tags, and a custom-field value set.","1. Row ⋯ → Duplicate on that case.
+2. Edit the original case's title afterward.",New case has its own ref and its own copies of steps/fields; editing the original does not change the duplicate.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-008 — Row-level Delete removes the case; separate bulk Archive exists,07 - Test Cases - CRUD and Detail,An existing active case.,"1. Row ⋯ menu on a case — note it offers both ""Archive"" and ""Delete"" as distinct actions (confirmed live 2026-09-05).
+2. Click Delete → a proper in-app confirmation modal appears (""Confirm test case deletion — Do you want to delete test case TC-n?"" Cancel/Delete).
+3. Confirm. Reload the list.","The case is removed from the list immediately and stays removed after reload — there is no ""Archived"" filter/tab anywhere in the Test Cases screen's status chips (All status/Pass/Fail/Blocked/Not run/Skipped) to restore it from. The original draft's assumption of a soft-archive-with-Unarchive flow could not be confirmed and does not match the current UI — from a user's perspective this is a genuine, unrecoverable-via-UI delete. Separately, the bulk multi-select toolbar (checkbox → toolbar) only exposes ""Archive"", not ""Delete"" — so the two entry points are not symmetric: per-row offers Delete+Archive, bulk-select offers Archive only. Recommend confirming with engineering whether the row-level Delete is truly a hard delete at the DB layer (no soft-delete/recovery path) — if so, this is worth a warning-copy review, since ""Delete"" with no recovery path is a heavier action than the wording suggests.
+- Automation note: unlike the bulk ""Archive"" action (which triggers a native window.confirm() that freezes Chrome-extension automation — see the Verification Addendum), row-level Delete uses a normal in-app modal and is safely automatable.",High,Regression,TC;destructive;regression-suite-2026-09-05,
+"TC-009 — Viewer role cannot create, edit, or delete cases",07 - Test Cases - CRUD and Detail,Logged in as viewer on DP.,"1. Open Test Cases list and a case's detail panel.
+2. Look for New case / Quick create / row ⋯ Edit/Delete controls.
+3. If visible, attempt to trigger directly.",Mutating controls hidden/disabled for viewer; any forced attempt rejected 403.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-010 — Folder tree expand/collapse and folder search,07 - Test Cases - CRUD and Detail,DP has a multi-level folder tree.,"1. Expand and collapse a folder with children.
+2. Type a partial folder name into folder search.",Expand/collapse toggles correctly; search filters the tree to matching names/ancestor paths without altering the case list until a folder is selected.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-011 — Create folder (root and nested),07 - Test Cases - CRUD and Detail,On the Test Cases folder tree.,"1. Create a new root-level folder.
+2. Create a nested folder inside it.
+3. Reload.",Both folders persist in correct parent/child relationship after reload.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-012 — Rename folder inline,07 - Test Cases - CRUD and Detail,An existing folder.,"1. Hover the folder row, use inline rename, enter new name, confirm.",Name updates immediately and persists after reload.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-013 — Move (reparent) folder via destination dialog,07 - Test Cases - CRUD and Detail,"Two sibling folders, one with children.","1. Hover the folder, choose Move, pick a new parent, confirm.
+2. Reload.",Folder (and descendants/cases) nest under new parent; persists after reload.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-014 — Copy folder recursively duplicates tree and cases,07 - Test Cases - CRUD and Detail,A folder with a subfolder and a case in each.,"1. Hover the folder, choose Copy, pick a destination, confirm.",New folder tree created recursively with new case definitions (not shared references).,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-015 — Delete leaf folder moves cases to Unfiled; non-leaf delete is blocked,07 - Test Cases - CRUD and Detail,"Folder A (leaf, 2 direct cases), Folder B (has a subfolder).","1. Delete Folder A.
+2. Attempt to delete Folder B.","Folder A's cases move to Unfiled root, folder removed; Folder B's delete is blocked (leaf-only invariant).",High,Regression,TC;destructive;regression-suite-2026-09-05,
+TC-016 — Reparenting a folder into its own descendant is rejected,07 - Test Cases - CRUD and Detail,Folder A contains subfolder B.,1. Attempt to move Folder A so its new parent is Folder B.,Move rejected with a clear error; tree unchanged.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-017 — Drag a case row onto a folder / Unfiled moves it,07 - Test Cases - CRUD and Detail,Manual order mode; a case and target folder visible.,"1. Drag a case row onto a different folder.
+2. Reload; drag the same case onto ""Unfiled.""",Each drop issues a real folder PATCH; membership persists across reload both times.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-018 — Folder delete messaging matches the actual outcome,07 - Test Cases - CRUD and Detail,A leaf folder exists.,"1. Delete the leaf folder and observe the toast/message.
+2. Reload the folder tree without further action.","If delete actually succeeded, UI must report success and the tree must refresh without a manual reload.",High,Regression,TC;destructive;known-gap;regression-suite-2026-09-05,
+TC-019 — Empty folder and empty (zero-case) project show correct empty states,07 - Test Cases - CRUD and Detail,A newly created empty folder; ideally also a brand-new zero-case project.,"1. Select the empty folder.
+2. Load a brand-new project's Test Cases screen for the first time.","Empty folder shows genuine empty state; new project shows loading skeleton then ""Add your first test cases"" — never a false empty flash before sync completes.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-020 — Steps editor: add / edit / remove steps,07 - Test Cases - CRUD and Detail,A case open in the Details tab.,"1. Add two new steps, edit an existing step, remove one step, save.",Final step list/order matches exactly what was configured; persists after reload.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-021 — History tab loads on demand and Restore is itself recorded,07 - Test Cases - CRUD and Detail,A case with 2+ prior edits.,"1. Open the Test Cases list (don't open the case) and confirm no case-versions call fires.
+2. Open the case's History tab.
+3. Restore an older version.
+4. Reopen History.",Versions fetch only on History-tab open; Restore reverts content and pushes to server; the restore itself appears as a new History entry (capped at 50 versions).,Medium,Regression,TC;regression-suite-2026-09-05,
+"TC-022 — Activity tab shows a real feed with a ""Case created"" entry",07 - Test Cases - CRUD and Detail,A freshly created case with a subsequent edit.,1. Open the Activity tab.,"Feed includes a genuine ""Case created"" entry plus real edit log — no mock rows.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-023 — General and per-step comments both survive reload,07 - Test Cases - CRUD and Detail,A case with at least one step.,"1. Add a general (case-level) comment.
+2. Add a comment on a specific step.
+3. Reload the case.",Both persist and are correctly attributed (general vs. that step).,Medium,Regression,TC;regression-suite-2026-09-05,
+"TC-024 — Requirements tab: create + link, coverage badge",07 - Test Cases - CRUD and Detail,A case open in the Requirements tab.,"1. Create a new requirement and link it.
+2. Reload the case.
+3. Attempt to link the same requirement again.",Requirement persists with a derived coverage badge; re-linking is idempotent (no duplicate).,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-025 — Runs tab and sparkline scope correctly to this case,07 - Test Cases - CRUD and Detail,A case executed in 2+ runs.,"1. Open the case's Runs tab; click through to one run.
+2. From the sparkline, click ""Go to execution.""",Runs tab lists only this case's real executions; sparkline deep-links to the case that was clicked.,Medium,Regression,TC;regression-suite-2026-09-05,
+"TC-026 — Detail panel navigation and conditional ""Add to run""",07 - Test Cases - CRUD and Detail,"3+ cases; at least one appendable run exists, and separately a state where none exists.","1. Open a case, use ← / → to navigate; check URL after each.
+2. Repeat with a project/case where no appendable run exists.","URL always reflects /tc/:caseKey; ""Add to run"" present/functional only when an appendable run exists.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-027 — Case move to another project,07 - Test Cases - CRUD and Detail,"A case with an attachment, linked requirement, plan membership; a second real project exists.","1. Row ⋯ → Move to…, select destination, confirm.
+2. Open the case in the destination project.",New destination-project ref; content/steps/comments/history/attachments move with it; source-project plan/requirement links dropped; historical run snapshots remain intact.,High,Regression,TC;destructive;regression-suite-2026-09-05,
+TC-028 — Custom field typed values render and save correctly per type,07 - Test Cases - CRUD and Detail,One custom field of each type active on DP.,"1. Open a case, set a value for each field type, save.
+2. Reload and reopen the case.",Each field round-trips correctly; URL field renders as a clickable link; Multi-Select stores a real array.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-029 — Required custom field validation blocks save; inactive-required is not enforced,07 - Test Cases - CRUD and Detail,"""Regulatory Ref"" required+active; ""Legacy Note"" required but inactive.","1. Create/edit a case without ""Regulatory Ref""; attempt save.
+2. Set the value; save successfully.
+3. Confirm ""Legacy Note"" isn't shown/required.",Save blocked until required-active field set; inactive-required never blocks save.,Medium,Regression,TC;regression-suite-2026-09-05,
+TC-030 — Per-project field activation and the SN-08 stale-field notice,07 - Test Cases - CRUD and Detail,A field with existing stored values; a second session open on the same case's edit view.,"1. Deactivate the field's assignment; open a case that had a value.
+2. Reactivate; reopen the case.
+3. While a dialog is open elsewhere, add a new active required field.","Deactivate hides field without deleting value; reactivate shows it again; open dialog detects assignmentSetVersion change (15s poll) and blocks save with a ""Refresh fields"" prompt.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-031 — Owner (assignee) field is mandatory with no Unassigned option,07 - Test Cases - CRUD and Detail,A case open in the detail editor.,"1. Open the Owner field's picker.
+2. Attempt to clear/save without an owner selected.","No ""Unassigned"" option offered; save blocked if left empty.",Medium,Regression,TC;regression-suite-2026-09-05,
+TC-032 — Bulk select and bulk bar actions,07 - Test Cases - CRUD and Detail,5+ cases; an open run; a second project; a team roster.,"1. Select 3 cases; confirm bulk bar with correct count.
+2. Add to run.
+3. Clone a 2-case selection.
+4. Move (cross-project) another selection.
+5. Assign (team picker) a selection.
+6. Archive, then Unarchive.",Each action operates only on the selection and completes correctly.,High,Regression,TC;destructive;regression-suite-2026-09-05,
+TC-033 — Manual drag-reorder persists; column sort is temporary,07 - Test Cases - CRUD and Detail,5+ cases in Manual order mode.,"1. Drag a case to a new position; reload.
+2. Switch to By-column sort on Priority; reload.","Manual reorder persists across reload; after reload from column-sort mode, the list reverts to underlying manual order.",Medium,Regression,TC;regression-suite-2026-09-05,

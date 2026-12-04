@@ -1,3 +1,4 @@
+import { formatAuditTimestamp } from './format-timestamp'
 import type {
   AttentionItem,
   AuditEvent,
@@ -7,6 +8,14 @@ import type {
   RunCard,
   SuiteNode,
 } from './types'
+
+const SEED_MIN = 60_000
+const SEED_HOUR = 60 * SEED_MIN
+const SEED_DAY = 24 * SEED_HOUR
+
+function seedAuditTime(offsetMs: number): string {
+  return formatAuditTimestamp(Date.now() - offsetMs)
+}
 
 export const MODULES = [
   'Core Platform',
@@ -35,7 +44,7 @@ export const INITIAL_CASES: DemoCase[] = [
     pri: 'critical',
     type: 'Functional',
     last: 'pass',
-    by: 'Priya Malhotra',
+    by: 'Hana Lindqvist',
     steps: 4,
     upd: '2d ago',
     precond: 'CTMS test tenant has Admin, Executor, and Reader users seeded for permission testing.',
@@ -54,7 +63,7 @@ export const INITIAL_CASES: DemoCase[] = [
     pri: 'critical',
     type: 'Functional',
     last: 'pass',
-    by: 'Priya Malhotra',
+    by: 'Hana Lindqvist',
     steps: 3,
     upd: '2d ago',
     precond: 'Executor user has CTMS create permission in UAT.',
@@ -71,7 +80,7 @@ export const INITIAL_CASES: DemoCase[] = [
     pri: 'critical',
     type: 'Functional',
     last: 'pass',
-    by: 'Marcus Webb',
+    by: 'Owen Marsh',
     steps: 5,
     upd: '3d ago',
     precond: 'eTMF test project contains a configured document workflow and sample PDF.',
@@ -90,7 +99,7 @@ export const INITIAL_CASES: DemoCase[] = [
     pri: 'high',
     type: 'Functional',
     last: 'fail',
-    by: 'Priya Malhotra',
+    by: 'Hana Lindqvist',
     steps: 4,
     upd: '1d ago',
     precond: 'CTMS module has a Viewer user assigned through SSO/IAM role mapping.',
@@ -127,7 +136,7 @@ export const INITIAL_CASES: DemoCase[] = [
     pri: 'high',
     type: 'Security',
     last: 'pass',
-    by: 'Marcus Webb',
+    by: 'Owen Marsh',
     steps: 3,
     upd: '5d ago',
     precond: 'Reader user has access to Viewer module dashboards.',
@@ -144,7 +153,7 @@ export const INITIAL_CASES: DemoCase[] = [
     pri: 'critical',
     type: 'Integration',
     last: 'fail',
-    by: 'Priya Malhotra',
+    by: 'Hana Lindqvist',
     steps: 4,
     upd: '1d ago',
     precond: 'Viewer module contains seeded records across multiple statuses.',
@@ -162,7 +171,7 @@ export const INITIAL_CASES: DemoCase[] = [
     pri: 'critical',
     type: 'Functional',
     last: 'fail',
-    by: 'Priya Malhotra',
+    by: 'Hana Lindqvist',
     steps: 3,
     upd: '1d ago',
     precond: 'Completed test run contains Passed, Failed, Blocked, Skipped, and Not run executions.',
@@ -246,7 +255,7 @@ export const INITIAL_EXEC_CASES: ExecCase[] = [
     id: 'TC-2041',
     title: 'CTMS user role mapping drops Viewer permission',
     status: 'fail',
-    by: 'Priya Malhotra',
+    by: 'Hana Lindqvist',
     pri: 'critical',
     precond: 'CTMS test tenant contains seeded Admin, Executor, and Reader users with module-level permissions enabled.',
     steps: [
@@ -262,7 +271,7 @@ export const INITIAL_EXEC_CASES: ExecCase[] = [
     id: 'TC-2042',
     title: 'eTMF bulk upload preserves document classifications',
     status: 'not_run',
-    by: 'Priya Malhotra',
+    by: 'Hana Lindqvist',
     pri: 'critical',
     precond: 'eTMF module has bulk upload enabled and five sample PDFs ready.',
     steps: [
@@ -306,7 +315,7 @@ export const INITIAL_EXEC_CASES: ExecCase[] = [
     id: 'TC-2045',
     title: 'Admin can reopen sealed test run',
     status: 'not_run',
-    by: "Marcus Webb",
+    by: "Owen Marsh",
     pri: 'medium',
     precond: 'Completed test run is sealed with failed executions.',
     steps: [
@@ -321,7 +330,7 @@ export const INITIAL_EXEC_CASES: ExecCase[] = [
     id: 'TC-2046',
     title: 'Reporting export blocks when run data is still syncing',
     status: 'blocked',
-    by: "Marcus Webb",
+    by: "Owen Marsh",
     pri: 'medium',
     precond: 'Run result aggregation job is still in progress.',
     steps: [
@@ -400,7 +409,7 @@ export const PLANS: DemoPlan[] = [
     cases: 87,
     desc: 'Full functional regression coverage for the CTMS module. Covers record management, role permissions, user assignment, and audit trail validation. Spawned each sprint.',
     env: 'UAT',
-    owner: 'Priya Malhotra',
+    owner: 'Hana Lindqvist',
     suiteCt: '4 suites',
     modules: [
       { name: 'CTMS — Record creation & editing', ct: 24, pass: 88 },
@@ -409,7 +418,7 @@ export const PLANS: DemoPlan[] = [
       { name: 'CTMS — Audit history', ct: 24, pass: 83 },
     ],
     runs: [
-      { status: 'act', name: 'CTMS Regression — Sprint 44', meta: 'Started 2d ago · Priya Malhotra' },
+      { status: 'act', name: 'CTMS Regression — Sprint 44', meta: 'Started 2d ago · Hana Lindqvist' },
       { status: 'pass', name: 'CTMS Regression — Sprint 43', meta: 'Sealed 16d ago · 82% pass' },
       { status: 'pass', name: 'CTMS Regression — Sprint 42', meta: 'Sealed 30d ago · 79% pass' },
     ],
@@ -427,7 +436,7 @@ export const PLANS: DemoPlan[] = [
       { name: 'eTMF — Classification & QC workflow', ct: 42, pass: 72 },
     ],
     runs: [
-      { status: 'act', name: 'eTMF Document Workflow Smoke — Pre-release', meta: 'Started 4h ago · Marcus Webb' },
+      { status: 'act', name: 'eTMF Document Workflow Smoke — Pre-release', meta: 'Started 4h ago · Owen Marsh' },
       { status: 'pass', name: 'eTMF Regression — Sprint 43', meta: 'Sealed 18d ago · 76% pass' },
     ],
   },
@@ -437,7 +446,7 @@ export const PLANS: DemoPlan[] = [
     cases: 52,
     desc: 'Security-focused coverage for RBAC enforcement across all modules.',
     env: 'UAT',
-    owner: "Marcus Webb",
+    owner: "Owen Marsh",
     suiteCt: '3 suites',
     modules: [
       { name: 'SSO/IAM — Role mapping & sync', ct: 18, pass: 94 },
@@ -496,8 +505,7 @@ export const RUN_CARDS: RunCard[] = [
     fail: 24,
     blocked: 7,
     notrun: 30,
-    stalled: false,
-    assignees: [{ n: 'Priya Malhotra' }, { n: 'Devon Reyes' }, { n: 'Elena Voss' }],
+    assignees: [{ n: 'Hana Lindqvist' }, { n: 'Devon Reyes' }, { n: 'Elena Voss' }],
     env: 'UAT',
     defects: ['DEF-4419', 'DEF-4422'],
   },
@@ -512,8 +520,7 @@ export const RUN_CARDS: RunCard[] = [
     fail: 4,
     blocked: 0,
     notrun: 4,
-    stalled: false,
-    assignees: [{ n: "Marcus Webb" }],
+    assignees: [{ n: "Owen Marsh" }],
     env: 'QA',
     defects: ['DEF-4421'],
   },
@@ -521,14 +528,13 @@ export const RUN_CARDS: RunCard[] = [
     id: 'R3',
     name: 'Viewer Module — Functional Regression',
     plan: 'Viewer Module Regression',
-    status: 'stalled',
+    status: 'active',
     due: '10 May',
     total: 70,
     pass: 28,
     fail: 6,
     blocked: 8,
     notrun: 28,
-    stalled: true,
     assignees: [{ n: 'Tom Bright' }],
     env: 'UAT',
     defects: [],
@@ -544,7 +550,6 @@ export const RUN_CARDS: RunCard[] = [
     fail: 12,
     blocked: 2,
     notrun: 17,
-    stalled: false,
     assignees: [{ n: 'Devon Reyes' }, { n: 'Elena Voss' }],
     env: 'Staging',
     defects: ['DEF-4421', 'DEF-4422'],
@@ -560,8 +565,7 @@ export const RUN_CARDS: RunCard[] = [
     fail: 2,
     blocked: 0,
     notrun: 14,
-    stalled: false,
-    assignees: [{ n: "Marcus Webb" }, { n: 'Priya Malhotra' }],
+    assignees: [{ n: "Owen Marsh" }, { n: 'Hana Lindqvist' }],
     env: 'UAT',
     defects: [],
   },
@@ -616,10 +620,10 @@ export const SUITE_TREE: SuiteNode[] = [
 ]
 
 export const ATTENTION_ITEMS: AttentionItem[] = [
-  { stripe: 'crit', title: 'CTMS user role mapping drops Viewer permission after save', pri: 'critical', run: 'CTMS Regression · Sprint 44', actor: 'Priya Malhotra · 1h' },
+  { stripe: 'crit', title: 'CTMS user role mapping drops Viewer permission after save', pri: 'critical', run: 'CTMS Regression · Sprint 44', actor: 'Hana Lindqvist · 1h' },
   { stripe: 'crit', title: 'Viewer grid filter does not refresh row count after change', pri: 'critical', run: 'Viewer Module Regression', actor: 'Elena Voss · 4h' },
   { stripe: 'high', title: 'Document classification applies wrong type after bulk upload', pri: 'high', run: 'eTMF Document Workflow Smoke', actor: 'Devon Reyes · 2h' },
-  { stripe: 'high', title: 'Run summary export omits skipped execution rows', pri: 'high', run: 'Reporting Module · Integration Suite', actor: 'Marcus Webb · 3h', defectId: 'DEF-4421' },
+  { stripe: 'high', title: 'Run summary export omits skipped execution rows', pri: 'high', run: 'Reporting Module · Integration Suite', actor: 'Owen Marsh · 3h', defectId: 'DEF-4421' },
   { stripe: 'high', title: 'Bulk API import drops request header metadata', pri: 'high', run: 'API Gateway Regression', actor: 'Devon Reyes · 8h' },
   { stripe: 'med', title: 'Reader role can access executor-only test action endpoint', pri: 'medium', run: 'SSO/IAM Role Matrix', actor: 'Tom Bright · 6h', defectId: 'DEF-4398' },
 ]
@@ -634,25 +638,25 @@ export const COVERAGE_ITEMS = [
 ]
 
 export const AUDIT_EVENTS: AuditEvent[] = [
-  { icon: 'result', iconClass: 'ti-x', html: '<strong>Priya Malhotra</strong> marked <span class="audit-ref">TC-1004</span> as <span class="pill p-fail" style="font-size:10px">Fail</span> <span style="color:var(--text3)">(was Not run)</span>', ctx: 'CTMS Regression — Sprint 44 · execution result change', time: '1h ago' },
-  { icon: 'link', iconClass: 'ti-bug', html: '<strong>Priya Malhotra</strong> linked defect <span class="audit-ref">DEF-4419</span> to <span class="audit-ref">TC-2041</span>', ctx: 'CTMS Regression — Sprint 44 · defect linked', time: '2h ago' },
-  { icon: 'result', iconClass: 'ti-check', html: '<strong>Elena Voss</strong> marked <span class="audit-ref">TC-1012</span> as <span class="pill p-pass" style="font-size:10px">Pass</span> <span style="color:var(--text3)">(was Not run)</span>', ctx: 'SSO/IAM Role Matrix — Permission Validation', time: '3h ago' },
-  { icon: 'edit', iconClass: 'ti-edit', html: '<strong>Devon Reyes</strong> updated preconditions on <span class="audit-ref">TC-1008</span>', ctx: 'CTMS · Reporting suite · content edit', time: '4h ago' },
-  { icon: 'create', iconClass: 'ti-player-play', html: '<strong>Noel Quadri</strong> created run <span class="audit-ref">CTMS Regression — Sprint 44</span> from plan <span class="audit-ref">CTMS Module — Full Regression</span>', ctx: '132 cases snapshotted · 3 assignees · UAT environment', time: '2d ago' },
-  { icon: 'assign', iconClass: 'ti-user', html: '<strong>Noel Quadri</strong> assigned <span class="audit-ref">TC-1007</span> to <strong>Priya Malhotra</strong>', ctx: 'Viewer suite · assignee change', time: '2d ago' },
-  { icon: 'edit', iconClass: 'ti-edit', html: '<strong>Priya Malhotra</strong> changed priority of <span class="audit-ref">TC-1007</span> from <strong>High</strong> → <strong>Critical</strong>', ctx: 'Viewer · Grid & filtering suite', time: '2d ago' },
-  { icon: 'seal', iconClass: 'ti-lock', html: '<strong>Noel Quadri</strong> sealed run <span class="audit-ref">SSO/IAM Role Matrix — Permission Validation</span>', ctx: '24 cases · 89% pass rate · sealed after sign-off', time: '5d ago' },
-  { icon: 'create', iconClass: 'ti-file-plus', html: '<strong>Devon Reyes</strong> created test case <span class="audit-ref">TC-1013</span> <em style="color:var(--text3);font-size:11px">Viewer pagination resets on filter clear</em>', ctx: 'Viewer · Grid & filtering suite', time: '5d ago' },
-  { icon: 'edit', iconClass: 'ti-folders', html: '<strong>Noel Quadri</strong> moved <span class="audit-ref">TC-1006</span> from <strong>CTMS</strong> to <strong>Viewer</strong> suite', ctx: 'Folder / suite reassignment', time: '6d ago' },
-  { icon: 'seal', iconClass: 'ti-lock-open', html: '<strong>Noel Quadri</strong> reopened sealed run <span class="audit-ref">eTMF Regression — Sprint 43</span>', ctx: 'Reason: TC-1005 result was incorrect — 1 case re-executed and resealed', time: '6d ago' },
-  { icon: 'create', iconClass: 'ti-clipboard-list', html: '<strong>Noel Quadri</strong> created test plan <span class="audit-ref">Viewer Module — Functional Regression</span>', ctx: 'Draft · 29 cases across 2 suites · QA environment', time: '7d ago' },
+  { icon: 'result', iconClass: 'ti-x', html: '<strong>Hana Lindqvist</strong> marked <span class="audit-ref">TC-1004</span> as <span class="pill p-fail" style="font-size:10px">Fail</span> <span style="color:var(--text3)">(was Not run)</span>', ctx: 'CTMS Regression — Sprint 44 · execution result change', time: seedAuditTime(SEED_HOUR), timeTitle: '1h ago' },
+  { icon: 'link', iconClass: 'ti-bug', html: '<strong>Hana Lindqvist</strong> linked defect <span class="audit-ref">DEF-4419</span> to <span class="audit-ref">TC-2041</span>', ctx: 'CTMS Regression — Sprint 44 · defect linked', time: seedAuditTime(2 * SEED_HOUR), timeTitle: '2h ago' },
+  { icon: 'result', iconClass: 'ti-check', html: '<strong>Elena Voss</strong> marked <span class="audit-ref">TC-1012</span> as <span class="pill p-pass" style="font-size:10px">Pass</span> <span style="color:var(--text3)">(was Not run)</span>', ctx: 'SSO/IAM Role Matrix — Permission Validation', time: seedAuditTime(3 * SEED_HOUR), timeTitle: '3h ago' },
+  { icon: 'edit', iconClass: 'ti-edit', html: '<strong>Devon Reyes</strong> updated preconditions on <span class="audit-ref">TC-1008</span>', ctx: 'CTMS · Reporting suite · content edit', time: seedAuditTime(4 * SEED_HOUR), timeTitle: '4h ago' },
+  { icon: 'create', iconClass: 'ti-player-play', html: '<strong>Noel Quadri</strong> created run <span class="audit-ref">CTMS Regression — Sprint 44</span> from plan <span class="audit-ref">CTMS Module — Full Regression</span>', ctx: '132 cases snapshotted · 3 assignees · UAT environment', time: seedAuditTime(2 * SEED_DAY), timeTitle: '2d ago' },
+  { icon: 'assign', iconClass: 'ti-user', html: '<strong>Noel Quadri</strong> assigned <span class="audit-ref">TC-1007</span> to <strong>Hana Lindqvist</strong>', ctx: 'Viewer suite · assignee change', time: seedAuditTime(2 * SEED_DAY), timeTitle: '2d ago' },
+  { icon: 'edit', iconClass: 'ti-edit', html: '<strong>Hana Lindqvist</strong> changed priority of <span class="audit-ref">TC-1007</span> from <strong>High</strong> → <strong>Critical</strong>', ctx: 'Viewer · Grid & filtering suite', time: seedAuditTime(2 * SEED_DAY), timeTitle: '2d ago' },
+  { icon: 'seal', iconClass: 'ti-lock', html: '<strong>Noel Quadri</strong> closed run <span class="audit-ref">SSO/IAM Role Matrix — Permission Validation</span>', ctx: '24 cases · 89% pass rate · closed after sign-off', time: seedAuditTime(5 * SEED_DAY), timeTitle: '5d ago' },
+  { icon: 'create', iconClass: 'ti-file-plus', html: '<strong>Devon Reyes</strong> created test case <span class="audit-ref">TC-1013</span> <em style="color:var(--text3);font-size:11px">Viewer pagination resets on filter clear</em>', ctx: 'Viewer · Grid & filtering suite', time: seedAuditTime(5 * SEED_DAY), timeTitle: '5d ago' },
+  { icon: 'edit', iconClass: 'ti-folders', html: '<strong>Noel Quadri</strong> moved <span class="audit-ref">TC-1006</span> from <strong>CTMS</strong> to <strong>Viewer</strong> suite', ctx: 'Folder / suite reassignment', time: seedAuditTime(6 * SEED_DAY), timeTitle: '6d ago' },
+  { icon: 'seal', iconClass: 'ti-lock-open', html: '<strong>Noel Quadri</strong> reopened closed run <span class="audit-ref">eTMF Regression — Sprint 43</span>', ctx: 'Reason: TC-1005 result was incorrect — 1 case re-executed and the run closed again', time: seedAuditTime(6 * SEED_DAY), timeTitle: '6d ago' },
+  { icon: 'create', iconClass: 'ti-clipboard-list', html: '<strong>Noel Quadri</strong> created test plan <span class="audit-ref">Viewer Module — Functional Regression</span>', ctx: 'Draft · 29 cases across 2 suites · QA environment', time: seedAuditTime(7 * SEED_DAY), timeTitle: '7d ago' },
 ]
 
 export const RUN_PICKER_LIST = [
   ...RUN_CARDS.map((r) => ({
     id: r.id,
     name: r.name,
-    status: (r.stalled ? 'stalled' : 'act') as 'act' | 'stalled' | 'sealed',
+    status: 'act' as 'act' | 'sealed',
     pct: Math.round(((r.total - r.notrun) / r.total) * 100),
     cases: r.total,
   })),

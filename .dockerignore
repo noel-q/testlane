@@ -1,0 +1,26 @@
+# Keep the build context small and avoid leaking local secrets into an image layer.
+.git
+.gitignore
+.env*
+node_modules
+**/node_modules
+.next
+**/.next
+.pnpm-store
+.cursor
+.DS_Store
+mockup
+docs
+scripts/*.log
+npm-debug.log*
+# BUG-198: local secrets and scratch folders a laptop build must never copy in.
+packages/db/.seed-credentials.local.json
+.demo-capture
+_to_delete
+**/*.tsbuildinfo
+# BUG-262: the same at any depth, and git-ignored folders that hold whole checkouts or personal files.
+.claude/worktrees
+**/.env*
+**/.seed-credentials.local.json
+scripts/local
+Claude outputs

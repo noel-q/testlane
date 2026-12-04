@@ -374,7 +374,7 @@ Recommended: implement option 2 now, option 1 in Phase 2 when auditing and compl
 Nothing in the MySQL schema prevents an UPDATE or DELETE on `audit_log`. The application DB user should be granted `INSERT` only on `audit_log` in production:
 
 ```sql
-REVOKE UPDATE, DELETE ON relay.audit_log FROM 'relay_app'@'%';
+REVOKE UPDATE, DELETE ON testlane.audit_log FROM 'testlane_app'@'%';
 ```
 
 This is an infrastructure concern (not a schema concern) but must be part of the production deployment checklist. If this is not done, a bug in any service could silently mutate audit history.

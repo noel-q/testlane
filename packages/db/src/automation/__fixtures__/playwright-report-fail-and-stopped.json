@@ -1,0 +1,227 @@
+{
+  "config": {
+    "configFile": "/ci/pw-demo/playwright.config.js",
+    "rootDir": "/ci/pw-demo/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 1,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "json",
+        {
+          "outputFile": "report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 15000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "/ci/pw-demo/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "",
+        "name": "",
+        "testDir": "/ci/pw-demo/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "version": "1.49.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "expected.spec.js",
+      "file": "expected.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "checkout",
+          "file": "expected.spec.js",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "rejects an expired card (known bug)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "fail"
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "status": "failed",
+                      "duration": 6,
+                      "error": {
+                        "message": "Error: the card should be refused\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3\u001b[39m\nReceived: \u001b[31m2\u001b[39m",
+                        "stack": "Error: the card should be refused\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3\u001b[39m\nReceived: \u001b[31m2\u001b[39m\n    at /ci/pw-demo/tests/expected.spec.js:6:49",
+                        "matcherResult": {
+                          "actual": 2,
+                          "expected": 3,
+                          "message": "\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3\u001b[39m\nReceived: \u001b[31m2\u001b[39m",
+                          "name": "toBe",
+                          "pass": false
+                        },
+                        "location": {
+                          "file": "/ci/pw-demo/tests/expected.spec.js",
+                          "column": 49,
+                          "line": 6
+                        },
+                        "snippet": "  4 |   test('rejects an expired card (known bug)', async () => {\n  5 |     test.fail();\n> 6 |     expect(1 + 1, 'the card should be refused').toBe(3);\n    |                                                 ^\n  7 |   });\n  8 |\n  9 |   test('applies a discount code (known bug)', async () => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/ci/pw-demo/tests/expected.spec.js",
+                            "column": 49,
+                            "line": 6
+                          },
+                          "message": "Error: the card should be refused\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m3\u001b[39m\nReceived: \u001b[31m2\u001b[39m\n\n  4 |   test('rejects an expired card (known bug)', async () => {\n  5 |     test.fail();\n> 6 |     expect(1 + 1, 'the card should be refused').toBe(3);\n    |                                                 ^\n  7 |   });\n  8 |\n  9 |   test('applies a discount code (known bug)', async () => {\n    at /ci/pw-demo/tests/expected.spec.js:6:49"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T06:55:57.499Z",
+                      "attachments": [],
+                      "errorLocation": {
+                        "file": "/ci/pw-demo/tests/expected.spec.js",
+                        "column": 49,
+                        "line": 6
+                      }
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "fc08954581b16b5c111e-42d2f042d5f31d534eda",
+              "file": "expected.spec.js",
+              "line": 4,
+              "column": 3
+            },
+            {
+              "title": "applies a discount code (known bug)",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "fail"
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-13T06:55:57.517Z",
+                      "attachments": []
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "fc08954581b16b5c111e-3e6111974e78af7bfb10",
+              "file": "expected.spec.js",
+              "line": 9,
+              "column": 3
+            },
+            {
+              "title": "shows the order total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fc08954581b16b5c111e-6eccba9cfff9c8b8b99b",
+              "file": "expected.spec.js",
+              "line": 14,
+              "column": 3
+            },
+            {
+              "title": "sends the receipt email",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fc08954581b16b5c111e-e731e63d01e011b7f3f0",
+              "file": "expected.spec.js",
+              "line": 18,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "message": "Testing stopped early after 1 maximum allowed failures."
+    }
+  ],
+  "stats": {
+    "startTime": "2026-11-13T06:55:57.215Z",
+    "duration": 308.794,
+    "expected": 1,
+    "skipped": 2,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

@@ -1,4 +1,5 @@
 import type { ExecStatus } from '../data/demo-model'
+import { ExecResultGlyph } from './ExecResultGlyph'
 import { RunDonut } from './RunDonut'
 
 type FilterTab = 'all' | ExecStatus
@@ -12,6 +13,7 @@ export function RunStatusInfographic({
   size = 96,
   compact = false,
   showCompleteLabel = true,
+  showDoneCount = false,
   interactive = false,
   onStatusClick,
   activeStatus,
@@ -24,24 +26,40 @@ export function RunStatusInfographic({
   size?: number
   compact?: boolean
   showCompleteLabel?: boolean
+  showDoneCount?: boolean
   interactive?: boolean
   onStatusClick?: (status: ExecStatus) => void
   activeStatus?: FilterTab
 }) {
   const clickable = !!onStatusClick
+  const total = pass + fail + blocked + notrun + skipped
+  const done = pass + fail + blocked + skipped
 
   function statusLi(status: ExecStatus, count: number, color: string, label: string) {
     const active = activeStatus === status
-    return (
-      <li
-        className={active ? 'rsi-active' : undefined}
-        onClick={() => onStatusClick?.(status)}
-        style={clickable ? { cursor: 'pointer' } : undefined}
-      >
+    const inner = (
+      <>
+        <span className="rsi-glyph" style={{ color }}><ExecResultGlyph status={status} /></span>
         <span className="rsi-n" style={{ color }}>{count}</span>
         <span className="rsi-lbl">{label}</span>
-      </li>
+      </>
     )
+    if (clickable) {
+      return (
+        <li className={active ? 'rsi-active' : undefined}>
+          <button
+            type="button"
+            aria-pressed={active}
+            aria-label={`${label}: ${count}`}
+            onClick={() => onStatusClick?.(status)}
+            className="rsi-status-btn"
+          >
+            {inner}
+          </button>
+        </li>
+      )
+    }
+    return <li>{inner}</li>
   }
 
   return (
@@ -60,14 +78,20 @@ export function RunStatusInfographic({
           showCompleteLabel={showCompleteLabel}
           interactive={interactive}
         />
+        {showDoneCount ? (
+          <div className="rsi-done">
+            {done.toLocaleString()} of {total.toLocaleString()} test cases done
+          </div>
+        ) : null}
       </div>
       <div className="run-status-col">
         <ul className="run-status-list">
-          {statusLi('Passed', pass, '#108718', 'Passed')}
-          {statusLi('Failed', fail, '#C50007', 'Failed')}
-          {statusLi('Blocked', blocked, '#E4AF03', 'Blocked')}
-          {skipped > 0 ? statusLi('Skipped', skipped, '#4527A0', 'Skipped') : null}
-          {statusLi('Not run', notrun, '#BAC5CD', 'Not run')}
+          {statusLi('Passed', pass, 'var(--pass)', 'Passed')}
+          {statusLi('Failed', fail, 'var(--fail)', 'Failed')}
+          {statusLi('Blocked', blocked, 'var(--block)', 'Blocked')}
+          {/* XCUT-10 / RUNS-03: always show all 5 statuses, including Skipped at 0 */}
+          {statusLi('Skipped', skipped, 'var(--skip)', 'Skipped')}
+          {statusLi('Not run', notrun, 'var(--notrun-text)', 'Not run')}
         </ul>
       </div>
     </div>

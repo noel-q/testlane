@@ -1,237 +1,594 @@
 'use client'
 
-import Link from 'next/link'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FreshTopbar } from '../components/FreshTopbar'
-import { useProjectHref } from '../hooks/useProjectHref'
+import { RunResultBar } from '../components/RunResultBar'
+import { RunStatusInfographic } from '../components/RunStatusInfographic'
+import { CaseIdHoverLink } from '../components/runs-v2/CaseIdHoverLink'
+import { useProjectMemberOptions } from '../components/runs-v2/useProjectMemberOptions'
 import { useFresh } from '../data/FreshProvider'
-import { formatAdminUserName } from '../data/admin-initial-settings'
-import type { Case, DemoRun, ExecStatus } from '../data/demo-model'
-import { normalizeAssigneeName } from '../data/team-users'
+import type { ExecStatus } from '../data/demo-model'
+import { EXEC_PILL_MAP } from '../data/ui-utils'
+import { useRealProjectRole } from '../hooks/useRealProjectRole'
+import { useUiPreferences } from '../hooks/useUiPreferences'
+import { projectBreadcrumbs } from '../lib/project-breadcrumbs'
+import { testRunCasePath } from '../lib/project-routes'
+import { ScreenLoading } from '../components/ScreenLoading'
+import { useSessionUser } from '@/lib/testlane/user-directory'
+import {
+  fetchRealMyWork,
+  fetchRealMyWorkRunCases,
+  type MyWorkCaseSortBy,
+  type MyWorkCaseStatus,
+  type MyWorkFilters,
+  type MyWorkSortDir,
+  type RealMyWorkCaseCounts,
+  type RealMyWorkCaseRow,
+  type RealMyWorkRunSummary,
+} from '@/lib/testlane/my-work-client'
+import { toExecStatus } from '@/lib/testlane/run-client'
+import { ListPager } from '../components/ListPager'
 
-function statusClass(status: ExecStatus): string {
-  switch (status) {
-    case 'Passed':
-      return 'pill p-pass'
-    case 'Failed':
-      return 'pill p-fail'
-    case 'Blocked':
-      return 'pill p-block'
-    case 'Skipped':
-      return 'pill p-skip'
-    default:
-      return 'pill p-notrun'
-  }
+const STATUS_FILTERS: { value: MyWorkCaseStatus | ''; label: string }[] = [
+  { value: '', label: 'Status all' },
+  { value: 'not_run', label: 'Not run' },
+  { value: 'pass', label: 'Passed' },
+  { value: 'fail', label: 'Failed' },
+  { value: 'blocked', label: 'Blocked' },
+  { value: 'skip', label: 'Skipped' },
+]
+
+const EMPTY_FILTERS: MyWorkFilters = { completed: false, includeClosed: false, q: '' }
+const PAGE_SIZES = [10, 25, 50, 100] as const
+
+function attentionKind(counts: RealMyWorkCaseCounts): 'fail' | 'block' | null {
+  if (counts.failed > 0) return 'fail'
+  if (counts.blocked > 0) return 'block'
+  return null
 }
 
-function statusDot(status: ExecStatus): string {
-  switch (status) {
-    case 'Passed':
-      return 'var(--pass)'
-    case 'Failed':
-      return 'var(--fail)'
-    case 'Blocked':
-      return 'var(--block)'
-    default:
-      return 'var(--text3)'
-  }
+function byAttentionFirst(a: RealMyWorkRunSummary, b: RealMyWorkRunSummary): number {
+  const rank = (group: RealMyWorkRunSummary) => (attentionKind(group.counts) ? 0 : 1)
+  return rank(a) - rank(b)
 }
 
-function isAssignedTo(name: string | undefined, me: string): boolean {
-  const normalized = normalizeAssigneeName(name)
-  if (normalized) return normalized === normalizeAssigneeName(me) || normalized === me
-  return (name ?? '').trim() === me
+function formatCountLine(counts: RealMyWorkCaseCounts, includeAssigned: boolean): string {
+  const parts: string[] = []
+  if (includeAssigned) parts.push(`${counts.total} assigned`)
+  parts.push(`${counts.notRun} not run`)
+  if (counts.failed) parts.push(`${counts.failed} failed`)
+  if (counts.blocked) parts.push(`${counts.blocked} blocked`)
+  if (counts.passed) parts.push(`${counts.passed} passed`)
+  if (counts.skipped) parts.push(`${counts.skipped} skipped`)
+  return parts.join(' · ')
 }
 
-interface QueueItem {
-  caseId: string
-  tc: string
-  title: string
-  status: ExecStatus
+function visibleCaseTotal(counts: RealMyWorkCaseCounts, filters: MyWorkFilters): number {
+  if (filters.status === 'pass') return counts.passed
+  if (filters.status === 'fail') return counts.failed
+  if (filters.status === 'blocked') return counts.blocked
+  if (filters.status === 'skip') return counts.skipped
+  if (filters.status === 'not_run') return counts.notRun
+  if (filters.completed) return counts.passed + counts.skipped
+  return counts.failed + counts.blocked + counts.notRun
 }
 
-interface QueueGroup {
-  runId: string
+function MyWorkCaseRowView({
+  projectKey,
+  runKey,
+  row,
+}: {
+  projectKey: string
   runKey: string
-  name: string
-  items: QueueItem[]
-  done: number
-  total: number
+  row: RealMyWorkCaseRow
+}) {
+  const status: ExecStatus = toExecStatus(row.status)
+  return (
+    <div className="mw-row">
+      <CaseIdHoverLink
+        caseKey={row.caseKey}
+        href={testRunCasePath(projectKey, runKey, row.caseKey)}
+        createdAt={row.caseCreatedAt}
+        updatedAt={row.caseUpdatedAt}
+      />
+      <span className="mw-row-title">{row.title}</span>
+      <span
+        className={`pill ${EXEC_PILL_MAP[status]}`}
+        style={{ fontSize: 9, padding: '1px 6px', textAlign: 'center' }}
+      >
+        {status}
+      </span>
+    </div>
+  )
 }
 
-function buildQueue(runs: DemoRun[], cases: Case[], me: string): QueueGroup[] {
-  const caseById = new Map(cases.map((c) => [c.id, c]))
-  const groups: QueueGroup[] = []
+function RunProgress({ counts, summary }: { counts: RealMyWorkCaseCounts; summary: string }) {
+  return (
+    <div className="mw-run-progress">
+      <RunResultBar
+        passed={counts.passed}
+        failed={counts.failed}
+        blocked={counts.blocked}
+        skipped={counts.skipped}
+        notRun={counts.notRun}
+        total={counts.total}
+      />
+      <div className="mw-run-counts">{summary}</div>
+    </div>
+  )
+}
 
-  for (const run of runs) {
-    if (run.archivedAt || run.sealed) continue
-    const items: QueueItem[] = []
-    for (const caseId of run.caseOrder) {
-      const c = caseById.get(caseId)
-      if (!c) continue
-      const ex = run.executions[caseId]
-      const assignee = ex?.assignee ?? c.assignee
-      if (!isAssignedTo(assignee, me)) continue
-      const status = ex?.status ?? 'Not run'
-      items.push({
-        caseId,
-        tc: c.caseKey ?? caseId.slice(0, 8),
-        title: c.title,
-        status,
+function MyWorkColumnHeaders({
+  sortBy,
+  sortDir,
+  onSort,
+}: {
+  sortBy: MyWorkCaseSortBy | null
+  sortDir: MyWorkSortDir
+  onSort: (column: MyWorkCaseSortBy) => void
+}) {
+  const marker = (column: MyWorkCaseSortBy) =>
+    sortBy === column ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''
+  return (
+    <div className="mw-col-hd">
+      <button type="button" className="mw-col-sort" onClick={() => onSort('caseKey')}>
+        Case{marker('caseKey')}
+      </button>
+      <button type="button" className="mw-col-sort" onClick={() => onSort('title')}>
+        Title{marker('title')}
+      </button>
+      <button type="button" className="mw-col-sort" onClick={() => onSort('status')}>
+        Status{marker('status')}
+      </button>
+    </div>
+  )
+}
+
+function MyWorkRunPanel({
+  group,
+  projectId,
+  projectKey,
+  view,
+  expanded,
+  onToggle,
+  assigneeUserId,
+  filters,
+  sortBy,
+  sortDir,
+  onSort,
+}: {
+  group: RealMyWorkRunSummary
+  projectId: string
+  projectKey: string
+  view: 'table' | 'card'
+  expanded: boolean
+  onToggle: () => void
+  assigneeUserId?: string
+  filters: MyWorkFilters
+  sortBy: MyWorkCaseSortBy | null
+  sortDir: MyWorkSortDir
+  onSort: (column: MyWorkCaseSortBy) => void
+}) {
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
+  const [cases, setCases] = useState<RealMyWorkCaseRow[]>([])
+  const [total, setTotal] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setPage(1)
+  }, [filters, sortBy, sortDir, pageSize, group.runId])
+
+  useEffect(() => {
+    if (!expanded) return
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    void fetchRealMyWorkRunCases(projectId, group.runId, {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      sortBy: sortBy ?? undefined,
+      sortDir: sortBy ? sortDir : undefined,
+      assigneeUserId,
+      filters,
+    })
+      .then((result) => {
+        if (cancelled) return
+        setCases(result.cases)
+        setTotal(result.total)
+        setHasMore(result.hasMore)
       })
+      .catch((reason: unknown) => {
+        if (cancelled) return
+        setCases([])
+        setTotal(0)
+        setHasMore(false)
+        setError(reason instanceof Error ? reason.message : 'Unable to load assigned cases.')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-    if (items.length === 0) continue
-    const done = items.filter((i) => i.status !== 'Not run').length
-    groups.push({
-      runId: run.id,
-      runKey: run.runKey,
-      name: run.name,
-      items,
-      done,
-      total: items.length,
+  }, [expanded, projectId, group.runId, page, pageSize, sortBy, sortDir, assigneeUserId, filters])
+
+  const stripe = attentionKind(group.counts)
+  const counts = group.counts
+
+  return (
+    <div className={`panel mw-run${stripe ? ` mw-attn-${stripe}` : ''}`}>
+      <div className="pnl-hd">
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div className="mw-run-name">
+            <span className="rp-runkey">{group.runKey}</span> {group.runTitle}
+            {group.runStatus === 'sealed' ? (
+              <span className="pill p-notrun" style={{ fontSize: 9, padding: '0 5px', marginLeft: 6 }}>
+                Closed
+              </span>
+            ) : null}
+          </div>
+          {view === 'card' ? (
+            <div className="mw-card-progress">
+              <RunStatusInfographic
+                pass={counts.passed}
+                fail={counts.failed}
+                blocked={counts.blocked}
+                notrun={counts.notRun}
+                skipped={counts.skipped}
+                size={72}
+                compact
+                showDoneCount={false}
+              />
+            </div>
+          ) : (
+            <RunProgress counts={counts} summary={formatCountLine(counts, false)} />
+          )}
+        </div>
+        <button
+          type="button"
+          className="mw-expand"
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Collapse run' : 'Expand run'}
+          onClick={onToggle}
+        >
+          <i className={`ti ti-chevron-${expanded ? 'down' : 'right'}`} />
+        </button>
+      </div>
+      {expanded ? (
+        <>
+          <MyWorkColumnHeaders sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
+          <div className="mw-rows">
+            {loading && cases.length === 0 ? (
+              <div className="mw-empty-row">Loading assigned cases…</div>
+            ) : error ? (
+              <div className="mw-empty-row" role="alert">
+                {error}
+              </div>
+            ) : cases.length === 0 ? (
+              <div className="mw-empty-row">No assigned cases match the current filters.</div>
+            ) : (
+              cases.map((row) => (
+                <MyWorkCaseRowView
+                  key={row.testRunCaseId}
+                  projectKey={projectKey}
+                  runKey={group.runKey}
+                  row={row}
+                />
+              ))
+            )}
+          </div>
+          <ListPager
+            page={page}
+            pageSize={pageSize}
+            pageSizes={PAGE_SIZES}
+            rowCount={cases.length}
+            total={total}
+            hasNext={hasMore}
+            loading={loading}
+            onPage={setPage}
+            onPageSize={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
+          />
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * My Work — personal assigned run-case queue (NEW-08).
+ * Server-filtered via GET /api/projects/:id/my-work (run summaries) plus
+ * per-run case pages. Table + Card views; case-id links into RunsScreenV2.
+ * No editing here.
+ */
+export function MyWorkScreen() {
+  const { activeProject } = useFresh()
+  const sessionUser = useSessionUser()
+  const { canViewOthersWork } = useRealProjectRole(activeProject.id)
+  const { members } = useProjectMemberOptions(activeProject.id)
+  const { prefs, update } = useUiPreferences(sessionUser?.id)
+  const view = prefs.myWorkView
+
+  const [assigneeUserId, setAssigneeUserId] = useState<string | null>(null)
+  const [filters, setFilters] = useState<MyWorkFilters>(EMPTY_FILTERS)
+  const [appliedFilters, setAppliedFilters] = useState<MyWorkFilters>(EMPTY_FILTERS)
+  const [groups, setGroups] = useState<RealMyWorkRunSummary[]>([])
+  const [runOptions, setRunOptions] = useState<{ id: string; key: string; title: string }[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [sortByStatus, setSortByStatus] = useState(false)
+  const [expandedRunIds, setExpandedRunIds] = useState<Set<string>>(new Set())
+  const [collapsedRunIds, setCollapsedRunIds] = useState<Set<string>>(new Set())
+  const [sortBy, setSortBy] = useState<MyWorkCaseSortBy | null>(null)
+  const [sortDir, setSortDir] = useState<MyWorkSortDir>('asc')
+
+  useEffect(() => {
+    setAssigneeUserId(null)
+    setFilters(EMPTY_FILTERS)
+    setAppliedFilters(EMPTY_FILTERS)
+    setSortByStatus(false)
+    setExpandedRunIds(new Set())
+    setCollapsedRunIds(new Set())
+    setSortBy(null)
+    setSortDir('asc')
+    setRunOptions([])
+  }, [activeProject.id])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAppliedFilters(filters), 250)
+    return () => window.clearTimeout(timer)
+  }, [filters])
+
+  useEffect(() => {
+    if (!activeProject.id) return
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    const targetId = canViewOthersWork ? (assigneeUserId ?? undefined) : undefined
+    void fetchRealMyWork(activeProject.id, {
+      assigneeUserId: targetId,
+      filters: appliedFilters,
+    })
+      .then((runs) => {
+        if (cancelled) return
+        setGroups(runs)
+        if (!appliedFilters.runId) {
+          setRunOptions(runs.map((run) => ({ id: run.runId, key: run.runKey, title: run.runTitle })))
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) {
+          setGroups([])
+          setError(reason instanceof Error ? reason.message : 'Unable to load my work.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeProject.id, assigneeUserId, appliedFilters, canViewOthersWork])
+
+  const sortedGroups = useMemo(
+    () => (sortByStatus ? [...groups].sort(byAttentionFirst) : groups),
+    [groups, sortByStatus],
+  )
+
+  const caseCount = sortedGroups.reduce((n, group) => n + visibleCaseTotal(group.counts, appliedFilters), 0)
+  const selectedAssignee = assigneeUserId ?? sessionUser?.id ?? ''
+  const assignmentTab = filters.completed ? 'completed' : 'assignments'
+  const targetAssigneeId = canViewOthersWork ? (assigneeUserId ?? undefined) : undefined
+
+  function isExpanded(runId: string) {
+    return view === 'card' ? expandedRunIds.has(runId) : !collapsedRunIds.has(runId)
+  }
+
+  function toggleExpanded(runId: string) {
+    if (view === 'card') {
+      setExpandedRunIds((prev) => {
+        const next = new Set(prev)
+        if (next.has(runId)) next.delete(runId)
+        else next.add(runId)
+        return next
+      })
+      return
+    }
+    setCollapsedRunIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(runId)) next.delete(runId)
+      else next.add(runId)
+      return next
     })
   }
 
-  return groups
-}
-
-export function MyWorkScreen() {
-  const projectHref = useProjectHref()
-  const { currentActor, activeRuns, activeCases, activeDefects } = useFresh()
-  const me = formatAdminUserName(currentActor)
-
-  const queueGroups = useMemo(
-    () => buildQueue(activeRuns, activeCases, me),
-    [activeRuns, activeCases, me],
-  )
-
-  const assignedItems = useMemo(
-    () => queueGroups.flatMap((g) => g.items),
-    [queueGroups],
-  )
-
-  const kpis = useMemo(() => {
-    const notRun = assignedItems.filter((i) => i.status === 'Not run').length
-    const blocked = assignedItems.filter((i) => i.status === 'Blocked').length
-    const myCaseIds = new Set(assignedItems.map((i) => i.caseId))
-    const defectIds = new Set<string>()
-    for (const run of activeRuns) {
-      for (const caseId of run.caseOrder) {
-        if (!myCaseIds.has(caseId)) continue
-        for (const id of run.executions[caseId]?.defects ?? []) defectIds.add(id)
-      }
+  function toggleSort(column: MyWorkCaseSortBy) {
+    if (sortBy === column) setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'))
+    else {
+      setSortBy(column)
+      setSortDir('asc')
     }
-    const defectsToVerify = activeDefects.filter(
-      (d) => defectIds.has(d.id) && (d.status === 'Open' || d.status === 'In progress' || d.status === 'Resolved'),
-    )
-    return {
-      assigned: assignedItems.length,
-      notRun,
-      blocked,
-      defects: defectsToVerify.length,
-      defectRows: defectsToVerify,
-    }
-  }, [assignedItems, activeRuns, activeDefects])
+  }
 
   return (
     <div className="view">
-      <FreshTopbar breadcrumbs={[{ label: 'My Work' }]} showSearch={false} />
-
-      <div className="screen-wrap">
-        <div className="page-head">
-          <div>
-            <h1>My Work</h1>
-            <div className="sub">
-              Assigned to {me} · {kpis.assigned} cases across {queueGroups.length} open runs
+      <FreshTopbar
+        breadcrumbs={projectBreadcrumbs(activeProject.key, activeProject.name, 'mywork', 'My Work')}
+        subtitle={activeProject.name}
+        searchPlaceholder="Search everything…"
+      />
+      <div className="mw-wrap">
+        <div className="mw-controls">
+          <div className="mw-controls-row">
+            {canViewOthersWork ? (
+              <label className="mw-ctl">
+                <span className="mw-ctl-lbl">Work queue for</span>
+                <select
+                  className="rp-select"
+                  value={selectedAssignee}
+                  onChange={(e) => setAssigneeUserId(e.target.value || null)}
+                >
+                  {members.map((member) => (
+                    <option key={member.userId} value={member.userId}>
+                      {member.displayName}
+                      {member.userId === sessionUser?.id ? ' (you)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="mw-ctl">
+                <span className="mw-ctl-lbl">Your work</span>
+              </span>
+            )}
+            <div className="mw-ftabs" role="tablist" aria-label="Assignment filter">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={assignmentTab === 'assignments'}
+                className={`mw-ftab${assignmentTab === 'assignments' ? ' on' : ''}`}
+                onClick={() => setFilters((prev) => ({ ...prev, completed: false }))}
+              >
+                My assignments
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={assignmentTab === 'completed'}
+                className={`mw-ftab${assignmentTab === 'completed' ? ' on' : ''}`}
+                onClick={() => setFilters((prev) => ({ ...prev, completed: true }))}
+              >
+                Completed
+              </button>
             </div>
+            <span className="mw-total">
+              {view === 'card' ? `${sortedGroups.length} run${sortedGroups.length === 1 ? '' : 's'}` : `${caseCount} remaining`}
+            </span>
+            <div className="mw-view-switch" role="group" aria-label="My Work view">
+              <button
+                type="button"
+                className={`mw-view-btn${view === 'table' ? ' on' : ''}`}
+                title="Table"
+                aria-label="Table view"
+                onClick={() => update({ myWorkView: 'table' })}
+              >
+                <i className="ti ti-list" />
+              </button>
+              <button
+                type="button"
+                className={`mw-view-btn${view === 'card' ? ' on' : ''}`}
+                title="Card"
+                aria-label="Card view"
+                onClick={() => update({ myWorkView: 'card' })}
+              >
+                <i className="ti ti-layout-grid" />
+              </button>
+            </div>
+          </div>
+          <div className="mw-controls-row">
+            <label className="mw-search">
+              <i className="ti ti-search" aria-hidden />
+              <input
+                type="search"
+                value={filters.q ?? ''}
+                placeholder="Search cases, keys, runs"
+                onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))}
+              />
+            </label>
+            <select
+              className="rp-select"
+              value={filters.runId ?? ''}
+              aria-label="Filter by run"
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, runId: e.target.value || undefined }))
+              }
+            >
+              <option value="">Run all</option>
+              {runOptions.map((run) => (
+                <option key={run.id} value={run.id}>
+                  {run.key} {run.title}
+                </option>
+              ))}
+            </select>
+            <select
+              className="rp-select"
+              value={filters.status ?? ''}
+              aria-label="Filter by status"
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  status: (e.target.value || undefined) as MyWorkCaseStatus | undefined,
+                }))
+              }
+            >
+              {STATUS_FILTERS.map((opt) => (
+                <option key={opt.value || 'all'} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            {view === 'table' ? (
+              <button
+                type="button"
+                className={`btn${sortByStatus ? ' btn-p' : ''}`}
+                aria-pressed={sortByStatus}
+                onClick={() => setSortByStatus((on) => !on)}
+              >
+                Sort by status
+              </button>
+            ) : null}
+            <label className="mw-check mw-check-end">
+              <input
+                type="checkbox"
+                checked={Boolean(filters.includeClosed)}
+                onChange={(e) => setFilters((prev) => ({ ...prev, includeClosed: e.target.checked }))}
+              />
+              Include closed runs
+            </label>
           </div>
         </div>
 
-        <div className="kpi-strip">
-          <div className="kpi-tile">
-            <div className="kpi-lbl">Assigned Cases</div>
-            <div className="kpi-val">{kpis.assigned}</div>
+        {loading ? (
+          <ScreenLoading label="Loading my work…" />
+        ) : error ? (
+          <div className="panel rp-empty" role="alert">
+            <i className="ti ti-alert-circle" style={{ fontSize: 30, color: 'var(--fail)', opacity: 0.7 }} />
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Unable to load My Work</div>
+            <div style={{ fontSize: 12, color: 'var(--text3)', maxWidth: 380 }}>{error}</div>
           </div>
-          <div className="kpi-tile">
-            <div className="kpi-lbl">Not Run Yet</div>
-            <div className="kpi-val">{kpis.notRun}</div>
-          </div>
-          <div className="kpi-tile">
-            <div className="kpi-lbl">Blocked</div>
-            <div className={`kpi-val${kpis.blocked > 0 ? ' kpi-warn' : ''}`}>{kpis.blocked}</div>
-          </div>
-          <div className="kpi-tile">
-            <div className="kpi-lbl">Defects Involving You</div>
-            <div className="kpi-val">{kpis.defects}</div>
-          </div>
-        </div>
-
-        <div className="mywork-grid">
-          <div className="panel mywork-panel">
-            <h3 className="panel-h3">Your Test Queue</h3>
-            <div className="panel-body-pad">
-              {queueGroups.length === 0 ? (
-                <p className="page-empty-desc" style={{ padding: 8 }}>
-                  Nothing assigned to you in open runs. Assign cases or execution rows to {me} to build this queue.
-                </p>
-              ) : (
-                queueGroups.map((group) => (
-                  <div key={group.runId} className="mywork-run-group">
-                    <div className="mywork-run-hd">
-                      <span className="mono-muted">{group.runKey}</span>
-                      <span className="mywork-run-name">{group.name}</span>
-                      <span className="mywork-run-frac">
-                        {group.done} / {group.total}
-                      </span>
-                      <span style={{ flex: 1 }} />
-                      <Link href={projectHref('testruns')} className="btn mywork-mini-btn">
-                        <i className="ti ti-player-play" aria-hidden />
-                        Continue
-                      </Link>
-                    </div>
-                    {group.items.map((item) => (
-                      <div key={`${group.runId}-${item.caseId}`} className="screen-row">
-                        <span className="sdot" style={{ background: statusDot(item.status) }} />
-                        <span className="mono-muted mywork-tc">{item.tc}</span>
-                        <span className="mywork-case-title">{item.title}</span>
-                        <span className={statusClass(item.status)}>
-                          <span className="pill-dot" />
-                          {item.status}
-                        </span>
-                        <Link href={projectHref('testruns')} className="btn mywork-mini-btn">
-                          <i className="ti ti-player-play" aria-hidden />
-                          Run
-                        </Link>
-                      </div>
-                    ))}
-                  </div>
-                ))
-              )}
+        ) : sortedGroups.length === 0 ? (
+          <div className="panel rp-empty">
+            <i className="ti ti-clipboard-check" style={{ fontSize: 30, color: 'var(--text3)', opacity: 0.6 }} />
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Nothing in this queue</div>
+            <div style={{ fontSize: 12, color: 'var(--text3)', maxWidth: 380 }}>
+              No {filters.includeClosed ? '' : 'open '}run executions in {activeProject.name} match the current filters.
             </div>
           </div>
-
-          <div className="panel mywork-panel">
-            <h3 className="panel-h3">Defects Involving You</h3>
-            <div className="panel-body-pad">
-              {kpis.defectRows.length === 0 ? (
-                <p className="page-empty-desc" style={{ padding: 8 }}>
-                  No open defects linked to your assigned executions.
-                </p>
-              ) : (
-                kpis.defectRows.map((d) => (
-                  <div key={d.id} className="screen-row mywork-def-row">
-                    <span className="mono-muted mywork-def-id">{d.defectKey}</span>
-                    <div className="mywork-def-body">
-                      <div className="mywork-def-title">{d.title}</div>
-                      <div className="mywork-def-why">Linked to a case assigned to you · {d.status}</div>
-                    </div>
-                    <span className="pri pr-med">local</span>
-                  </div>
-                ))
-              )}
-            </div>
+        ) : (
+          <div className={view === 'card' ? 'mw-card-grid' : 'mw-table'}>
+            {sortedGroups.map((group) => (
+              <MyWorkRunPanel
+                key={group.runId}
+                group={group}
+                projectId={activeProject.id}
+                projectKey={activeProject.key}
+                view={view}
+                expanded={isExpanded(group.runId)}
+                onToggle={() => toggleExpanded(group.runId)}
+                assigneeUserId={targetAssigneeId}
+                filters={appliedFilters}
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={toggleSort}
+              />
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

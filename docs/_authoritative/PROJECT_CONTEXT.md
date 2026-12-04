@@ -1,8 +1,13 @@
 # Testlane — Project context
 
-*Last updated: June 2026. Branch `demo/contract-aware-prototype`.*
+> **Phase language in this file is historical.** Testlane is full-stack and server-authoritative.
+> Start with [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md) and
+> [`FRONTEND_CONTRACTS.md`](FRONTEND_CONTRACTS.md). The frontend-only phase this file describes
+> is closed. **Current integration tip (2026-09-18):** `mvp-main` @ `2a69365`.
 
-**Authoritative entry point** for Cursor, ChatGPT, and collaborators. Read before planning or coding.
+*Last updated: June 2026 (banners 2026-09-04). Originally written on branch `demo/contract-aware-prototype`.*
+
+**Historical entry point** — route map below is still useful; do not treat "frontend-only" rules as current.
 
 If this file conflicts with the repository, **the repo wins** — update this file after verifying.
 
@@ -56,7 +61,7 @@ Backend-phase reference (do not treat as current UI scope): [`docs/implementatio
 3. **Do not change backend services, schema, or migrations** unless explicitly required (frontend-only phase).
 4. **Do not add new real APIs** for prototype screens without a ticket.
 5. **Label mock and placeholder screens** in the UI (`PrototypeBanner`).
-6. **Centralise mock data** in `apps/web/src/lib/relay/mock-data.ts` — avoid scattering arrays in components.
+6. **Centralise mock data** in `apps/web/src/lib/testlane/mock-data.ts` — avoid scattering arrays in components.
 7. **Keep API routes thin** — business logic in `packages/db/services/`.
 8. **Run `pnpm build`** after changes; run `pnpm api:validate` if APIs/services touched.
 9. **Do not commit unless asked.**
@@ -100,7 +105,7 @@ apps/web/src/
 ├── app/(app)/           # Routes — dashboard, cases, plans, runs, runs/api, …
 ├── fresh/               # Mock prototype UI (shell, screens, seed, styles)
 ├── components/api-runs/ # API-backed workspace at /runs/api
-├── lib/relay/           # api-client, config, types, mock-data, prototype-contracts
+├── lib/testlane/           # api-client, config, types, mock-data, prototype-contracts
 └── legacy/              # Quarantined — excluded from tsconfig; do not import
 
 packages/db/             # Schema, migrations, seed, services (backend-phase)
@@ -114,8 +119,8 @@ docs/_authoritative/     # Maintained docs (start here)
 | `fresh/screens/RunsScreen.tsx` | Primary demo execution UI at `/runs` |
 | `components/api-runs/ApiRunsWorkspace.tsx` | MySQL workspace at `/runs/api` |
 | `fresh/components/PrototypeBanner.tsx` | Mock/API/placeholder labelling |
-| `lib/relay/mock-data.ts` | Centralised mock data |
-| `lib/relay/prototype-contracts.ts` | Route metadata for agents |
+| `lib/testlane/mock-data.ts` | Centralised mock data |
+| `lib/testlane/prototype-contracts.ts` | Route metadata for agents |
 | `fresh/data/FreshProvider.tsx` | localStorage state (`testlane-demo-v2`) |
 
 ---
@@ -172,7 +177,7 @@ pnpm api:validate           # needs dev server + seeded DB
 - Mock screens are **not** backed by MySQL
 - Placeholder screens are **not** partially implemented
 - No real login, SSO, OpenSearch in app, defects API, audit read API
-- [`docs/collaboration/relay-build-context.md`](../collaboration/relay-build-context.md) and [`docs/implementation/current-state.md`](../implementation/current-state.md) are **stale** — use [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md)
+- internal notes (not published) and [`docs/implementation/current-state.md`](../implementation/current-state.md) are **stale** — use [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md)
 - Do not import from `src/legacy/`
 
 ---

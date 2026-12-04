@@ -1,0 +1,9 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+AI-001 — Demo — not connected badge and honest static-preview copy render,17 - AI Studio (Placeholder),"Logged in on DP, navigate to /:key/aistudio","1. Load AI Studio.
+2. Locate the status badge and descriptive copy.","A ""Demo — not connected"" badge is visible, with copy that honestly describes the screen as a static preview, not a working generator.",Medium,Regression,AI;regression-suite-2026-09-05,
+"AI-002 — Prompt, Generate, quick actions, Edit, and Recent Open controls are disabled",17 - AI Studio (Placeholder),AI Studio screen loaded,"1. Attempt to type into the Prompt field.
+2. Attempt to click Generate, any quick action, Edit, and Recent Open.",All listed controls are visibly disabled and non-functional; no network call is fired by any of them.,Medium,Regression,AI;regression-suite-2026-09-05,
+AI-003 — Accept/Discard only affect the page-local canned draft list,17 - AI Studio (Placeholder),"AI Studio screen loaded, showing its canned draft list","1. Click Accept on one canned draft item.
+2. Click Discard on another.
+3. Reload the page.",Accept/Discard visibly change the on-screen draft list state for that session only; after reload the canned list resets to its default page-local state — no server persistence occurs.,Medium,Regression,AI;regression-suite-2026-09-05,
+"AI-004 — AI Studio nav continuity, no crash",17 - AI Studio (Placeholder),Logged in on DP,1. Navigate to AI Studio via the sidebar; navigate away and back.,No crash or console error; layout renders consistently on repeat visits.,Medium,Regression,AI;regression-suite-2026-09-05,

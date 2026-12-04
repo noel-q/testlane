@@ -18,13 +18,20 @@
 import {
   bigint,
   boolean,
+  char,
   date,
   datetime,
+  decimal,
+  foreignKey,
   index,
   int,
   json,
+  longtext,
+  mediumtext,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
+  smallint,
   text,
   timestamp,
   tinyint,
@@ -33,6 +40,24 @@ import {
 } from 'drizzle-orm/mysql-core'
 import { relations, sql } from 'drizzle-orm'
 import { ulid } from 'ulid'
+import { CASE_TEMPLATES, type CaseTemplate } from './src/case-template'
+import {
+  IMPACTS,
+  PRIORITIES,
+  SUPPORT_PAUSE_REASONS,
+  SUPPORT_TIERS,
+  TICKET_EVENT_KINDS,
+  TICKET_KINDS,
+  TICKET_LINK_KINDS,
+  TICKET_LINK_RELATIONS,
+  TICKET_LINK_TARGET_TYPES,
+  TICKET_STATES,
+  URGENCIES,
+  WAITING_REASONS,
+  type SupportCategory,
+  type SupportContextV1,
+  type SupportSubcategory,
+} from './src/support/contract'
 
 // ---------------------------------------------------------------------------
 // Column helpers
@@ -70,6 +95,13 @@ export const organisations = mysqlTable(
     slug: varchar('slug', { length: 100 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     isActive: boolean('is_active').notNull().default(true),
+    /**
+     * WI-134: the organisation's run policies, the same shape as `projects.settings`. Keys
+     * `allowReopeningTestRuns` and `allowEditingTestResults`, each `unlimited | never | admins_only`;
+     * NULL, a missing key or an unknown value reads as `unlimited`. Read only through
+     * `readOrgRunPolicies` (`src/runs/run-policy.ts`).
+     */
+    settings: json('settings').$type<Record<string, string>>(),
     ...timestamps,
   },
   (t) => ({
@@ -92,6 +124,13 @@ export const users = mysqlTable(
     orgId: varchar('org_id', { length: 26 })
       .notNull()
       .references(() => organisations.id, { onDelete: 'restrict' }),
+    /**
+     * WI-109: the org a Super Admin is working in. Null = their home org (`org_id`).
+     * Read only for Super Admins (org role level 0); ignored for everyone else.
+     */
+    activeOrgId: varchar('active_org_id', { length: 26 }).references(() => organisations.id, {
+      onDelete: 'set null',
+    }),
     email: varchar('email', { length: 255 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     /**
@@ -100,30 +139,59 @@ export const users = mysqlTable(
      * and have no local password.
      */
     passwordHash: varchar('password_hash', { length: 255 }),
-    globalRole: mysqlEnum('global_role', [
-      'super_admin',
-      'admin',
-      'contributor',
-      'viewer',
-    ])
+    /**
+     * Null = still on an admin-set / generated password (never self-changed).
+     * Password-expiry clock falls back to created_at when this is null.
+     */
+    passwordChangedAt: datetime('password_changed_at', { mode: 'date' }),
+    /**
+     * When the password-expiry warning email was last enqueued for the current
+     * expiry cycle. Cleared whenever password_changed_at / password_epoch
+     * advances so the next cycle can warn again.
+     */
+    passwordExpiryWarnedAt: datetime('password_expiry_warned_at', { mode: 'date' }),
+    /**
+     * Bumped on every password change. Embedded in the JWT at sign-in;
+     * resolveSessionActor rejects sessions whose claim no longer matches.
+     */
+    passwordEpoch: int('password_epoch', { unsigned: true }).notNull().default(0),
+    /**
+     * FK to a `role_definitions` row. Authorization reads
+     * `role_definitions.level` / `.permissions` via this FK.
+     */
+    roleDefinitionId: varchar('role_definition_id', { length: 26 })
       .notNull()
-      .default('viewer'),
+      .references(() => roleDefinitions.id, { onDelete: 'restrict' }),
     isActive: boolean('is_active').notNull().default(true),
     lastLoginAt: datetime('last_login_at', { mode: 'date' }),
+    /** WI-119: the S3 key of the user's profile photo (`org/<org>/user/<id>/avatar/<ULID>`); null = initials. Never sent to clients. */
+    avatarKey: varchar('avatar_key', { length: 255 }),
+    /**
+     * N-WI-22 (support tickets in Testlane): the support flag. Platform level, not a role: it is not in
+     * `role_definitions` and reaches every organisation. Null = not support staff; `sda` / `se` = the tier.
+     */
+    supportTier: mysqlEnum('support_tier', SUPPORT_TIERS),
+    /** N-WI-22: a support lead (may approve an RCA). Only meaningful with a tier; the service refuses it without one. */
+    supportLead: boolean('support_lead').notNull().default(false),
     ...timestamps,
   },
   (t) => ({
     emailUnique: unique('user_email_unique').on(t.email),
     orgIdIdx: index('user_org_id_idx').on(t.orgId),
-    orgRoleIdx: index('user_org_role_idx').on(t.orgId, t.globalRole),
+    roleDefinitionIdx: index('user_role_definition_idx').on(t.roleDefinitionId),
   }),
 )
 
 // ---------------------------------------------------------------------------
 // 3. projects
 //    First-class workspace entity. Every test case, plan, run, and audit
-//    event is scoped to a project. Deleting a project is not permitted via FK —
-//    projects must be archived, never hard-deleted.
+//    event is scoped to a project. Only an `active` project is reachable
+//    (WI-102: queryActorAccess). An org admin archives a project first; a Super
+//    Admin then deletes an archived one with a `project_delete` background job,
+//    which sets `deleting` (hidden and refused everywhere) until the row goes
+//    (ProjectDeleteService, behind ALLOW_PROJECT_DELETE). WI-91's import delete
+//    (DELETE /api/projects/{id}/import, ProjectImportDeleteService) hard-deletes
+//    an import-created project. Both share ProjectDeleteEngine.
 // ---------------------------------------------------------------------------
 
 export const projects = mysqlTable(
@@ -140,24 +208,51 @@ export const projects = mysqlTable(
     slug: varchar('slug', { length: 100 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     description: text('description'),
-    status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
+    /**
+     * `deleting`: WI-102's delete job is removing it. `building`: WI-116/BUG-274's `project_clone` job is still
+     * filling it. Neither is shown or usable. Values are only ever appended (reordering rewrites the table).
+     */
+    status: mysqlEnum('status', ['active', 'archived', 'deleting', 'building']).notNull().default('active'),
+    /**
+     * Project-scoped policy overrides (mvp-completion task-03). Mirrors the
+     * frontend ProjectSettings shape (allowReopening*, reportLogo, …).
+     */
+    settings: json('settings').$type<Record<string, string>>(),
+    /**
+     * Mail Phase 4c — opaque token for the project's defect-intake plus-address
+     * (`defect+<token>@<MAIL_REPLY_DOMAIN>`). Nullable so existing projects mint
+     * lazily on first settings access; unique for reverse lookup from IMAP.
+     * Not stored in `settings` JSON (unindexed).
+     */
+    defectIntakeToken: varchar('defect_intake_token', { length: 64 }),
     createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalId: varchar('external_id', { length: 64 }),
+    /**
+     * WI-90: true when an import created the project (`POST /api/projects` with `externalSource`), so the
+     * import delete (WI-91, R2) can tell it from any other project.
+     */
+    createdByImport: boolean('created_by_import').notNull().default(false),
     ...timestamps,
   },
   (t) => ({
     orgSlugUnique: unique('project_org_slug_unique').on(t.orgId, t.slug),
     orgIdIdx: index('project_org_id_idx').on(t.orgId),
     statusIdx: index('project_status_idx').on(t.status),
+    defectIntakeTokenUnique: unique('project_defect_intake_token_unique').on(t.defectIntakeToken),
+    externalUnique: unique('project_org_external_unique').on(t.orgId, t.externalSource, t.externalId),
   }),
 )
 
 // ---------------------------------------------------------------------------
 // 4. project_roles
 //    Project-level role overrides. A user's effective role within a project
-//    is MAX(users.global_role, project_roles.role) in the role hierarchy:
-//      super_admin > admin > contributor > viewer
+//    is MIN(org role_definitions.level, project role_definitions.level):
+//      Super Admin (0) > Administrator (1) > … > Viewer (6).
 //    Job titles (e.g. QA Lead) are profile metadata — not RBAC enums.
 //    Evaluated at request time by the RBAC middleware.
 // ---------------------------------------------------------------------------
@@ -172,7 +267,12 @@ export const projectRoles = mysqlTable(
     userId: varchar('user_id', { length: 26 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    role: mysqlEnum('role', ['admin', 'contributor', 'viewer']).notNull(),
+    /**
+     * FK to a `role_definitions` row. Authorization reads this FK.
+     */
+    roleDefinitionId: varchar('role_definition_id', { length: 26 })
+      .notNull()
+      .references(() => roleDefinitions.id, { onDelete: 'restrict' }),
     grantedBy: varchar('granted_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -182,6 +282,7 @@ export const projectRoles = mysqlTable(
     projectUserUnique: unique('project_role_unique').on(t.projectId, t.userId),
     projectIdIdx: index('pr_project_id_idx').on(t.projectId),
     userIdIdx: index('pr_user_id_idx').on(t.userId),
+    roleDefinitionIdx: index('pr_role_definition_idx').on(t.roleDefinitionId),
   }),
 )
 
@@ -190,6 +291,11 @@ export const projectRoles = mysqlTable(
 //    Hierarchical folder/suite tree for organising test cases within a project.
 //    Supports arbitrary depth. MySQL 8.0 recursive CTEs traverse this via
 //    WITH RECURSIVE using the parent_id self-reference.
+//
+//    Recycle bin (VF-18): recycledAt/recycledBy are this table's first soft
+//    state — folders have no separate archive. Delete recycles the subtree
+//    (nothing expires, G7); purge is a real row DELETE of the recycled rows (folders carry no execution
+//    evidence; test_cases.folderId is ON DELETE SET NULL; live folders under them are re-parented).
 //
 //    IMPORTANT: The self-referential FK (parent_id → folders.id) is NOT
 //    declared here in Drizzle to avoid circular table reference issues during
@@ -220,6 +326,30 @@ export const folders = mysqlTable(
     createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
+    /**
+     * Recycle bin (VF-18). NULL = not recycled. A real value is the moment this
+     * row entered the recycle bin. Nothing expires (G7): it stays until restored
+     * or a Super Admin purges it. Distinct from isArchived/status: those mean
+     * "hidden from the normal view"; this means "and also in the Recycle Bin,
+     * with Restore and Purge." See RecycleBinService.ts for how the two interact per entity.
+     */
+    recycledAt: datetime('recycled_at', { mode: 'date' }),
+    recycledBy: varchar('recycled_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalId: varchar('external_id', { length: 64 }),
+    /**
+     * WI-116 (copies, clones and imports stay hidden until their job finishes): the `bulk_jobs` id of the job
+     * still building this folder, else NULL. A building folder is also written `recycledAt = <now>`,
+     * `recycledBy = NULL` (`buildingFolderValues`, src/bulk-jobs/building.ts), so every live read, which filters
+     * `recycledAt IS NULL`, leaves it out; the Recycle Bin, restore and purge filter `buildingJobId IS NULL`. The
+     * job reveals it (`revealBuiltBy`) or, on a final failure, deletes it (`discardBuiltBy`). No foreign key:
+     * finished jobs are purged after 14 days and must never cascade into folders.
+     */
+    buildingJobId: varchar('building_job_id', { length: 26 }),
     ...timestamps,
   },
   (t) => ({
@@ -229,12 +359,22 @@ export const folders = mysqlTable(
       t.projectId,
       t.position,
     ),
+    recycledAtIdx: index('folder_recycled_at_idx').on(t.recycledAt),
+    buildingJobIdx: index('folder_building_job_idx').on(t.buildingJobId),
+    externalUnique: unique('folder_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
   }),
 )
 
 // ---------------------------------------------------------------------------
 // 6. test_cases
-//    Core entity. Cases are never hard-deleted — only archived.
+//    Core entity. Cases are archived, not deleted, with one exception (G7): a
+//    Super Admin's Recycle Bin purge with ALLOW_TRUE_PURGE deletes the row
+//    after removing it from Active runs and plans (test_run_cases.testCaseId
+//    and test_plan_cases.testCaseId are ON DELETE RESTRICT), and refuses a case
+//    with run results or in a Closed or Archived run. See RecycleBinService.ts.
+//    A second exception (WI-116): a case a background job was still building
+//    (building_job_id set, never visible) is deleted when that job fails for
+//    good (discardBuiltBy, src/bulk-jobs/building.ts).
 //    case_ref is a human-readable identifier unique per project (e.g. TC-1001).
 //    Generated by the service layer using a per-project counter strategy
 //    (see schema-rationale.md — ref counter pattern).
@@ -245,6 +385,8 @@ export const folders = mysqlTable(
 //    indexed_at tracks the last time this case was written to OpenSearch.
 //    NULL means it has never been indexed. Used for sync gap detection.
 // ---------------------------------------------------------------------------
+
+export { CASE_TEMPLATES, type CaseTemplate }
 
 export const testCases = mysqlTable(
   'test_cases',
@@ -278,6 +420,15 @@ export const testCases = mysqlTable(
       .default('functional'),
     preconditions: text('preconditions'),
     description: text('description'),
+    /**
+     * WI-135. 'steps' = the case's content is its test_case_steps rows;
+     * 'text' = one free-text Steps block and one Expected result block (Testiny's
+     * Text template). One rule, enforced in createCase/updateCase: a Text case
+     * has no step rows and a Steps case has NULL steps_text/expected_result_text.
+     */
+    template: mysqlEnum('template', CASE_TEMPLATES).notNull().default('steps'),
+    stepsText: text('steps_text'),
+    expectedResultText: text('expected_result_text'),
     automationStatus: mysqlEnum('automation_status', [
       'manual',
       'automated',
@@ -298,10 +449,67 @@ export const testCases = mysqlTable(
       onDelete: 'set null',
     }),
     isArchived: boolean('is_archived').notNull().default(false),
-    /** Ordering within the folder. Managed by service layer. */
+    /**
+     * BUG-174. NULL except while a case is recycled. recycleCase() (and the bulk
+     * and import-rollback recycles) copy is_archived here immediately before
+     * overwriting it to true; restoreCase() (and the bulk restore) read it back,
+     * so an archived case that was deleted returns to the Archived view, then
+     * clear this field. NULL on restore (cases recycled before this column
+     * existed) means live. Never set outside the recycle/restore pair.
+     */
+    archivedBeforeRecycle: boolean('archived_before_recycle'),
+    /**
+     * Recycle bin (VF-18). NULL = not recycled. A real value is the moment this
+     * row entered the recycle bin. Nothing expires (G7): it stays until restored
+     * or a Super Admin purges it. Distinct from isArchived/status: those mean
+     * "hidden from the normal view"; this means "and also in the Recycle Bin,
+     * with Restore and Purge." See RecycleBinService.ts for how the two interact per entity.
+     */
+    recycledAt: datetime('recycled_at', { mode: 'date' }),
+    recycledBy: varchar('recycled_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /**
+     * Maintained last-execution result (filtering/task-02). Not authoritative —
+     * `test_run_cases` rows are. Semantics: latest real result across all runs
+     * (archived and sealed count); `not_run` is a real default; cleared
+     * (`not_run`) rows are skipped. Only LastResultService writes this.
+     */
+    lastResult: mysqlEnum('last_result', [
+      'not_run',
+      'pass',
+      'fail',
+      'blocked',
+      'skip',
+    ])
+      .notNull()
+      .default('not_run'),
+    lastExecutedAt: datetime('last_executed_at', { mode: 'date' }),
+    /**
+     * Manual order, project-wide: listCases sorts by (position, createdAt, id)
+     * across folders. Positions may repeat, skip or go below 0: a drag moves
+     * only the dragged cases and shifts whichever side of the drop point holds
+     * fewer cases, so the head may move down past 0; drags in a project take
+     * turns on the project row (TestCaseService.reorderCases, BUG-188/FU-1).
+     * New cases still go last (MAX + 1). Managed by service layer.
+     */
     position: int('position').notNull().default(0),
     /** NULL = not yet indexed. Set to NOW() on each successful OpenSearch write. */
     indexedAt: datetime('indexed_at', { mode: 'date' }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalId: varchar('external_id', { length: 64 }),
+    /**
+     * WI-116 (copies, clones and imports stay hidden until their job finishes): the `bulk_jobs` id of the job
+     * still building this case, else NULL. A building case is also written `isArchived = true`,
+     * `recycledAt = <now>`, `recycledBy = NULL` (`buildingCaseValues`, src/bulk-jobs/building.ts), the Test Runs
+     * model (BUILDING_RUN), so every live read leaves it out; the Recycle Bin, restore and purge filter
+     * `buildingJobId IS NULL`. `recycledAt` is only a marker here: never a retention date. The job reveals it
+     * (`revealBuiltBy`) or, on a final failure, hard-deletes it (`discardBuiltBy`). No foreign key: finished jobs
+     * are purged after 14 days and must never cascade into cases.
+     */
+    buildingJobId: varchar('building_job_id', { length: 26 }),
     ...timestamps,
   },
   (t) => ({
@@ -318,6 +526,25 @@ export const testCases = mysqlTable(
      * updated_at > indexed_at (i.e. modified since last sync).
      */
     updatedAtIdx: index('tc_updated_at_idx').on(t.updatedAt),
+    /** listCases WHERE project_id + is_archived ORDER BY position, created_at */
+    projectArchivedPosIdx: index('tc_project_archived_pos_idx').on(
+      t.projectId,
+      t.isArchived,
+      t.position,
+      t.createdAt,
+    ),
+    /** Filter + sort by last result within a project. */
+    projectLastResultIdx: index('tc_project_last_result_idx').on(t.projectId, t.lastResult),
+    /** listCases folder filter: WHERE project_id + folder_id IN (…) + is_archived */
+    projectFolderArchivedPosIdx: index('tc_project_folder_archived_pos_idx').on(
+      t.projectId,
+      t.folderId,
+      t.isArchived,
+      t.position,
+    ),
+    recycledAtIdx: index('tc_recycled_at_idx').on(t.recycledAt),
+    buildingJobIdx: index('tc_building_job_idx').on(t.buildingJobId),
+    externalUnique: unique('tc_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
   }),
 )
 
@@ -325,8 +552,8 @@ export const testCases = mysqlTable(
 // 7. test_case_steps
 //    Ordered steps within a test case. Position is 1-based.
 //    Steps are cascade-deleted when a case is deleted.
-//    (Cases themselves are never hard-deleted at business logic level,
-//     but the FK cascade is the safety net.)
+//    (Cases are hard-deleted only by a true purge, G7; the FK cascade takes
+//     their steps.)
 // ---------------------------------------------------------------------------
 
 export const testCaseSteps = mysqlTable(
@@ -336,8 +563,11 @@ export const testCaseSteps = mysqlTable(
     testCaseId: varchar('test_case_id', { length: 26 })
       .notNull()
       .references(() => testCases.id, { onDelete: 'cascade' }),
-    /** 1-based step number, unique per case. Max practical limit ~50. */
-    position: tinyint('position').notNull(),
+    /**
+     * 1-based step number, unique per case. `smallint unsigned` (0-65,535); the
+     * API caps a case at MAX_CASE_STEPS (500, `src/import/limits.ts`, WI-51).
+     */
+    position: smallint('position', { unsigned: true }).notNull(),
     action: text('action').notNull(),
     expectedResult: text('expected_result'),
     ...timestamps,
@@ -381,32 +611,94 @@ export const caseComments = mysqlTable(
     }),
     body: text('body').notNull(),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalId: varchar('external_id', { length: 64 }),
   },
   (t) => ({
     testCaseIdIdx: index('cc_test_case_id_idx').on(t.testCaseId),
     testCaseStepIdIdx: index('cc_test_case_step_id_idx').on(t.testCaseStepId),
+    externalUnique: unique('cc_case_external_unique').on(t.testCaseId, t.externalSource, t.externalId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// 7b2. case_versions
+//     Edit history for a test-case definition (mvp-completion task-01).
+//     One row per saved content edit: version_no increments per case, snapshot
+//     + changes JSON mirror the frontend CaseVersion model, newest 50 kept.
+//     Ordering still uses test_cases.position; archive still uses is_archived
+//     (no separate sort_index / archived_at columns — those already exist).
+// ---------------------------------------------------------------------------
+
+/** One step inside a case_versions.snapshot JSON payload. */
+export type CaseVersionStepSnapshot = {
+  id?: string
+  action: string
+  expected?: string
+  expectedResult?: string | null
+}
+
+/** Editable content fields captured before an edit (restore applies these). */
+export type CaseVersionSnapshot = {
+  title: string
+  summary?: string | null
+  description?: string | null
+  preconditions?: string | null
+  priority: string
+  type: string
+  assignee?: string | null
+  assignedTo?: string | null
+  tags?: string[]
+  steps?: CaseVersionStepSnapshot[]
+  /** WI-135. Absent on a snapshot written before the column: read it as 'steps'. */
+  template?: CaseTemplate
+  stepsText?: string | null
+  expectedResultText?: string | null
+}
+
+export type CaseVersionChange = { field: string; from: string; to: string }
+
+export const caseVersions = mysqlTable(
+  'case_versions',
+  {
+    id: id(),
+    caseId: varchar('case_id', { length: 26 })
+      .notNull()
+      .references(() => testCases.id, { onDelete: 'cascade' }),
+    versionNo: int('version_no').notNull(),
+    snapshot: json('snapshot').$type<CaseVersionSnapshot>().notNull(),
+    changes: json('changes').$type<CaseVersionChange[]>().notNull().default([]),
+    createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    caseIdIdx: index('cv_case_id_idx').on(t.caseId),
+    caseIdVersionNoIdx: index('cv_case_id_version_no_idx').on(t.caseId, t.versionNo),
+    caseVersionUnique: unique('cv_case_version_unique').on(t.caseId, t.versionNo),
   }),
 )
 
 // ---------------------------------------------------------------------------
 // 7c. requirements
-//     Project-scoped requirement entities (new-tables candidate, Phase D).
-//     Greenfield — no prior table. requirement_ref is a human-readable id
-//     unique per project (e.g. REQ-1), minted by the service layer via the
-//     ref_counters pattern (same as case_ref / run_ref).
-//
-//     The frontend Requirement model (demo-model.ts) is display-only with a
-//     `source: 'Local'` marker and a Capitalized status
-//     (Draft/Approved/Implemented/Obsolete); the DB stores the closed lowercase
-//     enum below and requirement-client.ts converts between the two. Cases link
-//     to requirements many-to-many via case_requirements (7d).
+//     Thin local mirror of a Jira issue, plus the ULID that case_requirements
+//     FKs onto (VF-33k). requirement_ref (REQ-<n>) is an internal sequence —
+//     never the user-facing identity. Display ID is external_key (the Jira key).
+//     title/description/status are leftovers used as last-known cache;
+//     list GET hydrates summary/status from Jira via batched JQL.
+//     external_key is NOT NULL in the app list path (rows without a key are
+//     hidden). A real NOT NULL + drop of source='local' is deferred: MAIL-4c
+//     defect+ intake and any leftover local rows still write keyless rows.
 // ---------------------------------------------------------------------------
 
 export const requirements = mysqlTable(
   'requirements',
   {
     id: id(),
-    /** e.g. "REQ-1" — unique within the project. */
+    /** Internal only — e.g. "REQ-1". User-facing ID is external_key. */
     requirementRef: varchar('requirement_ref', { length: 20 }).notNull(),
     projectId: varchar('project_id', { length: 26 })
       .notNull()
@@ -421,14 +713,44 @@ export const requirements = mysqlTable(
     ])
       .notNull()
       .default('draft'),
+    /** Whether this row is a local entity or linked from Jira. */
+    source: mysqlEnum('source', ['local', 'jira']).notNull().default('local'),
+    /** Jira issue key — required for a row to appear in list GET (VF-33k). */
+    externalKey: varchar('external_key', { length: 100 }),
+    /** Optional deep link into the external tracker. */
+    externalUrl: varchar('external_url', { length: 500 }),
+    /** Cached Jira issue summary — refreshed on link/refresh, not authoritative. */
+    externalSummary: varchar('external_summary', { length: 500 }),
+    /** Cached Jira workflow status label — free text, not the local status enum. */
+    externalStatus: varchar('external_status', { length: 100 }),
+    /** Cached Jira issue type name (Bug, Story, Task, …). */
+    externalType: varchar('external_type', { length: 100 }),
+    /** Cached Jira priority name. */
+    externalPriority: varchar('external_priority', { length: 100 }),
+    /** Cached Jira assignee display name. */
+    externalAssignee: varchar('external_assignee', { length: 200 }),
+    /** Cached Jira `fields.status.statusCategory.key` as sent (`new`, `indeterminate`, `done`); null until loaded (WI-154). */
+    externalStatusCategory: varchar('external_status_category', { length: 16 }),
+    /** Cached Jira `fields.issuetype.hierarchyLevel` (−1 sub-task, 0 standard, 1+ epic and above); signed (WI-154). */
+    externalTypeLevel: tinyint('external_type_level'),
+    /** When external summary/status were last fetched from Jira. */
+    lastSyncedAt: datetime('last_synced_at', { mode: 'date' }),
     createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
+    /** WI-151: Testiny (or other) source id; set only by the importer (POST …/import/work-items); null on clone. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-151: Testiny (or other) source id; set only by the importer (POST …/import/work-items); null on clone. */
+    externalId: varchar('external_id', { length: 64 }),
     ...timestamps,
   },
   (t) => ({
     projectRefUnique: unique('req_project_ref_unique').on(t.projectId, t.requirementRef),
     projectIdIdx: index('req_project_id_idx').on(t.projectId),
+    /** WI-151: one row per imported work item; NULL pairs (native rows) never collide. */
+    externalUnique: unique('req_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
+    /** WI-151: the import's key match and the list's ORDER BY external_key. Not unique (Dev may hold duplicates). */
+    projectExternalKeyIdx: index('req_project_external_key_idx').on(t.projectId, t.externalKey),
   }),
 )
 
@@ -460,31 +782,48 @@ export const caseRequirements = mysqlTable(
 )
 
 // ---------------------------------------------------------------------------
+// 7d2. case_defects (NEW-17)
+//     Design-time junction between a test case and a defect. Distinct from
+//     run_defect_links (section 15), which records an execution-time link.
+// ---------------------------------------------------------------------------
+
+export const caseDefects = mysqlTable(
+  'case_defects',
+  {
+    id: id(),
+    testCaseId: varchar('test_case_id', { length: 26 })
+      .notNull()
+      .references(() => testCases.id, { onDelete: 'cascade' }),
+    defectId: varchar('defect_id', { length: 26 })
+      .notNull()
+      .references(() => defects.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    caseDefUnique: unique('cd_case_def_unique').on(t.testCaseId, t.defectId),
+    testCaseIdIdx: index('cd_test_case_id_idx').on(t.testCaseId),
+    defectIdIdx: index('cd_defect_id_idx').on(t.defectId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
 // 7e. defects
-//     Project-scoped defect entities (new-tables candidate, Phase E).
-//     Greenfield — no prior table for the *entity*. defect_ref is a
-//     human-readable id unique per project (e.g. DEF-1), minted by the service
-//     layer via the ref_counters pattern (same as case_ref / requirement_ref).
+//     Thin local mirror of a Jira issue, plus the ULID that run_defect_links
+//     .defect_id FKs onto (VF-33k). defect_ref (DEF-<n>) is internal-only;
+//     the displayed ID is external_key. Same content-stripping / list-hydration
+//     rules as requirements. MAIL-4c can still insert a keyless local row;
+//     those are hidden from list GET until they have an external_key.
 //
 //     Distinct from run_defect_links (section 15): that table records a *link*
-//     between a run-case execution and a defect ref. An internal ("Local")
-//     defect is now a first-class row here, and run_defect_links.defect_id
-//     (nullable FK, added below) points at it while defect_ref carries the
-//     DEF-<n> key. External defect refs (e.g. a Jira key) keep defect_id NULL
-//     and only fill defect_ref — external linking is untouched by this phase.
-//
-//     The frontend Defect model (demo-model.ts) is display-only with a
-//     `source: 'Local'` marker and a Capitalized status
-//     (Open/In progress/Resolved/Closed); the DB stores the closed lowercase
-//     enum below and defect-client.ts converts between the two. There is no
-//     severity field on either side — deliberately not invented.
+//     between a run-case execution and a defect. External free-text refs still
+//     keep defect_id NULL.
 // ---------------------------------------------------------------------------
 
 export const defects = mysqlTable(
   'defects',
   {
     id: id(),
-    /** e.g. "DEF-1" — unique within the project. */
+    /** Internal only — e.g. "DEF-1". User-facing ID is external_key. */
     defectRef: varchar('defect_ref', { length: 20 }).notNull(),
     projectId: varchar('project_id', { length: 26 })
       .notNull()
@@ -499,14 +838,47 @@ export const defects = mysqlTable(
     ])
       .notNull()
       .default('open'),
+    severity: mysqlEnum('severity', ['critical', 'high', 'medium', 'low'])
+      .notNull()
+      .default('medium'),
+    /** Whether this row is a local entity or linked from Jira. */
+    source: mysqlEnum('source', ['local', 'jira']).notNull().default('local'),
+    /** Jira issue key — required for a row to appear in list GET (VF-33k). */
+    externalKey: varchar('external_key', { length: 100 }),
+    /** Optional deep link into the external tracker. */
+    externalUrl: varchar('external_url', { length: 500 }),
+    /** Cached Jira issue summary — refreshed on link/refresh, not authoritative. */
+    externalSummary: varchar('external_summary', { length: 500 }),
+    /** Cached Jira workflow status label — free text, not the local status enum. */
+    externalStatus: varchar('external_status', { length: 100 }),
+    /** Cached Jira issue type name (Bug, Story, Task, …). */
+    externalType: varchar('external_type', { length: 100 }),
+    /** Cached Jira priority name. */
+    externalPriority: varchar('external_priority', { length: 100 }),
+    /** Cached Jira assignee display name. */
+    externalAssignee: varchar('external_assignee', { length: 200 }),
+    /** Cached Jira `fields.status.statusCategory.key` as sent (`new`, `indeterminate`, `done`); null until loaded (WI-154). */
+    externalStatusCategory: varchar('external_status_category', { length: 16 }),
+    /** Cached Jira `fields.issuetype.hierarchyLevel` (−1 sub-task, 0 standard, 1+ epic and above); signed (WI-154). */
+    externalTypeLevel: tinyint('external_type_level'),
+    /** When external summary/status were last fetched from Jira. */
+    lastSyncedAt: datetime('last_synced_at', { mode: 'date' }),
     createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
+    /** WI-151: Testiny (or other) source id; set only by the importer (POST …/import/work-items); null on clone. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-151: Testiny (or other) source id; set only by the importer (POST …/import/work-items); null on clone. */
+    externalId: varchar('external_id', { length: 64 }),
     ...timestamps,
   },
   (t) => ({
     projectRefUnique: unique('def_project_ref_unique').on(t.projectId, t.defectRef),
     projectIdIdx: index('def_project_id_idx').on(t.projectId),
+    /** WI-151: one row per imported work item; NULL pairs (native rows) never collide. */
+    externalUnique: unique('def_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
+    /** WI-151: the import's key match and the list's ORDER BY external_key. Not unique (Dev may hold duplicates). */
+    projectExternalKeyIdx: index('def_project_external_key_idx').on(t.projectId, t.externalKey),
   }),
 )
 
@@ -515,6 +887,12 @@ export const defects = mysqlTable(
 //    Meta-objects that spawn runs. A plan is never executed directly.
 //    Plans reference individual test cases (via test_plan_cases), not folders.
 //    The UI groups plan cases by folder for display purposes.
+//    Recycle bin (VF-18): Delete sets status='archived' plus recycledAt.
+//    Permanent archive is status='archived' with recycledAt NULL
+//    (archivePlan / unarchivePlan). Restore from the Recycle Bin returns
+//    the plan to statusBeforeRecycle (draft, active, or archived; falls
+//    back to 'active' if that column is NULL). Purge issues a real row DELETE
+//    (test_plan_cases CASCADE; test_runs / scheduled_runs testPlanId SET NULL).
 //
 //    assignee_ids is a JSON array of user ID strings for MVP simplicity.
 //    Phase 2: normalise to a test_plan_assignees table.
@@ -522,15 +900,12 @@ export const defects = mysqlTable(
 
 /**
  * Server-side mirror of the frontend TestQuery authoring model
- * (apps/web/src/fresh/data/demo-model.ts — TestQuery / QueryCondition). This is
- * a DELIBERATE, documented coupling to the frontend query model, and the
- * accepted tradeoff of GAP-01's Option (a): plan query DEFINITIONS are
- * persisted verbatim here so authored dynamic queries survive a fresh
- * browser/device and a reseed, but query RESOLUTION stays client-side (the
- * resolved case list is still written to test_plan_cases, which remains the
- * run-spawn source of truth). The server never interprets these — it stores and
- * returns them faithfully. Keep these shapes in sync with demo-model.ts if that
- * query model changes.
+ * (apps/web/src/fresh/data/demo-model.ts — TestQuery / QueryCondition). Plan
+ * query DEFINITIONS persist verbatim so authored dynamic queries survive a
+ * fresh browser/device and a reseed. Resolution is server-authoritative via
+ * `packages/db/src/predicates/` (mode: 'plan-parity', emptyMeans: 'none') and
+ * rewrites `test_plan_cases`, which remains the run-spawn source of truth.
+ * Keep these shapes in sync with demo-model.ts if that query model changes.
  */
 export type TestQueryDefinitionType = 'condition' | 'folder' | 'static'
 export type TestQueryConditionField =
@@ -572,6 +947,26 @@ export const testPlans = mysqlTable(
     status: mysqlEnum('status', ['draft', 'active', 'archived'])
       .notNull()
       .default('draft'),
+    /**
+     * Recycle bin (VF-18). NULL = not recycled. A real value is the moment this
+     * row entered the recycle bin. Nothing expires (G7): it stays until restored
+     * or a Super Admin purges it. Distinct from isArchived/status: those mean
+     * "hidden from the normal view"; this means "and also in the Recycle Bin,
+     * with Restore and Purge." See RecycleBinService.ts for how the two interact per entity.
+     */
+    recycledAt: datetime('recycled_at', { mode: 'date' }),
+    recycledBy: varchar('recycled_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /**
+     * VF-18 follow-up. NULL except while a plan is recycled. recyclePlan() copies
+     * the plan's status here immediately before overwriting status to
+     * 'archived'; restorePlan() reads it back as the status to restore to (not
+     * a hardcoded 'active'), then clears this field. Recycling an already
+     * archived plan stores 'archived' here so restore returns it to Archive.
+     * Never set outside the recycle/restore pair.
+     */
+    statusBeforeRecycle: mysqlEnum('status_before_recycle', ['draft', 'active', 'archived']),
     environment: varchar('environment', { length: 100 }),
     ownerId: varchar('owner_id', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
@@ -593,6 +988,10 @@ export const testPlans = mysqlTable(
     queryDefinition: json('query_definition').$type<TestQueryDefinition[]>(),
     /** NULL = not yet indexed. */
     indexedAt: datetime('indexed_at', { mode: 'date' }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalId: varchar('external_id', { length: 64 }),
     ...timestamps,
   },
   (t) => ({
@@ -600,6 +999,8 @@ export const testPlans = mysqlTable(
     projectStatusIdx: index('plan_project_status_idx').on(t.projectId, t.status),
     ownerIdIdx: index('plan_owner_id_idx').on(t.ownerId),
     updatedAtIdx: index('plan_updated_at_idx').on(t.updatedAt),
+    recycledAtIdx: index('plan_recycled_at_idx').on(t.recycledAt),
+    externalUnique: unique('plan_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
   }),
 )
 
@@ -631,8 +1032,67 @@ export const testPlanCases = mysqlTable(
     planCaseUnique: unique('tpc_plan_case_unique').on(t.testPlanId, t.testCaseId),
     testPlanIdIdx: index('tpc_test_plan_id_idx').on(t.testPlanId),
     testCaseIdIdx: index('tpc_test_case_id_idx').on(t.testCaseId),
+    /**
+     * Inert until task 03 changes listPlans membership ORDER BY to
+     * (test_plan_id, position). tpc_test_plan_id_idx is a redundant prefix;
+     * do not drop it in this task.
+     */
+    planPositionIdx: index('tpc_plan_position_idx').on(t.testPlanId, t.position),
   }),
 )
+
+// ---------------------------------------------------------------------------
+// 9b. milestones (WI-100; N-WI-21 part 1)
+//     A project's milestones that runs link to: a project-unique `MS-<n>` ref
+//     (minted from ref_counters), title, description, start and due
+//     date-times, and a closed stamp (closed_at, closed_by). Status is derived
+//     (closed_at NULL = active), never stored. Data and API only: no screen
+//     yet. Cascades with its project (the import delete, WI-91, relies on
+//     it); the workspace reset clears them.
+// ---------------------------------------------------------------------------
+
+export const milestones = mysqlTable(
+  'milestones',
+  {
+    id: id(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** `MS-<n>`, unique per project, minted from ref_counters (N-WI-21, migration 0095). */
+    milestoneRef: varchar('milestone_ref', { length: 20 }).notNull(),
+    title: varchar('title', { length: 500 }).notNull(),
+    description: text('description'),
+    /** Start date-time (UTC); optional, no default. */
+    startAt: datetime('start_at', { mode: 'date' }),
+    /**
+     * Due date-time (UTC). The column keeps its 0061 name `due_date`; 0095 changed it from DATE to DATETIME in place,
+     * so a stored day reads as that day 00:00:00Z.
+     */
+    dueAt: datetime('due_date', { mode: 'date' }),
+    /** Set when the milestone is closed (task-02); NULL = active. */
+    closedAt: datetime('closed_at', { mode: 'date' }),
+    closedBy: varchar('closed_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** Testiny (or other) source id; set only by the importer, together with external_id. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** Testiny (or other) source id; unique per project. */
+    externalId: varchar('external_id', { length: 64 }),
+    createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (t) => ({
+    projectIdIdx: index('ms_project_id_idx').on(t.projectId),
+    projectDueIdx: index('ms_project_due_idx').on(t.projectId, t.dueAt),
+    projectRefUnique: unique('ms_project_ref_unique').on(t.projectId, t.milestoneRef),
+    externalUnique: unique('ms_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
+  }),
+)
+
+export type Milestone = typeof milestones.$inferSelect
+export type NewMilestone = typeof milestones.$inferInsert
 
 // ---------------------------------------------------------------------------
 // 10. test_runs
@@ -643,7 +1103,8 @@ export const testPlanCases = mysqlTable(
 //
 //     Run sealing: sealed_at + sealed_by are set when status → 'sealed'.
 //     The service layer rejects all result mutations on sealed runs.
-//     Only admin or super_admin can reopen (status → 'active').
+//     Re-opening (status → 'active') follows the project's run policy
+//     (src/runs/run-policy.ts, WI-134), behind the Edit test runs permission.
 // ---------------------------------------------------------------------------
 
 export const testRuns = mysqlTable(
@@ -663,21 +1124,35 @@ export const testRuns = mysqlTable(
       () => testPlans.id,
       { onDelete: 'set null' },
     ),
+    /** WI-100: the run's milestone, in the same project. SET NULL when the milestone is deleted. */
+    milestoneId: varchar('milestone_id', { length: 26 }).references(() => milestones.id, {
+      onDelete: 'set null',
+    }),
     title: varchar('title', { length: 500 }).notNull(),
     /** Free-text run description. Added in the new-tables candidate (Phase A). */
     description: text('description'),
-    status: mysqlEnum('status', ['active', 'stalled', 'sealed', 'archived'])
+    /** Active, Closed (`sealed`) or Archived (WI-67). */
+    status: mysqlEnum('status', ['active', 'sealed', 'archived'])
       .notNull()
       .default('active'),
     environment: varchar('environment', { length: 100 }),
     dueDate: date('due_date'),
+    /** VF-40: true for a run made by the automation ingest; set only by it, false on clone, copy, re-run and import. */
+    isAutomated: boolean('is_automated').notNull().default(false),
+    /** VF-40: the pipeline that posted the run (`source`); set only by the automation ingest, null on clone, copy, re-run and import. */
+    automationSource: varchar('automation_source', { length: 32 }),
+    /** VF-40: the pipeline's environment fields (host, OS, version…); set only by the automation ingest, null on clone, copy, re-run and import. */
+    automationFields: json('automation_fields').$type<Record<string, string>>(),
     /**
-     * Stalled is a manually-toggled flag (Admin or above).
-     * Auto-detection based on inactivity is Phase 2.
-     * status remains 'active' when is_stalled = true to avoid
-     * conflating stalled with the sealed/archived lifecycle states.
+     * WI-158b (part 1): when an automated run was pinned, so the automation retention job
+     * (`automation.retention`) never moves it to the Recycle Bin. NULL = not pinned. Only automated
+     * runs can be pinned (`pinAutomatedRun`, AutomationSettingsService).
      */
-    isStalled: boolean('is_stalled').notNull().default(false),
+    pinnedAt: datetime('pinned_at', { mode: 'date' }),
+    /** WI-158b (part 1): who pinned the run; SET NULL if the user is removed. */
+    pinnedBy: varchar('pinned_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
     sealedAt: datetime('sealed_at', { mode: 'date' }),
     sealedBy: varchar('sealed_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
@@ -685,19 +1160,139 @@ export const testRuns = mysqlTable(
     createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
+    /**
+     * Re-run lineage (mvp-completion task-02). Points at the source run this
+     * run was created from. SET NULL if the parent is removed. Permanent
+     * archive is status='archived' with recycledAt NULL. Recycle (Delete)
+     * sets the same status plus recycledAt (the Recycle Bin).
+     * Pre-existing archived rows with recycledAt NULL are already in the
+     * permanent-archive state.
+     */
+    parentRunId: varchar('parent_run_id', { length: 26 }),
     /** NULL = not yet indexed. */
     indexedAt: datetime('indexed_at', { mode: 'date' }),
+    /**
+     * Recycle bin (VF-18). NULL = not recycled. A real value is the moment this
+     * row entered the recycle bin. Nothing expires (G7): it stays until restored
+     * or a Super Admin purges it. Distinct from isArchived/status: those mean
+     * "hidden from the normal view"; this means "and also in the Recycle Bin,
+     * with Restore and Purge." See RecycleBinService.ts for how the two interact per entity.
+     */
+    recycledAt: datetime('recycled_at', { mode: 'date' }),
+    recycledBy: varchar('recycled_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /**
+     * BUG-174. NULL except while a run is recycled. recycleRun() copies the run's
+     * status here immediately before overwriting it to 'archived'; restoreRun()
+     * reads it back as the status to restore to (an active run restores to
+     * Active, an archived one to Archive), then clears this field. NULL on
+     * restore (runs recycled before this column existed) means Closed if the run
+     * has a seal stamp, otherwise Active. Never set outside the recycle/restore
+     * pair; purge clears it too. Not part of any API response.
+     */
+    statusBeforeRecycle: mysqlEnum('status_before_recycle', ['active', 'sealed', 'archived']),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-90: Testiny (or other) source id; set only by the importer; null on clone/copy/move. */
+    externalId: varchar('external_id', { length: 64 }),
     ...timestamps,
   },
   (t) => ({
     projectRefUnique: unique('run_project_ref_unique').on(t.projectId, t.runRef),
     projectStatusIdx: index('run_project_status_idx').on(t.projectId, t.status),
     projectPlanIdx: index('run_project_plan_idx').on(t.projectId, t.testPlanId),
-    projectStalledIdx: index('run_project_stalled_idx').on(
-      t.projectId,
-      t.isStalled,
-    ),
+    projectMilestoneIdx: index('run_project_milestone_idx').on(t.projectId, t.milestoneId),
+    parentRunIdx: index('run_parent_run_idx').on(t.parentRunId),
     updatedAtIdx: index('run_updated_at_idx').on(t.updatedAt),
+    recycledAtIdx: index('run_recycled_at_idx').on(t.recycledAt),
+    externalUnique: unique('run_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
+    projectAutomatedIdx: index('run_project_automated_idx').on(t.projectId, t.isAutomated),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// 10a. automation_sources, automation_fields
+//     WI-158b (part 1): what an admin set in Admin › Automation. The sources and
+//     fields themselves are derived from automated runs (`test_runs.automation_source`,
+//     `automation_fields`); these rows hold only display names and retention
+//     overrides, so the ingest never writes here. Read and written only by
+//     AutomationSettingsService.
+// ---------------------------------------------------------------------------
+
+export const automationSources = mysqlTable(
+  'automation_sources',
+  {
+    id: id(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** The pipeline's `source`, as on `test_runs.automation_source`. */
+    name: varchar('name', { length: 32 }).notNull(),
+    displayName: varchar('display_name', { length: 100 }),
+    /** `off`, `7`, `30`, `90` or `365` days; NULL inherits the org's `automationRetentionDays`. */
+    retentionDays: varchar('retention_days', { length: 8 }),
+    ...timestamps,
+  },
+  (t) => ({
+    projectNameUnique: unique('automation_source_project_name_unique').on(t.projectId, t.name),
+  }),
+)
+
+export const automationFields = mysqlTable(
+  'automation_fields',
+  {
+    id: id(),
+    orgId: varchar('org_id', { length: 26 })
+      .notNull()
+      .references(() => organisations.id, { onDelete: 'cascade' }),
+    /** A key of `test_runs.automation_fields`. */
+    name: varchar('name', { length: 32 }).notNull(),
+    displayName: varchar('display_name', { length: 100 }).notNull(),
+    ...timestamps,
+  },
+  (t) => ({
+    orgNameUnique: unique('automation_field_org_name_unique').on(t.orgId, t.name),
+  }),
+)
+
+export type AutomationSourceSetting = typeof automationSources.$inferSelect
+export type AutomationFieldSetting = typeof automationFields.$inferSelect
+
+// ---------------------------------------------------------------------------
+// 10b. scheduled_runs
+//     Persisted run schedules (mvp-completion task-02). Firing stays simulated
+//     client-side; this table stores the schedule + last/next fire times.
+// ---------------------------------------------------------------------------
+
+export const scheduledRuns = mysqlTable(
+  'scheduled_runs',
+  {
+    id: id(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    testPlanId: varchar('test_plan_id', { length: 26 }).references(() => testPlans.id, {
+      onDelete: 'set null',
+    }),
+    name: varchar('name', { length: 500 }).notNull(),
+    cadence: mysqlEnum('cadence', ['once', 'daily', 'weekly', 'monthly']).notNull(),
+    nextFireAt: datetime('next_fire_at', { mode: 'date' }).notNull(),
+    lastFiredAt: datetime('last_fired_at', { mode: 'date' }),
+    defaultAssignee: varchar('default_assignee', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    active: boolean('active').notNull().default(true),
+    /** Spawned run refs (e.g. RUN-0005) for display — not FK-enforced. */
+    spawnedRunIds: json('spawned_run_ids').$type<string[]>().default([]),
+    createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    projectIdIdx: index('sched_project_id_idx').on(t.projectId),
+    projectNextFireIdx: index('sched_project_next_fire_idx').on(t.projectId, t.nextFireAt),
   }),
 )
 
@@ -748,6 +1343,13 @@ export const testRunCases = mysqlTable(
     snapshotTitle: varchar('snapshot_title', { length: 500 }).notNull(),
     snapshotPreconditions: text('snapshot_preconditions'),
     snapshotDescription: text('snapshot_description'),
+    /**
+     * WI-135. The case's template and Text bodies at snapshot time; written once
+     * at run creation like the other snapshot columns, never updated.
+     */
+    snapshotTemplate: mysqlEnum('snapshot_template', CASE_TEMPLATES).notNull().default('steps'),
+    snapshotStepsText: text('snapshot_steps_text'),
+    snapshotExpectedResultText: text('snapshot_expected_result_text'),
     snapshotPriority: mysqlEnum('snapshot_priority', [
       'critical',
       'high',
@@ -793,6 +1395,11 @@ export const testRunCases = mysqlTable(
       onDelete: 'set null',
     }),
     executedAt: datetime('executed_at', { mode: 'date' }),
+    /**
+     * WI-158a: the current result's duration in ms; written by the automation ingest, null after any other
+     * result write (the duration belonged to the result it replaced).
+     */
+    durationMs: int('duration_ms', { unsigned: true }),
 
     // ── ORDERING ────────────────────────────────────────────────────────────
 
@@ -848,8 +1455,8 @@ export const runCaseStepSnapshots = mysqlTable(
       () => testCaseSteps.id,
       { onDelete: 'set null' },
     ),
-    /** 1-based step number as it was at snapshot time. */
-    position: tinyint('position').notNull(),
+    /** 1-based step number as it was at snapshot time. `smallint unsigned`, as `test_case_steps.position` (WI-51). */
+    position: smallint('position', { unsigned: true }).notNull(),
     action: text('action').notNull(),
     expectedResult: text('expected_result'),
     /**
@@ -910,6 +1517,12 @@ export const runStepResults = mysqlTable(
       t.stepSnapshotId,
     ),
     testRunCaseIdIdx: index('rsr_test_run_case_id_idx').on(t.testRunCaseId),
+    /** Covering for runs/read.ts step-result batch: test_run_case_id, step_snapshot_id, status */
+    runCaseStepStatusIdx: index('rsr_run_case_step_status_idx').on(
+      t.testRunCaseId,
+      t.stepSnapshotId,
+      t.status,
+    ),
   }),
 )
 
@@ -966,6 +1579,46 @@ export const runCaseEvents = mysqlTable(
   },
   (t) => ({
     testRunCaseIdIdx: index('rce_test_run_case_id_idx').on(t.testRunCaseId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// 13b. run_case_attempts
+//     WI-158b (upload a Test Run with its results, part 2): every try the automation ingest writes for a run case
+//     (a retried test's earlier tries, each post's tries), with its duration, error and steps. Automation history
+//     only: a person's result writes none (its history is run_case_events). The run case's result is the last
+//     try's. Append-only; numbered per run case from 1.
+// ---------------------------------------------------------------------------
+
+/** WI-158b (C3): one step of an automated try. Not a Testlane case step: automated cases have none. */
+export interface RunCaseAttemptStep {
+  title: string
+  status: 'pass' | 'fail' | 'skip' | 'blocked' | null
+  durationMs: number | null
+  error: string | null
+}
+
+export const runCaseAttempts = mysqlTable(
+  'run_case_attempts',
+  {
+    id: id(),
+    testRunCaseId: varchar('test_run_case_id', { length: 26 })
+      .notNull()
+      .references(() => testRunCases.id, { onDelete: 'cascade' }),
+    attemptNo: int('attempt_no').notNull(),
+    status: mysqlEnum('status', ['pass', 'fail', 'blocked', 'skip']).notNull(),
+    durationMs: int('duration_ms', { unsigned: true }),
+    comment: text('comment'),
+    steps: json('steps').$type<RunCaseAttemptStep[]>(),
+    executedAt: datetime('executed_at', { mode: 'date' }).notNull(),
+    /** Nullable: the executor may be deleted later; the try is kept. */
+    executedBy: varchar('executed_by', { length: 26 }).references(() => users.id, { onDelete: 'set null' }),
+    /** One id per post (per job for a queued post), so a post's tries can be told apart. */
+    postId: varchar('post_id', { length: 26 }).notNull(),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    runCaseAttemptUnique: unique('rca_run_case_attempt_unique').on(t.testRunCaseId, t.attemptNo),
   }),
 )
 
@@ -1077,6 +1730,10 @@ export const runExecutionComments = mysqlTable(
     content: text('content').notNull(),
     /** Soft delete. Content preserved; is_deleted = true hides from UI. */
     isDeleted: boolean('is_deleted').notNull().default(false),
+    /** WI-97: Testiny (or other) source id; set only by the importer, together with external_id. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-97: Testiny (or other) source id; unique per run case (the table has no project_id). */
+    externalId: varchar('external_id', { length: 64 }),
     ...timestamps,
   },
   (t) => ({
@@ -1086,13 +1743,16 @@ export const runExecutionComments = mysqlTable(
       t.testRunCaseId,
       t.isDeleted,
     ),
+    externalUnique: unique('rec_case_external_unique').on(t.testRunCaseId, t.externalSource, t.externalId),
   }),
 )
 
 // ---------------------------------------------------------------------------
 // 17. audit_log
 //     Append-only event log. No UPDATE or DELETE queries must ever target
-//     this table. Enforce via:
+//     this table, with one exception (WI-91): the import delete removes an
+//     import-created project's own rows and writes one project-less summary row
+//     (ProjectImportDeleteService). Enforce via:
 //       1. Service layer: AuditService.log() only ever INSERT.
 //       2. IAM/DB user: grant INSERT only on audit_log to the app DB user.
 //       3. Optional: MySQL trigger to block UPDATE/DELETE (add in migration).
@@ -1121,7 +1781,14 @@ export const auditLog = mysqlTable(
     /**
      * Identifies the type of entity the event relates to.
      * Values: 'test_case' | 'test_run' | 'test_plan' | 'test_run_case' |
-     *         'folder' | 'project' | 'user' | 'run_defect_link' | 'system'
+     *         'folder' | 'project' | 'project_member' | 'user' |
+     *         'run_defect_link' | 'run_step_result' | 'scheduled_run' |
+     *         'defect' | 'requirement' | 'custom_field_definition' |
+     *         'custom_field_project_assignment' | 'role_definition' |
+     *         'api_key' | 'jira_integration' | 'email_template_override' |
+     *         'system' | 'email_message' | 'mail_settings' | 'milestone'
+     * (the writers are the truth:
+     *  `grep -rhoE "entityType: '[a-z_]+'" packages/db/services`).
      */
     entityType: varchar('entity_type', { length: 50 }).notNull(),
     /** ULID of the affected entity (matches id column of the relevant table). */
@@ -1154,7 +1821,7 @@ export const auditLog = mysqlTable(
     /**
      * Intentionally no updated_at. This row is immutable after insert.
      * ULID id already provides time-ordering; created_at is kept for
-     * explicit timestamp filtering in the Audit History view.
+     * explicit timestamp filtering in the Audit Trail view.
      */
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
   },
@@ -1228,7 +1895,7 @@ export const recentViews = mysqlTable(
 //     Example filter_state for 'cases' context:
 //       { status: ['fail', 'blocked'], priority: ['critical'], assignedTo: 'ulid', folderId: 'ulid' }
 //     Example filter_state for 'runs' context:
-//       { status: ['active', 'stalled'], environment: 'UAT', assignedTo: 'ulid' }
+//       { status: ['active'], environment: 'UAT', assignedTo: 'ulid' }
 // ---------------------------------------------------------------------------
 
 export const savedFilters = mysqlTable(
@@ -1267,19 +1934,79 @@ export const savedFilters = mysqlTable(
 )
 
 // ---------------------------------------------------------------------------
+// 19b. dashboard_layouts
+//     Per-actor/project dashboard card order, visibility, and snap-grid layout
+//     (mvp-completion task-03 / audit-sweep DASH-24/25).
+// ---------------------------------------------------------------------------
+
+export const dashboardLayouts = mysqlTable(
+  'dashboard_layouts',
+  {
+    id: id(),
+    userId: varchar('user_id', { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** NULL = layout applies across all projects for this user. */
+    projectId: varchar('project_id', { length: 26 }).references(() => projects.id, {
+      onDelete: 'cascade',
+    }),
+    cardOrder: json('card_order').$type<string[]>().notNull(),
+    hiddenCards: json('hidden_cards').$type<string[]>().notNull().default([]),
+    gridLayout: json('grid_layout').$type<
+      { i: string; x: number; y: number; w: number; h: number; minW: number; minH: number }[]
+    >(),
+    ...timestamps,
+  },
+  (t) => ({
+    userProjectUnique: unique('dl_user_project_unique').on(t.userId, t.projectId),
+    userIdIdx: index('dl_user_id_idx').on(t.userId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// 19c. dashboard_layout_presets
+//     Named project-wide dashboard layouts. created_by is attribution only:
+//     every project member can list and apply every preset in the project.
+// ---------------------------------------------------------------------------
+
+export const dashboardLayoutPresets = mysqlTable(
+  'dashboard_layout_presets',
+  {
+    id: id(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    createdBy: varchar('created_by', { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 255 }).notNull(),
+    cardOrder: json('card_order').$type<string[]>().notNull(),
+    hiddenCards: json('hidden_cards').$type<string[]>().notNull().default([]),
+    gridLayout: json('grid_layout').$type<
+      { i: string; x: number; y: number; w: number; h: number; minW: number; minH: number }[]
+    >().notNull(),
+    ...timestamps,
+  },
+  (t) => ({
+    projectIdIdx: index('dlp_project_id_idx').on(t.projectId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
 // 20. attachments_metadata
-//     Phase 2 scaffold. Schema included now to avoid a breaking migration.
-//     Stores S3 object metadata only. File content lives in S3 — never MySQL.
+//     Originally a Phase-2 S3-metadata scaffold. Task 12 (audit-sweep) extended
+//     it for demo-phase base64-in-DB storage (real S3 later).
 //
-//     entity_type + entity_id point to any attachable entity:
+//     entity_type + entity_id point to any attachable entity (app-enforced):
 //       'test_case'             → test_cases.id
+//       'defect'                → defects.id
 //       'test_run_case'         → test_run_cases.id
 //       'run_execution_comment' → run_execution_comments.id
+//       (Task 9 may also attach step evidence keyed by run_step_results)
 //
-//     The application enforces entity_type validity. No FK — same pattern
-//     as audit_log to allow polymorphic attachments without FK complexity.
-//
-//     Soft-delete via is_deleted. S3 object is deleted by a background job.
+//     Soft-delete via is_deleted. Bytes live in S3 under s3_bucket/s3_key
+//     (WI-92); content_base64 is legacy-only, kept on rows from before the move
+//     until they are migrated.
 // ---------------------------------------------------------------------------
 
 export const attachmentsMetadata = mysqlTable(
@@ -1292,7 +2019,7 @@ export const attachmentsMetadata = mysqlTable(
     projectId: varchar('project_id', { length: 26 }).references(() => projects.id, {
       onDelete: 'set null',
     }),
-    /** 'test_case' | 'test_run_case' | 'run_execution_comment' */
+    /** 'test_case' | 'defect' | 'test_run_case' | 'run_execution_comment' | … */
     entityType: varchar('entity_type', { length: 50 }).notNull(),
     entityId: varchar('entity_id', { length: 26 }).notNull(),
     filename: varchar('filename', { length: 500 }).notNull(),
@@ -1302,8 +2029,15 @@ export const attachmentsMetadata = mysqlTable(
      * Safe for file sizes up to Number.MAX_SAFE_INTEGER (~8 PB).
      */
     sizeBytes: bigint('size_bytes', { mode: 'number', unsigned: true }).notNull(),
-    s3Bucket: varchar('s3_bucket', { length: 255 }).notNull(),
-    s3Key: varchar('s3_key', { length: 1000 }).notNull(),
+    /** Legacy file bytes as base64 (no data: URL prefix); null on every S3-backed row. */
+    contentBase64: longtext('content_base64'),
+    /** The object's bucket and opaque key (WI-92); null only on legacy base64 rows. */
+    s3Bucket: varchar('s3_bucket', { length: 255 }),
+    s3Key: varchar('s3_key', { length: 1000 }),
+    /** WI-92 (R3): Testiny (or other) source id; set only by the importer; null on a copy. */
+    externalSource: varchar('external_source', { length: 32 }),
+    /** WI-92 (R3): Testiny (or other) source id; set only by the importer; null on a copy. */
+    externalId: varchar('external_id', { length: 64 }),
     uploadedBy: varchar('uploaded_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -1324,6 +2058,16 @@ export const attachmentsMetadata = mysqlTable(
       t.entityId,
       t.isDeleted,
     ),
+    /** listAttachments WHERE project/entity/is_deleted ORDER BY uploaded_at, id (ASC, upload order) */
+    projectEntityActiveUploadedIdx: index('am_project_entity_active_uploaded_idx').on(
+      t.projectId,
+      t.entityType,
+      t.entityId,
+      t.isDeleted,
+      t.uploadedAt,
+    ),
+    /** WI-92: an importer's re-send finds the attachment it made (NULLs never collide). */
+    externalUnique: unique('am_project_external_unique').on(t.projectId, t.externalSource, t.externalId),
   }),
 )
 
@@ -1335,16 +2079,15 @@ export const attachmentsMetadata = mysqlTable(
 //     AdminRole model (demo-model.ts): name/description/isProjectLevel/isBuiltIn
 //     + a structured permissions map.
 //
-//     `permissions` is a JSON boolean map keyed by the frontend's PermissionKey
-//     union (apps/web/src/fresh/data/rbac.ts — 16 keys like 'viewTestCases').
-//     Stored as Record<string, boolean> here to avoid coupling @testlane/db to the
-//     web package's type; admin-role-client.ts casts it back to RolePermissions.
-//     This is the same accepted frontend-shape coupling tradeoff as Phase F's
-//     test_plans.query_definition. AdminRole.userCount is intentionally NOT
-//     stored — it's derived client-side (syncRoleUserCounts) from the user list.
+//     `permissions` is a JSON boolean map keyed by `${entity}.${action}`
+//     (packages/db/src/rbac/permissions.ts — e.g. 'testCases.create').
+//     Legacy 16-key blobs (`viewTestCases` / `manageTestCases`) are remapped
+//     on read via normalizeRolePermissions. Stored as Record<string, boolean>
+//     to avoid coupling the column type to the web package.
 //
-//     Built-in roles (isBuiltIn=true) are guarded against update/delete in the
-//     service, matching admin-reducer.ts's built-in guard.
+//     Built-in roles (isBuiltIn=true) cannot be deleted or renamed; their
+//     permission matrix is writable (Epic 12 / GAP-02b) and is now the
+//     authorization source when a user/project_roles row points at them.
 // ---------------------------------------------------------------------------
 
 /** Frontend RolePermissions shape (rbac.ts) — a boolean map keyed by PermissionKey. */
@@ -1361,6 +2104,13 @@ export const roleDefinitions = mysqlTable(
     description: text('description'),
     isProjectLevel: boolean('is_project_level').notNull().default(false),
     isBuiltIn: boolean('is_built_in').notNull().default(false),
+    /**
+     * Hierarchy rank. Lowest number = highest access (Super Admin = 0), so
+     * new roles can be inserted later without renumbering. Custom
+     * (non-built-in) rows default to 3 (Editor-tier) as a provisional
+     * placeholder until GAP-02 reads custom permissions for authorization.
+     */
+    level: int('level').notNull().default(3),
     permissions: json('permissions').$type<RolePermissionMap>(),
     ...timestamps,
   },
@@ -1371,18 +2121,18 @@ export const roleDefinitions = mysqlTable(
 )
 
 // ---------------------------------------------------------------------------
-// 22. api_keys
-//     Org-scoped Admin-panel API keys (new-tables candidate, Phase G). Backs
-//     the frontend AdminApiKey model (demo-model.ts) faithfully:
-//       name, maskedKey (-> key_masked), project (display string e.g.
-//       'All Projects'/'DP'), permissions (display string e.g. 'read'),
-//       expiration (display string e.g. 'No expiration'/'90 days'),
-//       createdAt, userId (-> created_by, the creating user).
-//
-//     Real API-key SECRET management (hashing, one-time reveal, revocation) is
-//     OUT of scope for this branch — this table stores the same already-masked
-//     display value the frontend shows (generateMaskedApiKey), not a real
-//     secret. See admin-api-key-client.ts.
+// 22. api_keys + api_key_projects
+//     API tokens (WI-98): each row is one token acting as `user_id`, in that
+//     user's org. Only the sha256 of the raw token is stored (`token_hash`);
+//     the raw token is shown once at creation. Revoked tokens keep their row.
+//     Org admins make keys for users they manage (Admin › API Keys); WI-110
+//     lets a user make their own (My Account).
+//     WI-188: a key also carries an access level (`access`: `write` = everything
+//     its user may do, `read` = GET and HEAD only, `results` = only the public
+//     run-results endpoints) and an optional project limit (`project_limited`
+//     plus `api_key_projects` rows). Both are fixed at creation. Keys made
+//     before WI-188 are `write` and unlimited (the column defaults). A limited
+//     key whose projects are all deleted stays limited and reaches nothing.
 // ---------------------------------------------------------------------------
 
 export const apiKeys = mysqlTable(
@@ -1393,21 +2143,233 @@ export const apiKeys = mysqlTable(
       .notNull()
       .references(() => organisations.id, { onDelete: 'cascade' }),
     name: varchar('name', { length: 255 }).notNull(),
-    /** Already-masked display value (e.g. 'Ab2XYZ***') — NOT a real secret. */
-    keyMasked: varchar('key_masked', { length: 255 }).notNull(),
-    /** Display string of the key's project scope (e.g. 'All Projects', 'DP'). */
-    project: varchar('project', { length: 255 }).notNull(),
-    /** Display string of the key's permission scope (e.g. 'read', 'comment, manage…'). */
-    permissions: varchar('permissions', { length: 255 }).notNull(),
-    /** Display string of the key's expiration (e.g. 'No expiration', '90 days'). */
-    expiration: varchar('expiration', { length: 100 }).notNull(),
+    /** WI-98 (R9): the user the token acts as; the token stops with the user's deletion. */
+    userId: varchar('user_id', { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** sha256 hex of the raw token. The raw token is shown once and never stored. */
+    tokenHash: char('token_hash', { length: 64 }).notNull(),
+    /** The token's first 12 characters (`rly_` + 8), for display. */
+    tokenPrefix: varchar('token_prefix', { length: 16 }).notNull(),
+    /** Null = no expiry. */
+    expiresAt: datetime('expires_at', { mode: 'date' }),
+    revokedAt: datetime('revoked_at', { mode: 'date' }),
+    revokedBy: varchar('revoked_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** Written at most once a minute per token (never per request). */
+    lastUsedAt: datetime('last_used_at', { mode: 'date' }),
     createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
       onDelete: 'set null',
     }),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+    /** WI-188: `write` (default, everything the user may do), `read` (GET and HEAD only) or `results` (run results only). */
+    access: varchar('access', { length: 16 }).notNull().default('write'),
+    /** WI-188: true = the key reaches only the projects in `api_key_projects` (none left = nothing). */
+    projectLimited: boolean('project_limited').notNull().default(false),
   },
   (t) => ({
     orgIdIdx: index('api_key_org_id_idx').on(t.orgId),
+    userIdIdx: index('api_key_user_id_idx').on(t.userId),
+    /** One row per token; the bearer lookup is by this hash. */
+    tokenHashUnique: unique('api_key_token_hash_unique').on(t.tokenHash),
+  }),
+)
+
+/** WI-188: the projects a project-limited key reaches. A deleted key or project drops its rows. */
+export const apiKeyProjects = mysqlTable(
+  'api_key_projects',
+  {
+    apiKeyId: varchar('api_key_id', { length: 26 })
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: 'cascade' }),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.apiKeyId, t.projectId] }),
+    projectIdIdx: index('api_key_project_project_id_idx').on(t.projectId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// jira_integrations + jira_integration_project_scopes (VF-33b)
+//
+// Org-scoped Jira Cloud connection config. API tokens are AES-256-GCM
+// ciphertext only — same format as mail_settings.password_ciphertext via
+// packages/db/src/mail/settings-crypto.ts (MAIL_SETTINGS_ENCRYPTION_KEY).
+// Per-project scope rows gate Defects vs Requirements linking independently.
+// ---------------------------------------------------------------------------
+
+export const jiraIntegrations = mysqlTable(
+  'jira_integrations',
+  {
+    id: id(),
+    orgId: varchar('org_id', { length: 26 })
+      .notNull()
+      .references(() => organisations.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 200 }).notNull(),
+    active: boolean('active').notNull().default(true),
+    /** When true, UI allows link-existing only — no create-in-Jira. */
+    readOnly: boolean('read_only').notNull().default(false),
+    jiraSiteUrl: varchar('jira_site_url', { length: 500 }).notNull(),
+    /** WI-75: which stored credential Testlane signs in with. Both stay stored. */
+    authMethod: mysqlEnum('auth_method', ['api_token', 'oauth']).notNull().default('api_token'),
+    /** Null when only OAuth is set up (WI-75). */
+    jiraEmail: varchar('jira_email', { length: 320 }),
+    /** AES-256-GCM ciphertext; plaintext never stored or returned by API. */
+    apiTokenCiphertext: text('api_token_ciphertext'),
+    /** A service account's scoped API token: calls go through the api.atlassian.com gateway. */
+    apiTokenScoped: boolean('api_token_scoped').notNull().default(false),
+    /** Atlassian Cloud ID of the site, needed for gateway calls (OAuth or scoped token). */
+    jiraCloudId: varchar('jira_cloud_id', { length: 64 }),
+    /** Service-account OAuth 2.0 (client credentials) client ID. Not a secret. */
+    oauthClientId: varchar('oauth_client_id', { length: 255 }),
+    /** AES-256-GCM ciphertext of the OAuth client secret, same format as the API token. */
+    oauthClientSecretCiphertext: text('oauth_client_secret_ciphertext'),
+    updatedBy: varchar('updated_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (t) => ({
+    orgIdIdx: index('jira_int_org_id_idx').on(t.orgId),
+  }),
+)
+
+export const jiraIntegrationProjectScopes = mysqlTable(
+  'jira_integration_project_scopes',
+  {
+    id: id(),
+    jiraIntegrationId: varchar('jira_integration_id', { length: 26 }).notNull(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    enabledForDefects: boolean('enabled_for_defects').notNull().default(false),
+    enabledForRequirements: boolean('enabled_for_requirements')
+      .notNull()
+      .default(false),
+    ...timestamps,
+  },
+  (t) => ({
+    integrationProjectUnique: unique('jira_scope_int_proj_unique').on(
+      t.jiraIntegrationId,
+      t.projectId,
+    ),
+    jiraScopeIntegrationFk: foreignKey({
+      name: 'jira_scope_integration_fk',
+      columns: [t.jiraIntegrationId],
+      foreignColumns: [jiraIntegrations.id],
+    }).onDelete('cascade'),
+    jiraIntegrationIdIdx: index('jira_scope_integration_id_idx').on(t.jiraIntegrationId),
+    projectIdIdx: index('jira_scope_project_id_idx').on(t.projectId),
+  }),
+)
+
+export type JiraIntegration = typeof jiraIntegrations.$inferSelect
+export type NewJiraIntegration = typeof jiraIntegrations.$inferInsert
+export type JiraIntegrationProjectScope =
+  typeof jiraIntegrationProjectScopes.$inferSelect
+export type NewJiraIntegrationProjectScope =
+  typeof jiraIntegrationProjectScopes.$inferInsert
+
+// ---------------------------------------------------------------------------
+// 23. custom_field_definitions
+//     Org-scoped custom-field catalog. Names are unique among fields
+//     simultaneously active on the same project (application-level), not
+//     organisation-wide. API adapters map this DB vocabulary to the existing
+//     frontend AdminCustomField labels.
+// ---------------------------------------------------------------------------
+
+export const customFieldDefinitions = mysqlTable(
+  'custom_field_definitions',
+  {
+    id: id(),
+    orgId: varchar('org_id', { length: 26 })
+      .notNull()
+      .references(() => organisations.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 255 }).notNull(),
+    type: mysqlEnum('type', [
+      'text',
+      'multiline_text',
+      'number_integer',
+      'number_float',
+      'url',
+      'boolean',
+      'multi_select',
+      'date',
+      'datetime',
+      'duration',
+    ]).notNull(),
+    required: boolean('required').notNull().default(false),
+    enabled: boolean('enabled').notNull().default(true),
+    inNewProjects: boolean('in_new_projects').notNull().default(false),
+    asDropdown: boolean('as_dropdown').notNull().default(false),
+    optionsJson: json('options_json').$type<string[]>(),
+    ...timestamps,
+  },
+  (t) => ({
+    // BUG-137: names are unique among fields simultaneously *active* on the
+    // same project (enforced in CustomFieldService), not org-wide. The catalog
+    // stays shared so one definition can still be assigned to many projects.
+    orgIdIdx: index('custom_field_org_id_idx').on(t.orgId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// 24. custom_field_project_assignments
+//     A concrete row for every field/project assignment. `in_new_projects`
+//     only controls assignment when a future project is created. `active`
+//     controls whether the assigned field renders on that project's cases.
+// ---------------------------------------------------------------------------
+
+export const customFieldProjectAssignments = mysqlTable(
+  'custom_field_project_assignments',
+  {
+    id: id(),
+    fieldId: varchar('field_id', { length: 26 })
+      .notNull()
+      .references(() => customFieldDefinitions.id, { onDelete: 'cascade' }),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** Per-project activation. Assigned fields do not render until this is true. */
+    active: boolean('active').notNull().default(false),
+  },
+  (t) => ({
+    fieldProjectUnique: unique('custom_field_project_unique').on(t.fieldId, t.projectId),
+    fieldIdIdx: index('custom_field_assignment_field_idx').on(t.fieldId),
+    projectIdIdx: index('custom_field_assignment_project_idx').on(t.projectId),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// 25. case_custom_field_values
+//     Typed values for assigned fields. Exactly one value column is populated
+//     according to the definition type; the service enforces that invariant.
+// ---------------------------------------------------------------------------
+
+export const caseCustomFieldValues = mysqlTable(
+  'case_custom_field_values',
+  {
+    id: id(),
+    caseId: varchar('case_id', { length: 26 })
+      .notNull()
+      .references(() => testCases.id, { onDelete: 'cascade' }),
+    fieldId: varchar('field_id', { length: 26 })
+      .notNull()
+      .references(() => customFieldDefinitions.id, { onDelete: 'cascade' }),
+    valueText: text('value_text'),
+    valueNumber: decimal('value_number', { precision: 20, scale: 6 }),
+    valueBoolean: boolean('value_boolean'),
+    valueJson: json('value_json').$type<string[]>(),
+    ...timestamps,
+  },
+  (t) => ({
+    caseFieldUnique: unique('case_custom_field_unique').on(t.caseId, t.fieldId),
+    caseIdIdx: index('case_custom_field_case_idx').on(t.caseId),
+    fieldIdIdx: index('case_custom_field_field_idx').on(t.fieldId),
   }),
 )
 
@@ -1422,13 +2384,59 @@ export const organisationsRelations = relations(organisations, ({ many }) => ({
   projects: many(projects),
   roleDefinitions: many(roleDefinitions),
   apiKeys: many(apiKeys),
+  customFieldDefinitions: many(customFieldDefinitions),
+  jiraIntegrations: many(jiraIntegrations),
+  mailSettings: many(mailSettings),
+  emailTemplateOverrides: many(emailTemplateOverrides),
 }))
 
-export const roleDefinitionsRelations = relations(roleDefinitions, ({ one }) => ({
+export const customFieldDefinitionsRelations = relations(
+  customFieldDefinitions,
+  ({ one, many }) => ({
+    organisation: one(organisations, {
+      fields: [customFieldDefinitions.orgId],
+      references: [organisations.id],
+    }),
+    projectAssignments: many(customFieldProjectAssignments),
+    caseValues: many(caseCustomFieldValues),
+  }),
+)
+
+export const customFieldProjectAssignmentsRelations = relations(
+  customFieldProjectAssignments,
+  ({ one }) => ({
+    field: one(customFieldDefinitions, {
+      fields: [customFieldProjectAssignments.fieldId],
+      references: [customFieldDefinitions.id],
+    }),
+    project: one(projects, {
+      fields: [customFieldProjectAssignments.projectId],
+      references: [projects.id],
+    }),
+  }),
+)
+
+export const caseCustomFieldValuesRelations = relations(
+  caseCustomFieldValues,
+  ({ one }) => ({
+    testCase: one(testCases, {
+      fields: [caseCustomFieldValues.caseId],
+      references: [testCases.id],
+    }),
+    field: one(customFieldDefinitions, {
+      fields: [caseCustomFieldValues.fieldId],
+      references: [customFieldDefinitions.id],
+    }),
+  }),
+)
+
+export const roleDefinitionsRelations = relations(roleDefinitions, ({ one, many }) => ({
   organisation: one(organisations, {
     fields: [roleDefinitions.orgId],
     references: [organisations.id],
   }),
+  users: many(users),
+  projectRoles: many(projectRoles),
 }))
 
 export const apiKeysRelations = relations(apiKeys, ({ one }) => ({
@@ -1447,6 +2455,10 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   organisation: one(organisations, {
     fields: [users.orgId],
     references: [organisations.id],
+  }),
+  roleDefinition: one(roleDefinitions, {
+    fields: [users.roleDefinitionId],
+    references: [roleDefinitions.id],
   }),
   projectRoles: many(projectRoles),
   runAssignees: many(runAssignees),
@@ -1470,7 +2482,35 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   defects: many(defects),
   testPlans: many(testPlans),
   testRuns: many(testRuns),
+  customFieldAssignments: many(customFieldProjectAssignments),
+  jiraIntegrationScopes: many(jiraIntegrationProjectScopes),
 }))
+
+export const jiraIntegrationsRelations = relations(jiraIntegrations, ({ one, many }) => ({
+  organisation: one(organisations, {
+    fields: [jiraIntegrations.orgId],
+    references: [organisations.id],
+  }),
+  updatedByUser: one(users, {
+    fields: [jiraIntegrations.updatedBy],
+    references: [users.id],
+  }),
+  projectScopes: many(jiraIntegrationProjectScopes),
+}))
+
+export const jiraIntegrationProjectScopesRelations = relations(
+  jiraIntegrationProjectScopes,
+  ({ one }) => ({
+    integration: one(jiraIntegrations, {
+      fields: [jiraIntegrationProjectScopes.jiraIntegrationId],
+      references: [jiraIntegrations.id],
+    }),
+    project: one(projects, {
+      fields: [jiraIntegrationProjectScopes.projectId],
+      references: [projects.id],
+    }),
+  }),
+)
 
 export const projectRolesRelations = relations(projectRoles, ({ one }) => ({
   project: one(projects, {
@@ -1480,6 +2520,10 @@ export const projectRolesRelations = relations(projectRoles, ({ one }) => ({
   user: one(users, {
     fields: [projectRoles.userId],
     references: [users.id],
+  }),
+  roleDefinition: one(roleDefinitions, {
+    fields: [projectRoles.roleDefinitionId],
+    references: [roleDefinitions.id],
   }),
   grantedBy: one(users, {
     fields: [projectRoles.grantedBy],
@@ -1527,9 +2571,23 @@ export const testCasesRelations = relations(testCases, ({ one, many }) => ({
   }),
   steps: many(testCaseSteps),
   comments: many(caseComments),
+  versions: many(caseVersions),
   requirementLinks: many(caseRequirements),
+  defectLinks: many(caseDefects),
   planInclusions: many(testPlanCases),
   runInstances: many(testRunCases),
+  customFieldValues: many(caseCustomFieldValues),
+}))
+
+export const caseVersionsRelations = relations(caseVersions, ({ one }) => ({
+  testCase: one(testCases, {
+    fields: [caseVersions.caseId],
+    references: [testCases.id],
+  }),
+  createdBy: one(users, {
+    fields: [caseVersions.createdBy],
+    references: [users.id],
+  }),
 }))
 
 export const testCaseStepsRelations = relations(testCaseSteps, ({ one, many }) => ({
@@ -1590,6 +2648,18 @@ export const defectsRelations = relations(defects, ({ one, many }) => ({
     relationName: 'createdDefects',
   }),
   links: many(runDefectLinks),
+  caseLinks: many(caseDefects),
+}))
+
+export const caseDefectsRelations = relations(caseDefects, ({ one }) => ({
+  testCase: one(testCases, {
+    fields: [caseDefects.testCaseId],
+    references: [testCases.id],
+  }),
+  defect: one(defects, {
+    fields: [caseDefects.defectId],
+    references: [defects.id],
+  }),
 }))
 
 export const testPlansRelations = relations(testPlans, ({ one, many }) => ({
@@ -1622,6 +2692,18 @@ export const testPlanCasesRelations = relations(testPlanCases, ({ one }) => ({
   }),
 }))
 
+export const milestonesRelations = relations(milestones, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [milestones.projectId],
+    references: [projects.id],
+  }),
+  creator: one(users, {
+    fields: [milestones.createdBy],
+    references: [users.id],
+  }),
+  runs: many(testRuns),
+}))
+
 export const testRunsRelations = relations(testRuns, ({ one, many }) => ({
   project: one(projects, {
     fields: [testRuns.projectId],
@@ -1631,6 +2713,16 @@ export const testRunsRelations = relations(testRuns, ({ one, many }) => ({
     fields: [testRuns.testPlanId],
     references: [testPlans.id],
   }),
+  milestone: one(milestones, {
+    fields: [testRuns.milestoneId],
+    references: [milestones.id],
+  }),
+  parentRun: one(testRuns, {
+    fields: [testRuns.parentRunId],
+    references: [testRuns.id],
+    relationName: 'runReruns',
+  }),
+  reruns: many(testRuns, { relationName: 'runReruns' }),
   sealedBy: one(users, {
     fields: [testRuns.sealedBy],
     references: [users.id],
@@ -1643,6 +2735,25 @@ export const testRunsRelations = relations(testRuns, ({ one, many }) => ({
   }),
   cases: many(testRunCases),
   assignees: many(runAssignees),
+}))
+
+export const scheduledRunsRelations = relations(scheduledRuns, ({ one }) => ({
+  project: one(projects, {
+    fields: [scheduledRuns.projectId],
+    references: [projects.id],
+  }),
+  testPlan: one(testPlans, {
+    fields: [scheduledRuns.testPlanId],
+    references: [testPlans.id],
+  }),
+  createdBy: one(users, {
+    fields: [scheduledRuns.createdBy],
+    references: [users.id],
+  }),
+  defaultAssignee: one(users, {
+    fields: [scheduledRuns.defaultAssignee],
+    references: [users.id],
+  }),
 }))
 
 export const testRunCasesRelations = relations(testRunCases, ({ one, many }) => ({
@@ -1704,6 +2815,17 @@ export const runCaseEventsRelations = relations(runCaseEvents, ({ one }) => ({
   }),
   actor: one(users, {
     fields: [runCaseEvents.actorId],
+    references: [users.id],
+  }),
+}))
+
+export const runCaseAttemptsRelations = relations(runCaseAttempts, ({ one }) => ({
+  testRunCase: one(testRunCases, {
+    fields: [runCaseAttempts.testRunCaseId],
+    references: [testRunCases.id],
+  }),
+  executor: one(users, {
+    fields: [runCaseAttempts.executedBy],
     references: [users.id],
   }),
 }))
@@ -1771,6 +2893,17 @@ export const savedFiltersRelations = relations(savedFilters, ({ one }) => ({
   }),
 }))
 
+export const dashboardLayoutPresetsRelations = relations(dashboardLayoutPresets, ({ one }) => ({
+  project: one(projects, {
+    fields: [dashboardLayoutPresets.projectId],
+    references: [projects.id],
+  }),
+  creator: one(users, {
+    fields: [dashboardLayoutPresets.createdBy],
+    references: [users.id],
+  }),
+}))
+
 // ===========================================================================
 // INFERRED TYPES
 // Use these throughout the application for type safety without duplication.
@@ -1800,6 +2933,9 @@ export type NewTestCaseStep = typeof testCaseSteps.$inferInsert
 export type CaseComment = typeof caseComments.$inferSelect
 export type NewCaseComment = typeof caseComments.$inferInsert
 
+export type CaseVersionRow = typeof caseVersions.$inferSelect
+export type NewCaseVersion = typeof caseVersions.$inferInsert
+
 export type Requirement = typeof requirements.$inferSelect
 export type NewRequirement = typeof requirements.$inferInsert
 
@@ -1809,6 +2945,9 @@ export type NewDefect = typeof defects.$inferInsert
 export type CaseRequirement = typeof caseRequirements.$inferSelect
 export type NewCaseRequirement = typeof caseRequirements.$inferInsert
 
+export type CaseDefect = typeof caseDefects.$inferSelect
+export type NewCaseDefect = typeof caseDefects.$inferInsert
+
 export type TestPlan = typeof testPlans.$inferSelect
 export type NewTestPlan = typeof testPlans.$inferInsert
 
@@ -1817,6 +2956,9 @@ export type NewTestPlanCase = typeof testPlanCases.$inferInsert
 
 export type TestRun = typeof testRuns.$inferSelect
 export type NewTestRun = typeof testRuns.$inferInsert
+
+export type ScheduledRunRow = typeof scheduledRuns.$inferSelect
+export type NewScheduledRun = typeof scheduledRuns.$inferInsert
 
 export type TestRunCase = typeof testRunCases.$inferSelect
 export type NewTestRunCase = typeof testRunCases.$inferInsert
@@ -1848,11 +2990,1133 @@ export type NewRecentView = typeof recentViews.$inferInsert
 export type SavedFilter = typeof savedFilters.$inferSelect
 export type NewSavedFilter = typeof savedFilters.$inferInsert
 
+export type DashboardLayoutRow = typeof dashboardLayouts.$inferSelect
+export type NewDashboardLayout = typeof dashboardLayouts.$inferInsert
+
+export type DashboardLayoutPreset = typeof dashboardLayoutPresets.$inferSelect
+export type NewDashboardLayoutPreset = typeof dashboardLayoutPresets.$inferInsert
+
 export type AttachmentMetadata = typeof attachmentsMetadata.$inferSelect
 export type NewAttachmentMetadata = typeof attachmentsMetadata.$inferInsert
+
+// ---------------------------------------------------------------------------
+// report_shares — unguessable-token share links for frozen report snapshots
+// (Task 12 / audit-sweep). Prototype fidelity: store the computed view at
+// share time so the public page does not need a session or live project data.
+// ---------------------------------------------------------------------------
+
+export type ReportShareSnapshot = {
+  projectName: string
+  title: string
+  scopeLabel: string
+  kpis: {
+    passRate: number | null
+    runCoveragePct: number
+    coveredCaseCount: number
+    totalCaseCount: number
+    openFailures: number
+    blocked: number
+    executedCount: number
+    passedCount: number
+  }
+  runs: Array<{
+    runKey: string
+    name: string
+    passed: number
+    failed: number
+    blocked: number
+    skipped: number
+    notRun: number
+    total: number
+    passRate: number | null
+  }>
+  topFailing: Array<{
+    caseKey: string
+    title: string
+    failCount: number
+  }>
+  effectiveness: {
+    defectsPer100Executions: number | null
+    flakyCaseRate: number | null
+    flakyCaseCount: number
+    avgHoursToFirstResult: number | null
+  } | null
+}
+
+export const reportShares = mysqlTable(
+  'report_shares',
+  {
+    id: id(),
+    orgId: varchar('org_id', { length: 26 }).references(() => organisations.id, {
+      onDelete: 'set null',
+    }),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** Unguessable public token (base64url). */
+    token: varchar('token', { length: 64 }).notNull(),
+    title: varchar('title', { length: 255 }).notNull(),
+    scopeType: varchar('scope_type', { length: 20 }).notNull(),
+    scopeId: varchar('scope_id', { length: 26 }),
+    rangeRuns: int('range_runs').notNull().default(6),
+    compare: boolean('compare').notNull().default(false),
+    snapshot: json('snapshot').$type<ReportShareSnapshot>().notNull(),
+    createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { mode: 'date' }).notNull(),
+    revokedAt: datetime('revoked_at', { mode: 'date' }),
+  },
+  (t) => ({
+    tokenUnique: unique('report_shares_token_unique').on(t.token),
+    projectIdx: index('report_shares_project_idx').on(t.projectId),
+  }),
+)
+
+export type ReportShare = typeof reportShares.$inferSelect
+export type NewReportShare = typeof reportShares.$inferInsert
+
+// ---------------------------------------------------------------------------
+// saved_reports
+//   N-WI-9 (Reports: save reports on the server; stakeholder request 2): a named
+//   Reports view (scope, range, Compare) kept per project. Private to its creator
+//   unless shared with the project. Same scope columns as report_shares; no
+//   snapshot (it opens live). No org_id: the project row carries it.
+// ---------------------------------------------------------------------------
+
+export const savedReports = mysqlTable(
+  'saved_reports',
+  {
+    id: id(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 255 }).notNull(),
+    /** WI-212: optional plain-text description (trimmed, at most 1,000 characters; empty is NULL). */
+    description: varchar('description', { length: 1000 }),
+    /** `project` | `plan` | `run`. */
+    scopeType: varchar('scope_type', { length: 20 }).notNull(),
+    /** Plan or run id; null for `project`. */
+    scopeId: varchar('scope_id', { length: 26 }),
+    rangeRuns: int('range_runs').notNull().default(6),
+    compare: boolean('compare').notNull().default(false),
+    isShared: boolean('is_shared').notNull().default(false),
+    createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (t) => ({
+    projectSharedIdx: index('saved_reports_project_shared_idx').on(t.projectId, t.isShared),
+    projectCreatorIdx: index('saved_reports_project_creator_idx').on(t.projectId, t.createdBy),
+  }),
+)
+
+export type SavedReportRow = typeof savedReports.$inferSelect
+export type NewSavedReportRow = typeof savedReports.$inferInsert
 
 export type RoleDefinition = typeof roleDefinitions.$inferSelect
 export type NewRoleDefinition = typeof roleDefinitions.$inferInsert
 
 export type ApiKey = typeof apiKeys.$inferSelect
 export type NewApiKey = typeof apiKeys.$inferInsert
+
+export type CustomFieldDefinition = typeof customFieldDefinitions.$inferSelect
+export type NewCustomFieldDefinition = typeof customFieldDefinitions.$inferInsert
+
+export type CustomFieldProjectAssignment =
+  typeof customFieldProjectAssignments.$inferSelect
+export type NewCustomFieldProjectAssignment =
+  typeof customFieldProjectAssignments.$inferInsert
+
+export type CaseCustomFieldValue = typeof caseCustomFieldValues.$inferSelect
+export type NewCaseCustomFieldValue = typeof caseCustomFieldValues.$inferInsert
+
+// ---------------------------------------------------------------------------
+// ref_counters
+//   Per-project, per-entity-type monotonic counters used to mint human-
+//   readable refs (TC-1001, TR-12, REQ-3, DEF-7, ...). Previously created ad
+//   hoc by the seed script's raw `CREATE TABLE IF NOT EXISTS` (see
+//   ensureRefCountersTable in src/seed/insert.ts) instead of a tracked
+//   migration. That gap is BUG-09's root cause: a local DB whose ref_counters
+//   table predates the requirement/defect enum widen throws "Data truncated
+//   for column 'entity_type'" the moment RequirementService/DefectService
+//   try to mint a REQ-/DEF- ref, since MySQL rejects the enum value outright.
+//   Modeled here and migrated properly (SCHEMA-01 hardening) so entity_type
+//   can never again drift out of sync with what the service layer writes.
+// ---------------------------------------------------------------------------
+
+export const refCounters = mysqlTable(
+  'ref_counters',
+  {
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    entityType: mysqlEnum('entity_type', [
+      'case',
+      'run',
+      'plan',
+      'requirement',
+      'defect',
+      'milestone',
+    ]).notNull(),
+    nextValue: int('next_value', { unsigned: true }).notNull().default(1),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.projectId, t.entityType] }),
+  }),
+)
+
+export type RefCounter = typeof refCounters.$inferSelect
+export type NewRefCounter = typeof refCounters.$inferInsert
+
+// ---------------------------------------------------------------------------
+// email_messages / email_suppressions (Mail Phase 1)
+//
+// Outbox + suppression list. Unlike audit_log (created_at only), email_messages
+// uses full timestamps because the row is mutated on every status transition —
+// updated_at is the "when did this last move" column an operator wants.
+//
+// Honest limits of status='sent' (document, do not paper over):
+//   1. 'sent' means the relay accepted the message — not that it was delivered
+//      and not that it stayed out of junk.
+//   2. Hard/soft bounces after acceptance are recorded via bounced_at /
+//      bounce_type (Phase 4a). Status stays 'sent' — bounce is additive.
+//   3. Reclaiming an expired lease can re-send a message the testlane already
+//      accepted: this pipeline is at-least-once, not exactly-once.
+//
+// No created_at index on email_messages: the ULID primary key already provides
+// time ordering, so a date-range scan uses the PK.
+// ---------------------------------------------------------------------------
+
+export const emailMessages = mysqlTable(
+  'email_messages',
+  {
+    id: id(),
+    /**
+     * Nullable + SET NULL, matching audit_log: a sent-mail record should
+     * survive org deletion for forensics rather than vanish.
+     */
+    orgId: varchar('org_id', { length: 26 }).references(() => organisations.id, {
+      onDelete: 'set null',
+    }),
+    /** 320 = RFC 5321 max local-part (64) + '@' + max domain (255). Stored lowercased. */
+    toAddress: varchar('to_address', { length: 320 }).notNull(),
+    /** Resolved from MAIL_FROM at enqueue time and frozen. */
+    fromAddress: varchar('from_address', { length: 320 }).notNull(),
+    replyTo: varchar('reply_to', { length: 320 }),
+    /**
+     * Phase 4b: opaque plus-address token for per-message Reply-To
+     * (`reply+<token>@domain`). Not the ULID id — guessing adjacent ids must
+     * not land a reply in the wrong bucket. Stored plaintext (not hashed): a
+     * wrong-bucket reply is a data-quality issue, not an auth bypass.
+     */
+    replyToken: varchar('reply_token', { length: 64 }),
+    /** 998 = RFC 5322 max header line length. Not indexed, so the width is free. */
+    subject: varchar('subject', { length: 998 }).notNull(),
+    /** text = 64 KiB — templated notifications, not attachments (cf. migration 0012). */
+    bodyText: text('body_text').notNull(),
+    bodyHtml: text('body_html'),
+    /** Phase 3 template id. Phase 1's only value is 'diagnostic'. */
+    templateKey: varchar('template_key', { length: 100 }).notNull(),
+    /**
+     * Untyped soft reference, same convention as audit_log: no FK.
+     * Values: 'user' | 'project' | 'test_run' | 'system'.
+     */
+    relatedEntityType: varchar('related_entity_type', { length: 50 }),
+    relatedEntityId: varchar('related_entity_id', { length: 26 }),
+    status: mysqlEnum('status', ['queued', 'sending', 'sent', 'failed', 'suppressed'])
+      .notNull()
+      .default('queued'),
+    attempts: int('attempts', { unsigned: true }).notNull().default(0),
+    lastError: text('last_error'),
+    /** Message-ID returned by the testlane on acceptance. */
+    messageId: varchar('message_id', { length: 255 }),
+    /** Drain lease. */
+    lockedAt: datetime('locked_at', { mode: 'date' }),
+    lockedBy: varchar('locked_by', { length: 64 }),
+    sentAt: datetime('sent_at', { mode: 'date' }),
+    /**
+     * Phase 4a: set when a DSN/complaint is correlated to this row.
+     * Soft bounces set these without suppressing; hard/complaint also suppress.
+     */
+    bouncedAt: datetime('bounced_at', { mode: 'date' }),
+    bounceType: mysqlEnum('bounce_type', [
+      'hard_bounce',
+      'soft_bounce',
+      'complaint',
+    ]),
+    ...timestamps,
+  },
+  (t) => ({
+    /** Drainer claim: WHERE status='queued' ORDER BY id LIMIT n (ULID = FIFO). */
+    statusIdIdx: index('em_status_id_idx').on(t.status, t.id),
+    /** Stale-lease reclaim: WHERE status='sending' AND locked_at < ?. */
+    statusLockedAtIdx: index('em_status_locked_at_idx').on(t.status, t.lockedAt),
+    /** Operator diagnosis + Phase 4 bounce reconciliation. */
+    toAddressIdx: index('em_to_address_idx').on(t.toAddress),
+    /** DSN Original-Message-ID → email_messages.message_id correlation. */
+    messageIdIdx: index('em_message_id_idx').on(t.messageId),
+    /** Phase 4b: inbound reply+token@ → email_messages.reply_token. */
+    replyTokenUnique: unique('em_reply_token_unique').on(t.replyToken),
+    /** "Show mail for this invitation / user", mirroring al_entity_idx. */
+    relatedIdx: index('em_related_idx').on(t.relatedEntityType, t.relatedEntityId),
+  }),
+)
+
+export type EmailMessage = typeof emailMessages.$inferSelect
+export type NewEmailMessage = typeof emailMessages.$inferInsert
+export type EmailMessageStatus = EmailMessage['status']
+
+export const emailSuppressions = mysqlTable(
+  'email_suppressions',
+  {
+    id: id(),
+    /** Stored lowercased and trimmed by the service — see normaliseEmail(). */
+    email: varchar('email', { length: 320 }).notNull(),
+    reason: mysqlEnum('reason', ['hard_bounce', 'complaint', 'manual']).notNull(),
+    notes: varchar('notes', { length: 500 }),
+    createdBy: varchar('created_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    emailUnique: unique('email_suppressions_email_unique').on(t.email),
+  }),
+)
+
+export type EmailSuppression = typeof emailSuppressions.$inferSelect
+export type NewEmailSuppression = typeof emailSuppressions.$inferInsert
+
+// ---------------------------------------------------------------------------
+// bulk_jobs / bulk_job_chunks (BUG-107 / BUG-123 / BUG-126)
+//
+// DB-backed queue for mutations that outlive the 15s client timeout
+// (TESTLANE_MUTATION_TIMEOUT_MS). Mirrors email_messages: atomic UPDATE…LIMIT
+// claim, stale-lease reclaim, no in-process setInterval. A job's `jobType`
+// is what the drain route dispatches on — one table, one drain route.
+//
+// projectId CASCADE: a job for a deleted project has no work left.
+// actorId SET NULL: users are not hard-deleted today, but match audit_log.
+// ready=0 holds an import_run row until the client has staged its chunks;
+// claim ignores those rows. progressPayload is shared and nullable — import
+// and rollback populate it; run/plan job types typically do not.
+// ---------------------------------------------------------------------------
+
+export const bulkJobs = mysqlTable(
+  'bulk_jobs',
+  {
+    id: id(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    actorId: varchar('actor_id', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    jobType: mysqlEnum('job_type', [
+      'run_create',
+      'run_duplicate',
+      'plan_set_cases',
+      'import_rollback',
+      'import_run',
+      'bulk_cases',
+      'bulk_add_to_run',
+      'project_delete',
+      'run_purge',
+      'automation_ingest',
+      'project_clone',
+      // PRJA-4345: a milestone report rendered in the background (services/milestone-report/runner.ts).
+      'milestone_report',
+    ]).notNull(),
+    /** Faithful serialization of the target service function's input. */
+    payload: json('payload').$type<Record<string, unknown>>().notNull(),
+    /** Optional live progress (processed/total, tallies). Null for run/plan jobs. */
+    progressPayload: json('progress_payload').$type<Record<string, unknown>>(),
+    status: mysqlEnum('status', ['queued', 'running', 'succeeded', 'failed'])
+      .notNull()
+      .default('queued'),
+    /**
+     * Import jobs start false until staged chunks are uploaded; every other
+     * job type inserts as true so the next drain can claim immediately.
+     */
+    ready: boolean('ready').notNull().default(true),
+    resultEntityId: varchar('result_entity_id', { length: 26 }),
+    attempts: int('attempts', { unsigned: true }).notNull().default(0),
+    lastError: text('last_error'),
+    lockedAt: datetime('locked_at', { mode: 'date' }),
+    lockedBy: varchar('locked_by', { length: 64 }),
+    startedAt: datetime('started_at', { mode: 'date' }),
+    finishedAt: datetime('finished_at', { mode: 'date' }),
+    ...timestamps,
+  },
+  (t) => ({
+    statusIdIdx: index('bj_status_id_idx').on(t.status, t.id),
+    statusLockedAtIdx: index('bj_status_locked_at_idx').on(t.status, t.lockedAt),
+    actorIdIdx: index('bj_actor_id_idx').on(t.actorId, t.id),
+    projectIdIdx: index('bj_project_id_idx').on(t.projectId, t.id),
+    /** Finished-job purge (BUG-190): `status IN (succeeded, failed) AND finished_at < …`. */
+    statusFinishedAtIdx: index('bj_status_finished_at_idx').on(t.status, t.finishedAt),
+  }),
+)
+
+export type BulkJob = typeof bulkJobs.$inferSelect
+export type NewBulkJob = typeof bulkJobs.$inferInsert
+export type BulkJobType = BulkJob['jobType']
+export type BulkJobStatus = BulkJob['status']
+
+export const bulkJobChunks = mysqlTable(
+  'bulk_job_chunks',
+  {
+    id: id(),
+    jobId: varchar('job_id', { length: 26 })
+      .notNull()
+      .references(() => bulkJobs.id, { onDelete: 'cascade' }),
+    chunkIndex: int('chunk_index', { unsigned: true }).notNull(),
+    payload: json('payload').$type<Record<string, unknown>>().notNull(),
+    /**
+     * `done` once the chunk's cases committed; written in the same transaction
+     * as the cases, so a restart never re-runs or loses a committed chunk (WI-41).
+     */
+    status: mysqlEnum('status', ['pending', 'done']).notNull().default('pending'),
+    /** What the chunk did: created ids, errors, totals. The report is built from these (WI-07). */
+    result: json('result').$type<Record<string, unknown>>(),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    jobChunkUnique: unique('bjc_job_chunk_unique').on(t.jobId, t.chunkIndex),
+  }),
+)
+
+export type BulkJobChunk = typeof bulkJobChunks.$inferSelect
+export type NewBulkJobChunk = typeof bulkJobChunks.$inferInsert
+
+// ---------------------------------------------------------------------------
+// milestone_reports (PRJA-4345: milestone report generation)
+//
+// One generated report: its milestone and runs (`config`), its state and its file. The row holds the report's state;
+// the `bulk_jobs` row (`milestone_report`) only runs it, so `bulk_job_id` has no FK (finished jobs are purged after
+// 14 days). The file lives in the attachment bucket under `object_key` for 7 days (`expires_at`); the
+// `milestone-reports.cleanup` scheduler job deletes it then and nulls the key, and deletes the row 90 days after
+// `created_at`. A deleted project's rows go by cascade; its objects go first (ProjectDeleteEngine).
+// ---------------------------------------------------------------------------
+
+export const MILESTONE_REPORT_FORMATS = ['pdf', 'docx', 'xlsx', 'csv', 'html'] as const
+export const MILESTONE_REPORT_STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled'] as const
+
+export const milestoneReports = mysqlTable(
+  'milestone_reports',
+  {
+    id: id(),
+    orgId: varchar('org_id', { length: 26 })
+      .notNull()
+      .references(() => organisations.id, { onDelete: 'cascade' }),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    milestoneId: varchar('milestone_id', { length: 26 }).references(() => milestones.id, { onDelete: 'set null' }),
+    /** Kept after the milestone is deleted. */
+    milestoneRef: varchar('milestone_ref', { length: 20 }).notNull(),
+    milestoneTitle: varchar('milestone_title', { length: 255 }).notNull(),
+    actorId: varchar('actor_id', { length: 26 }).references(() => users.id, { onDelete: 'set null' }),
+    /** No FK: bulk_jobs rows are purged after 14 days. */
+    bulkJobId: varchar('bulk_job_id', { length: 26 }),
+    format: mysqlEnum('format', MILESTONE_REPORT_FORMATS).notNull(),
+    status: mysqlEnum('status', MILESTONE_REPORT_STATUSES).notNull().default('queued'),
+    /** `{ runIds, options, timeZone }` as the request asked (options resolved). */
+    config: json('config').$type<Record<string, unknown>>().notNull(),
+    runCount: int('run_count', { unsigned: true }).notNull().default(0),
+    /** Run cases written so far, and in all (after the filter). */
+    processed: int('processed', { unsigned: true }).notNull().default(0),
+    total: int('total', { unsigned: true }).notNull().default(0),
+    objectKey: varchar('object_key', { length: 512 }),
+    fileName: varchar('file_name', { length: 255 }).notNull(),
+    contentType: varchar('content_type', { length: 100 }),
+    byteSize: bigint('byte_size', { mode: 'number', unsigned: true }),
+    error: varchar('error', { length: 500 }),
+    cancelRequestedAt: datetime('cancel_requested_at', { mode: 'date' }),
+    cancelRequestedBy: varchar('cancel_requested_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    startedAt: datetime('started_at', { mode: 'date' }),
+    finishedAt: datetime('finished_at', { mode: 'date' }),
+    expiresAt: datetime('expires_at', { mode: 'date' }),
+    ...timestamps,
+  },
+  (t) => ({
+    projectCreatedIdx: index('mr_project_created_idx').on(t.projectId, t.createdAt, t.id),
+    actorProjectStatusIdx: index('mr_actor_project_status_idx').on(t.actorId, t.projectId, t.status),
+    statusExpiresIdx: index('mr_status_expires_idx').on(t.status, t.expiresAt),
+  }),
+)
+
+export type MilestoneReport = typeof milestoneReports.$inferSelect
+export type NewMilestoneReport = typeof milestoneReports.$inferInsert
+export type MilestoneReportFormat = MilestoneReport['format']
+export type MilestoneReportStatus = MilestoneReport['status']
+
+/**
+ * BUG-346: the cases an `import_run` created, one row each, written with the cases; the rollback reads them. Kept
+ * out of `progress_payload` so a large import doesn't rewrite a growing id list after every chunk or page. Goes with
+ * the job (FK cascade, the 14-day purge). No FK on `case_id`: the rollback skips a case that is gone.
+ */
+export const importCreatedCases = mysqlTable(
+  'import_created_cases',
+  {
+    jobId: varchar('job_id', { length: 26 })
+      .notNull()
+      .references(() => bulkJobs.id, { onDelete: 'cascade' }),
+    caseId: varchar('case_id', { length: 26 }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.jobId, t.caseId] }),
+  }),
+)
+
+export type ImportCreatedCase = typeof importCreatedCases.$inferSelect
+
+/**
+ * BUG-466 (part 2, D2): the test plans, milestones, requirements and defects a Testiny `import_run` created, one row
+ * each, written right after each create; the rollback removes them and a running import holds its plans and milestones.
+ * Never the ones it matched by Testiny id or reused by Jira key. Kept out of `progress_payload` (as `import_created_cases`)
+ * so a large import doesn't rewrite a growing id list after every page. Goes with the job (FK cascade, the 14-day purge).
+ * No FK on `entity_id`: people can remove these rows, and the rollback skips one that is gone.
+ */
+export const importCreatedEntities = mysqlTable(
+  'import_created_entities',
+  {
+    jobId: varchar('job_id', { length: 26 })
+      .notNull()
+      .references(() => bulkJobs.id, { onDelete: 'cascade' }),
+    kind: mysqlEnum('kind', ['plan', 'milestone', 'requirement', 'defect']).notNull(),
+    entityId: varchar('entity_id', { length: 26 }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.jobId, t.kind, t.entityId] }),
+    entityIdx: index('ice_entity_idx').on(t.entityId),
+  }),
+)
+
+export type ImportCreatedEntity = typeof importCreatedEntities.$inferSelect
+
+// ---------------------------------------------------------------------------
+// notifications (F8)
+//
+// Server-kept notifications, one row per user per event, read state per row.
+// Written when a background job finishes for good or a server export is
+// ready; never for queued, running or retried work. Kept 90 days: each insert
+// deletes that user's older rows (no scheduler). The unique bulk_job_id makes
+// a drain retry or race unable to write a second row for one job.
+// ---------------------------------------------------------------------------
+
+/** Small, bounded fields only; never a job's payload or progress whole. */
+export type NotificationPayload = {
+  jobId?: string
+  jobType?: string
+  action?: string
+  projectKey?: string
+  /** Run or plan ref (RUN-0004, PLAN-0002) the notification links to. */
+  entityKey?: string
+  /** BUG-231: a copy, move or rollback job's result: the project key and, when known, the folder. */
+  resultProjectKey?: string
+  resultFolderId?: string
+  processed?: number
+  total?: number
+  errorCount?: number
+  /** First 300 characters of the job's last_error. */
+  error?: string
+  fileName?: string
+  artifactId?: string
+  /** PRJA-4345: the milestone report a notification is about, its format and when its file expires (ISO). */
+  milestoneReportId?: string
+  format?: string
+  expiresAt?: string
+}
+
+export const notifications = mysqlTable(
+  'notifications',
+  {
+    id: id(),
+    userId: varchar('user_id', { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    projectId: varchar('project_id', { length: 26 }).references(() => projects.id, {
+      onDelete: 'cascade',
+    }),
+    type: mysqlEnum('type', ['job_succeeded', 'job_failed', 'export_ready']).notNull(),
+    title: varchar('title', { length: 255 }).notNull(),
+    /** No foreign key: the notification outlives any later bulk_jobs cleanup. */
+    bulkJobId: varchar('bulk_job_id', { length: 26 }),
+    payload: json('payload').$type<NotificationPayload>().notNull(),
+    readAt: datetime('read_at', { mode: 'date' }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    userReadIdx: index('ntf_user_read_idx').on(t.userId, t.readAt, t.id),
+    userCreatedIdx: index('ntf_user_created_idx').on(t.userId, t.createdAt),
+    bulkJobUnique: unique('ntf_bulk_job_unique').on(t.bulkJobId),
+  }),
+)
+
+export type Notification = typeof notifications.$inferSelect
+export type NewNotification = typeof notifications.$inferInsert
+export type NotificationType = Notification['type']
+
+// ---------------------------------------------------------------------------
+// support_tickets, support_events, support_links, support_pauses
+//   N-WI-22 (support tickets in Testlane, without the AI). A user reports an issue
+//   from inside Testlane; support staff (users.support_tier) work it.
+//
+//   These tables stand alone on purpose, so the feature can split out into its
+//   own product later (N-WI-25): a ticket's link to a Testlane record goes through
+//   `support_links` (no FK to the record), and the ticket keeps the reporter's
+//   name and email, so it can later come from email with no Testlane user.
+//   States, transitions, priorities and the SLA rules live in
+//   src/support/contract.ts and src/support/business-time.ts.
+//   `support_tickets.number` is the global `SUP-<n>` reference (ref_counters is
+//   per project, so it can't hold it).
+// ---------------------------------------------------------------------------
+
+export const supportTickets = mysqlTable(
+  'support_tickets',
+  {
+    id: id(),
+    /** `SUP-<number>`; global, assigned by MySQL. */
+    number: int('number').notNull().autoincrement(),
+    orgId: varchar('org_id', { length: 26 }).references(() => organisations.id, { onDelete: 'set null' }),
+    /** Where it was reported from; grants no access. */
+    projectId: varchar('project_id', { length: 26 }).references(() => projects.id, { onDelete: 'set null' }),
+    reporterUserId: varchar('reporter_user_id', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** Copied at creation, so the ticket outlives the user (and can later come from email). */
+    reporterName: varchar('reporter_name', { length: 255 }).notNull(),
+    reporterEmail: varchar('reporter_email', { length: 320 }).notNull(),
+    source: mysqlEnum('source', ['testlane', 'email']).notNull().default('testlane'),
+    summary: varchar('summary', { length: 200 }).notNull(),
+    description: text('description').notNull(),
+    kind: mysqlEnum('kind', TICKET_KINDS).notNull(),
+    urgency: mysqlEnum('urgency', URGENCIES).notNull(),
+    impact: mysqlEnum('impact', IMPACTS).notNull().default('one_user'),
+    priority: mysqlEnum('priority', PRIORITIES).notNull(),
+    priorityOverridden: boolean('priority_overridden').notNull().default(false),
+    state: mysqlEnum('state', TICKET_STATES).notNull().default('new'),
+    waitingReason: mysqlEnum('waiting_reason', WAITING_REASONS),
+    tier: mysqlEnum('tier', SUPPORT_TIERS).notNull().default('sda'),
+    /** A SUPPORT_CATEGORIES key (fixed list in src/support/contract.ts; Noel, 2026-11-25). */
+    category: varchar('category', { length: 100 }).$type<SupportCategory>(),
+    /** A SUPPORT_SUBCATEGORIES key. */
+    subcategory: varchar('subcategory', { length: 100 }).$type<SupportSubcategory>(),
+    tags: json('tags').$type<string[]>().notNull(),
+    assigneeUserId: varchar('assignee_user_id', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** SupportContextV1, sanitised by the server (sanitiseSupportContext) before it is stored. */
+    context: json('context').$type<SupportContextV1>(),
+    firstResponseDueAt: datetime('first_response_due_at', { mode: 'date' }),
+    firstRespondedAt: datetime('first_responded_at', { mode: 'date' }),
+    /** Moves later by the business minutes of each closed pause (recomputed when the pause ends). */
+    resolutionDueAt: datetime('resolution_due_at', { mode: 'date' }),
+    /**
+     * Minutes from creation to the original resolution due time, in the target's own measure: business minutes for
+     * P2-P4, calendar minutes for P1 (the calendar clock; Noel, 2026-11-25); null for P5 (no target).
+     */
+    resolutionTargetMinutes: int('resolution_target_minutes'),
+    resolvedAt: datetime('resolved_at', { mode: 'date' }),
+    closedAt: datetime('closed_at', { mode: 'date' }),
+    cancelledAt: datetime('cancelled_at', { mode: 'date' }),
+    lastPublicBy: mysqlEnum('last_public_by', ['reporter', 'staff']),
+    lastPublicAt: datetime('last_public_at', { mode: 'date' }),
+    reporterSeenAt: datetime('reporter_seen_at', { mode: 'date' }),
+    reopenedCount: int('reopened_count').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => ({
+    numberUnique: unique('support_tickets_number_unique').on(t.number),
+    statePriorityIdx: index('support_tickets_state_priority_idx').on(t.state, t.priority),
+    assigneeStateIdx: index('support_tickets_assignee_state_idx').on(t.assigneeUserId, t.state),
+    orgCreatedIdx: index('support_tickets_org_created_idx').on(t.orgId, t.createdAt),
+    reporterCreatedIdx: index('support_tickets_reporter_created_idx').on(t.reporterUserId, t.createdAt),
+    stateResolvedIdx: index('support_tickets_state_resolved_idx').on(t.state, t.resolvedAt),
+  }),
+)
+
+export type SupportTicketRow = typeof supportTickets.$inferSelect
+export type NewSupportTicketRow = typeof supportTickets.$inferInsert
+
+export const supportEvents = mysqlTable(
+  'support_events',
+  {
+    id: id(),
+    ticketId: varchar('ticket_id', { length: 26 })
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    kind: mysqlEnum('kind', TICKET_EVENT_KINDS).notNull(),
+    visibility: mysqlEnum('visibility', ['public', 'internal']).notNull(),
+    actorKind: mysqlEnum('actor_kind', ['reporter', 'staff', 'system']).notNull(),
+    actorUserId: varchar('actor_user_id', { length: 26 }).references(() => users.id, { onDelete: 'set null' }),
+    /** Copied when the event is written, so it survives the user. */
+    actorName: varchar('actor_name', { length: 255 }).notNull(),
+    body: mediumtext('body'),
+    field: varchar('field', { length: 50 }),
+    oldValue: json('old_value'),
+    newValue: json('new_value'),
+    /** On an `rca` row: the `rca_draft` event it published. */
+    approvedEventId: varchar('approved_event_id', { length: 26 }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    ticketCreatedIdx: index('support_events_ticket_created_idx').on(t.ticketId, t.createdAt),
+  }),
+)
+
+export type SupportEventRow = typeof supportEvents.$inferSelect
+export type NewSupportEventRow = typeof supportEvents.$inferInsert
+
+export const supportLinks = mysqlTable(
+  'support_links',
+  {
+    id: id(),
+    ticketId: varchar('ticket_id', { length: 26 })
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    kind: mysqlEnum('kind', TICKET_LINK_KINDS).notNull(),
+    targetType: mysqlEnum('target_type', TICKET_LINK_TARGET_TYPES).notNull(),
+    targetId: varchar('target_id', { length: 64 }),
+    /** `DP`, `TR-12`, `TESTLANE-123`, `SUP-4`. */
+    targetKey: varchar('target_key', { length: 64 }).notNull(),
+    /** No FK: a link survives its project. */
+    projectId: varchar('project_id', { length: 26 }),
+    relation: mysqlEnum('relation', TICKET_LINK_RELATIONS).notNull().default('related'),
+    createdBy: varchar('created_by', { length: 26 }).references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    targetUnique: unique('support_links_target_unique').on(t.ticketId, t.kind, t.targetType, t.targetKey),
+  }),
+)
+
+export type SupportLinkRow = typeof supportLinks.$inferSelect
+export type NewSupportLinkRow = typeof supportLinks.$inferInsert
+
+export const supportPauses = mysqlTable(
+  'support_pauses',
+  {
+    id: id(),
+    ticketId: varchar('ticket_id', { length: 26 })
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    /** `reporter`, `jira`, `release`: a pausing waiting reason; `resolved`: the Resolved interval (a reopen ends it). */
+    reason: mysqlEnum('reason', SUPPORT_PAUSE_REASONS).notNull(),
+    startedAt: datetime('started_at', { mode: 'date' }).notNull(),
+    endedAt: datetime('ended_at', { mode: 'date' }),
+    startedBy: varchar('started_by', { length: 26 }).references(() => users.id, { onDelete: 'set null' }),
+    endedBy: varchar('ended_by', { length: 26 }).references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => ({
+    ticketStartedIdx: index('support_pauses_ticket_started_idx').on(t.ticketId, t.startedAt),
+  }),
+)
+
+export type SupportPauseRow = typeof supportPauses.$inferSelect
+export type NewSupportPauseRow = typeof supportPauses.$inferInsert
+
+// ---------------------------------------------------------------------------
+// import_reports / import_report_errors (BUG-122b)
+//
+// Durable per-import failure report. Records success, partial, and full
+// failure so Admin → Import history is a complete attempt list, not only
+// the bad ones. Row-level detail matches the client CSV export.
+// Retention is hybrid: 14-day expiry AND a 256 MiB stored-bytes cap
+// (oldest-first). Cleanup is a shared-secret scheduled route, same pattern
+// as bulk_jobs drain / recycle-bin purge — no in-process timer.
+// ---------------------------------------------------------------------------
+
+export const importReports = mysqlTable(
+  'import_reports',
+  {
+    id: id(),
+    importSessionId: varchar('import_session_id', { length: 26 }).notNull(),
+    projectId: varchar('project_id', { length: 26 })
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    actorId: varchar('actor_id', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    jobId: varchar('job_id', { length: 26 }),
+    /** WI-141: `completed_with_warnings` is a Testiny import whose only report rows are warnings. */
+    outcome: mysqlEnum('outcome', ['success', 'completed_with_warnings', 'partial', 'failed']).notNull(),
+    createdCount: int('created_count', { unsigned: true }).notNull().default(0),
+    errorRowCount: int('error_row_count', { unsigned: true }).notNull().default(0),
+    /** BUG-349: the import's own warning total (a Testiny import keeps only the first 1,000 warning rows). */
+    warningCount: int('warning_count', { unsigned: true }).notNull().default(0),
+    /** BUG-349: cases a re-run updated (a Testiny import); 0 for a CSV import, which only creates. */
+    updatedCount: int('updated_count', { unsigned: true }).notNull().default(0),
+    rawErrorCount: int('raw_error_count', { unsigned: true }).notNull().default(0),
+    folderCount: int('folder_count', { unsigned: true }).notNull().default(0),
+    totalSteps: int('total_steps', { unsigned: true }).notNull().default(0),
+    fallbackRowCount: int('fallback_row_count', { unsigned: true }).notNull().default(0),
+    sourceRowCount: int('source_row_count', { unsigned: true }),
+    reportBytes: int('report_bytes', { unsigned: true }).notNull().default(0),
+    ...timestamps,
+  },
+  (t) => ({
+    sessionUnique: unique('import_reports_session_unique').on(t.importSessionId),
+    createdAtIdx: index('ir_created_at_idx').on(t.createdAt),
+    projectIdIdx: index('ir_project_id_idx').on(t.projectId),
+  }),
+)
+
+export type ImportReport = typeof importReports.$inferSelect
+export type NewImportReport = typeof importReports.$inferInsert
+export type ImportReportOutcome = ImportReport['outcome']
+
+export const importReportErrors = mysqlTable(
+  'import_report_errors',
+  {
+    id: id(),
+    reportId: varchar('report_id', { length: 26 })
+      .notNull()
+      .references(() => importReports.id, { onDelete: 'cascade' }),
+    rowNumber: int('row_number', { unsigned: true }).notNull(),
+    title: text('title'),
+    folder: text('folder'),
+    externalId: text('external_id'),
+    message: text('message').notNull(),
+  },
+  (t) => ({
+    reportIdIdx: index('ire_report_id_idx').on(t.reportId),
+  }),
+)
+
+export type ImportReportError = typeof importReportErrors.$inferSelect
+export type NewImportReportError = typeof importReportErrors.$inferInsert
+
+// ---------------------------------------------------------------------------
+// email_replies (Mail Phase 4b — log-only)
+//
+// Captured human replies correlated via reply+<token>@. No auto-action on
+// cases/defects/runs — body is stored for admin review only.
+// ---------------------------------------------------------------------------
+
+export const emailReplies = mysqlTable(
+  'email_replies',
+  {
+    id: id(),
+    emailMessageId: varchar('email_message_id', { length: 26 })
+      .notNull()
+      .references(() => emailMessages.id, { onDelete: 'cascade' }),
+    /** Stored lowercased. */
+    fromAddress: varchar('from_address', { length: 320 }).notNull(),
+    subject: varchar('subject', { length: 998 }).notNull(),
+    /** Plain text only, length-capped in ReplyService (REPLY_BODY_TEXT_MAX). */
+    bodyText: text('body_text').notNull(),
+    receivedAt: datetime('received_at', { mode: 'date' }).notNull(),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    messageIdx: index('er_email_message_id_idx').on(t.emailMessageId),
+    receivedAtIdx: index('er_received_at_idx').on(t.receivedAt),
+  }),
+)
+
+export type EmailReply = typeof emailReplies.$inferSelect
+export type NewEmailReply = typeof emailReplies.$inferInsert
+
+// ---------------------------------------------------------------------------
+// mail_settings (Mail task-02)
+//
+// One row per organisation, enforced by mail_settings_org_unique. Nullable
+// transport fields deliberately mean "fall back to the matching environment
+// value"; enabled=false falls back to the environment for the whole config.
+// SMTP passwords are AES-256-GCM ciphertext only — plaintext never reaches DB.
+// ---------------------------------------------------------------------------
+
+export const mailSettings = mysqlTable(
+  'mail_settings',
+  {
+    id: id(),
+    orgId: varchar('org_id', { length: 26 })
+      .notNull()
+      .references(() => organisations.id, { onDelete: 'cascade' }),
+    host: varchar('host', { length: 255 }),
+    port: int('port', { unsigned: true }),
+    encryption: mysqlEnum('encryption', ['none', 'tls', 'starttls']),
+    fromAddress: varchar('from_address', { length: 320 }),
+    replyTo: varchar('reply_to', { length: 320 }),
+    enabled: boolean('enabled').notNull().default(false),
+    passwordCiphertext: text('password_ciphertext'),
+    smtpUser: varchar('smtp_user', { length: 320 }),
+    updatedBy: varchar('updated_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (t) => ({
+    orgUnique: unique('mail_settings_org_unique').on(t.orgId),
+  }),
+)
+
+export type MailSettings = typeof mailSettings.$inferSelect
+export type NewMailSettings = typeof mailSettings.$inferInsert
+
+// ---------------------------------------------------------------------------
+// email_template_overrides (Mail Phase 5 task-02)
+//
+// One row per organisation per template key, enforced by
+// email_template_overrides_org_template_unique. Nullable subject/body fields
+// mean "fall back to the hardcoded template default". This table stores
+// admin-customized subject and body text overrides for each email template.
+// ---------------------------------------------------------------------------
+export const emailTemplateOverrides = mysqlTable(
+  'email_template_overrides',
+  {
+    id: id(),
+    orgId: varchar('org_id', { length: 26 })
+      .notNull()
+      .references(() => organisations.id, { onDelete: 'cascade' }),
+    templateKey: mysqlEnum('template_key', [
+      'auth.invite',
+      'auth.invite-sso',
+      'auth.password_reset',
+      'auth.password_changed',
+      'auth.password_expiry_warning',
+      'auth.account_disabled',
+      'report.share',
+    ]).notNull(),
+    customSubject: varchar('custom_subject', { length: 500 }),
+    customBody: text('custom_body'),
+    updatedBy: varchar('updated_by', { length: 26 }).references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (t) => ({
+    orgTemplateUnique: unique('email_template_overrides_org_template_unique').on(
+      t.orgId,
+      t.templateKey,
+    ),
+  }),
+)
+
+export type EmailTemplateOverrides = typeof emailTemplateOverrides.$inferSelect
+export type NewEmailTemplateOverrides = typeof emailTemplateOverrides.$inferInsert
+
+// ---------------------------------------------------------------------------
+// auth_tokens (Mail Phase 2)
+//
+// Hashed single-use tokens for invitation acceptance and password reset.
+// The raw token is emailed / linked; only sha256(token) is stored. This is
+// not a password — sha256 is sufficient; do not use bcrypt's cost factor.
+// Do not reuse report_shares.token (unguessable public share token, stored
+// plaintext) — these tokens gate authentication.
+// ---------------------------------------------------------------------------
+
+export const authTokens = mysqlTable(
+  'auth_tokens',
+  {
+    id: id(),
+    userId: varchar('user_id', { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** sha256 hex of the raw token. Never store the raw value. */
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    purpose: mysqlEnum('purpose', ['invite', 'password_reset']).notNull(),
+    expiresAt: datetime('expires_at', { mode: 'date' }).notNull(),
+    /** Null = unused. First successful consumption stamps this; reuse fails. */
+    usedAt: datetime('used_at', { mode: 'date' }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    userPurposeIdx: index('auth_tokens_user_purpose_idx').on(t.userId, t.purpose),
+    tokenHashUnique: unique('auth_tokens_token_hash_unique').on(t.tokenHash),
+  }),
+)
+
+export type AuthToken = typeof authTokens.$inferSelect
+export type NewAuthToken = typeof authTokens.$inferInsert
+export type AuthTokenPurpose = AuthToken['purpose']
+
+/**
+ * WI-139: a user's own sign-in email change, pending until the link mailed to the new address is
+ * confirmed (24 hours, single use). Kept apart from `auth_tokens`, whose every purpose sets a password.
+ */
+export const emailChangeRequests = mysqlTable(
+  'email_change_requests',
+  {
+    id: id(),
+    userId: varchar('user_id', { length: 26 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Trimmed and lowercased. */
+    newEmail: varchar('new_email', { length: 255 }).notNull(),
+    /** sha256 hex of the raw token. Never store the raw value. */
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    expiresAt: datetime('expires_at', { mode: 'date' }).notNull(),
+    /** Null = unused; a confirm stamps it. A newer request or an admin change ends it by moving `expires_at` back. */
+    usedAt: datetime('used_at', { mode: 'date' }),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    userIdx: index('email_change_requests_user_idx').on(t.userId),
+    tokenHashUnique: unique('email_change_requests_token_hash_unique').on(t.tokenHash),
+  }),
+)
+
+export type EmailChangeRequest = typeof emailChangeRequests.$inferSelect
+
+/**
+ * scheduler_jobs — one row per background job the scheduler tick runs
+ * (WI-08, WI-09, WI-10). POST /api/scheduler/tick creates missing rows with
+ * INSERT IGNORE, claims due jobs with a conditional UPDATE on the database's
+ * UTC clock (lease_until is the lock), and records each finish here.
+ * Keys come from packages/db/src/scheduler/jobs.ts.
+ */
+export const schedulerJobs = mysqlTable('scheduler_jobs', {
+  jobKey: varchar('job_key', { length: 64 }).primaryKey(),
+  lastStartedAt: datetime('last_started_at', { mode: 'date' }),
+  lastFinishedAt: datetime('last_finished_at', { mode: 'date' }),
+  lastStatus: mysqlEnum('last_status', ['ok', 'error', 'skipped']),
+  lastError: varchar('last_error', { length: 1000 }),
+  lastResult: json('last_result').$type<unknown>(),
+  leaseUntil: datetime('lease_until', { mode: 'date' }),
+  updatedAt: timestamp('updated_at', { mode: 'date' }).notNull().defaultNow().onUpdateNow(),
+})
+
+export type SchedulerJob = typeof schedulerJobs.$inferSelect
+export type SchedulerJobStatus = NonNullable<SchedulerJob['lastStatus']>
+
+export const mailSettingsRelations = relations(mailSettings, ({ one }) => ({
+  organisation: one(organisations, {
+    fields: [mailSettings.orgId],
+    references: [organisations.id],
+  }),
+  updatedBy: one(users, {
+    fields: [mailSettings.updatedBy],
+    references: [users.id],
+  }),
+}))
+
+export const emailTemplateOverridesRelations = relations(
+  emailTemplateOverrides,
+  ({ one }) => ({
+    organisation: one(organisations, {
+      fields: [emailTemplateOverrides.orgId],
+      references: [organisations.id],
+    }),
+    updatedBy: one(users, {
+      fields: [emailTemplateOverrides.updatedBy],
+      references: [users.id],
+    }),
+  }),
+)
+
+// ---------------------------------------------------------------------------
+// help_pages, help_assets, help_sync_log
+//   N-WI-12 (Help page: the user guide, step-by-steps and videos inside Testlane,
+//   from BookStack). Testlane's own copy of the Testlane book's pages tagged
+//   `testlane-help`, refreshed by the `help.bookstack-sync` scheduler job and a
+//   Super Admin's "Sync now" (services/HelpService.ts). Help reads only these
+//   tables and S3, never BookStack.
+//
+//   Platform-wide on purpose: every signed-in user of every org reads the same
+//   Help, so there is no org or project column (not a cross-org leak).
+//   `help_pages` also has a FULLTEXT index on (title, body),
+//   `help_pages_search_idx`, declared in 0094_help_content.sql only (drizzle's
+//   MySQL core has no FULLTEXT index builder); search uses MATCH … AGAINST.
+// ---------------------------------------------------------------------------
+
+/** A `testlane-help` tag value: what kind of Help page it is. */
+export type HelpPageKind = 'guide' | 'steps' | 'video'
+
+export const helpPages = mysqlTable(
+  'help_pages',
+  {
+    id: id(),
+    bookstackPageId: int('bookstack_page_id').notNull(),
+    /** Null for a page at the top of the book, outside any chapter. */
+    chapterName: varchar('chapter_name', { length: 255 }),
+    chapterPriority: int('chapter_priority').notNull().default(0),
+    priority: int('priority').notNull().default(0),
+    title: varchar('title', { length: 255 }).notNull(),
+    /** BookStack's page slug (unique within the book). */
+    slug: varchar('slug', { length: 255 }).notNull(),
+    kind: varchar('kind', { length: 10 }).$type<HelpPageKind>().notNull(),
+    /** `testlane-screen` tag values: `ModuleSlug`s (apps/web/src/fresh/lib/project-routes.ts). */
+    screens: json('screens').$type<string[]>().notNull(),
+    /** The page's markdown export reduced to the safe subset (src/help/reduce-markdown.ts). */
+    body: longtext('body').notNull(),
+    bookstackUpdatedAt: datetime('bookstack_updated_at', { mode: 'date' }).notNull(),
+    syncedAt: timestamp('synced_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    bookstackPageUnique: unique('help_pages_bookstack_page_id_unique').on(t.bookstackPageId),
+    slugUnique: unique('help_pages_slug_unique').on(t.slug),
+  }),
+)
+
+export type HelpPageRow = typeof helpPages.$inferSelect
+export type NewHelpPageRow = typeof helpPages.$inferInsert
+
+/** `image`: a BookStack gallery image; `attachment`: an MP4 attachment (its `.vtt` rides on the same row). */
+export type HelpAssetSource = 'image' | 'attachment'
+
+export const helpAssets = mysqlTable(
+  'help_assets',
+  {
+    id: id(),
+    pageId: varchar('page_id', { length: 26 })
+      .notNull()
+      .references(() => helpPages.id, { onDelete: 'cascade' }),
+    sourceType: varchar('source_type', { length: 12 }).$type<HelpAssetSource>().notNull(),
+    bookstackId: int('bookstack_id').notNull(),
+    name: varchar('name', { length: 255 }).notNull(),
+    s3Key: varchar('s3_key', { length: 512 }).notNull(),
+    contentType: varchar('content_type', { length: 255 }).notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull().default(0),
+    bookstackUpdatedAt: datetime('bookstack_updated_at', { mode: 'date' }).notNull(),
+    /** A video's captions: the page's `.vtt` attachment with the same base name. */
+    captionsBookstackId: int('captions_bookstack_id'),
+    captionsS3Key: varchar('captions_s3_key', { length: 512 }),
+    captionsUpdatedAt: datetime('captions_updated_at', { mode: 'date' }),
+    syncedAt: timestamp('synced_at', { mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => ({
+    sourceUnique: unique('help_assets_source_unique').on(t.sourceType, t.bookstackId),
+    pageIdx: index('help_assets_page_idx').on(t.pageId),
+  }),
+)
+
+export type HelpAssetRow = typeof helpAssets.$inferSelect
+export type NewHelpAssetRow = typeof helpAssets.$inferInsert
+
+export type HelpSyncOutcome = 'ok' | 'partial' | 'failed' | 'not_configured'
+
+export const helpSyncLog = mysqlTable(
+  'help_sync_log',
+  {
+    id: id(),
+    /** `scheduler` or `manual` (a Super Admin's Sync now). */
+    startedVia: varchar('started_via', { length: 12 }).$type<'scheduler' | 'manual'>().notNull(),
+    startedBy: varchar('started_by', { length: 26 }).references(() => users.id, { onDelete: 'set null' }),
+    startedAt: timestamp('started_at', { mode: 'date' }).notNull().defaultNow(),
+    finishedAt: datetime('finished_at', { mode: 'date' }),
+    /** Null while the sync runs. */
+    outcome: varchar('outcome', { length: 20 }).$type<HelpSyncOutcome>(),
+    pagesAdded: int('pages_added').notNull().default(0),
+    pagesUpdated: int('pages_updated').notNull().default(0),
+    pagesRemoved: int('pages_removed').notNull().default(0),
+    pagesUnchanged: int('pages_unchanged').notNull().default(0),
+    assetsCopied: int('assets_copied').notNull().default(0),
+    assetsRemoved: int('assets_removed').notNull().default(0),
+    /** Why a sync failed (env variable names, never values). */
+    message: varchar('message', { length: 1000 }),
+    warnings: json('warnings').$type<string[]>(),
+  },
+  (t) => ({
+    startedIdx: index('help_sync_log_started_idx').on(t.startedAt),
+  }),
+)
+
+export type HelpSyncLogRow = typeof helpSyncLog.$inferSelect

@@ -1,0 +1,2 @@
+ALTER TABLE `users` ADD `active_org_id` varchar(26);--> statement-breakpoint
+ALTER TABLE `users` ADD CONSTRAINT `users_active_org_id_organisations_id_fk` FOREIGN KEY (`active_org_id`) REFERENCES `organisations`(`id`) ON DELETE set null ON UPDATE no action;

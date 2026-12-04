@@ -1,0 +1,26 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+AUTH-001 — Logged-out visit to any app route redirects to login with callbackUrl,02 - Login and Auth Session,No active session (clear cookies),1. Navigate directly to /DP/testruns/tr/00001,Redirected to /login?callbackUrl=%2FDP%2Ftestruns%2Ftr%2F00001.,High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-002 — Successful sign-in redirects to the callback URL,02 - Login and Auth Session,Logged out; a seeded user account,"1. Visit /DP/testcases while logged out → redirected to /login?callbackUrl=/DP/testcases
+2. Sign in with valid credentials","Redirects back to /DP/testcases, not to the default dashboard.",High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-003 — Sign-in with no callbackUrl falls back to default project dashboard,02 - Login and Auth Session,Logged out,"1. Navigate directly to /login (no callbackUrl param)
+2. Sign in with valid credentials","Lands on /DP/dashboard (DEFAULT_PROJECT_KEY fallback), regardless of which project was last active — VF-14 candidate 3, disclosed as unfixed.",High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-004 — Wrong password shows inline error without redirecting,02 - Login and Auth Session,Logged out; a known valid email with an intentionally wrong password,"1. Go to /login
+2. Enter a valid seed email with an incorrect password
+3. Submit",Inline error message displayed on the login form; page does not navigate away from /login.,High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-005 — callbackUrl is sanitized against open-redirect (cross-origin/absolute URL rejected),02 - Login and Auth Session,Logged out,"1. Navigate to /login?callbackUrl=https://evil.example.com/phish
+2. Sign in with valid credentials","Sign-in does not redirect to the external URL — callbackUrl is sanitized to a same-origin relative path (GLOB-19, confirmed real/resolved).",High,Regression,AUTH;regression-suite-2026-09-05,
+"AUTH-006 — Unauthenticated API request returns JSON 401, not an HTML redirect",02 - Login and Auth Session,No session cookie,"1. Send GET /api/projects with no auth cookie, without following redirects
+2. Repeat for GET /api/admin/roles, GET /api/custom-fields, GET /api/users, GET /api/projects/:id/cases?limit=5","Every call returns 401 with body {""error"":{""code"":""UNAUTHORIZED"",""message"":""No active session""}} — not a 307 redirect to /login.",High,Regression,AUTH;known-gap;regression-suite-2026-09-05,BUG-48
+AUTH-007 — Unauthenticated request to an exempt API path is unaffected,02 - Login and Auth Session,No session cookie,"1. GET /api/health
+2. GET /api/runs (no session)
+3. GET /api/share/reports/not-a-real-token",/api/health → 200 always. /api/runs → 401 JSON. /api/share/reports/not-a-real-token → 404 SHARE_NOT_FOUND. None redirect to /login.,High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-008 — /:key/login no longer exists; /login is the only login route,02 - Login and Auth Session,Logged out,1. Navigate to /DP/login,"The dead /:projectKey/login redirect-only route was removed entirely (GLOB-16, confirmed real/resolved) — should 404, not silently redirect.",High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-009 — Sign out returns to login and clears session,02 - Login and Auth Session,Logged in,"1. Open the top-bar user menu; confirm it shows name/email/role
+2. Click Sign Out
+3. Attempt to navigate back to /DP/dashboard via browser back button",Sign-out lands on /login; browser back to /DP/dashboard redirects to /login?callbackUrl=... (session actually invalidated).,High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-010 — SSO button is a disabled placeholder,02 - Login and Auth Session,Logged out,"1. Load /login
+2. Click the SSO button","Button is visually a placeholder (disabled or ""Coming soon""); clicking it does not navigate or attempt any auth flow.",High,Regression,AUTH;regression-suite-2026-09-05,
+AUTH-011 — Password change does not invalidate existing JWT sessions,02 - Login and Auth Session,Logged in as admin; a second seed user session already active elsewhere,"1. As admin, regenerate the second user's password
+2. In the second user's already-open session, perform any authenticated action","The already-issued JWT session remains valid and the action succeeds — documented limitation (JWT sessions are not invalidated on password change), not a bug.
+
+---",High,Regression,AUTH;destructive;regression-suite-2026-09-05,

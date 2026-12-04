@@ -1,17 +1,22 @@
 'use client'
 
-import { Check, ChevronLeft, ChevronRight, GripVertical, Info, Pencil, Trash2, X } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { Check, GripVertical, Info, Lock, Pencil, Trash2, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { DialogResizeHandles, useDialog } from '@/fresh/components/useDialog'
+import type { AdminUserStatus } from '@/fresh/data/demo-model'
 
 /* ── Primitives ── */
 
 export function AdminSection({
   icon,
   title,
+  comingSoon = false,
   children,
 }: {
   icon: ReactNode
   title: string
+  /** Whole section shown but disabled, with the "Coming soon" badge in its header (WI-22). */
+  comingSoon?: boolean
   children: ReactNode
 }) {
   return (
@@ -19,10 +24,41 @@ export function AdminSection({
       <div className="admin-section-hd">
         <span className="admin-section-icon">{icon}</span>
         <h2 className="admin-section-title">{title}</h2>
+        {comingSoon ? <AdminComingSoonBadge /> : null}
       </div>
       <div className="admin-section-div" />
-      <div className="admin-section-body">{children}</div>
+      <div className="admin-section-body">
+        {comingSoon ? <AdminComingSoon badge={false}>{children}</AdminComingSoon> : children}
+      </div>
     </section>
+  )
+}
+
+export function AdminComingSoonBadge() {
+  return <span className="admin-soon">Coming soon</span>
+}
+
+/**
+ * WI-22: something that doesn't work yet is shown but disabled — greyed, unreachable by mouse
+ * and keyboard (`inert`), with a "Coming soon" badge beside it unless the caller puts the badge
+ * elsewhere (a section header). `inline` keeps a single control on its row.
+ */
+export function AdminComingSoon({
+  children,
+  badge = true,
+  inline = false,
+}: {
+  children: ReactNode
+  badge?: boolean
+  inline?: boolean
+}) {
+  return (
+    <div className={`admin-coming-soon-wrap${inline ? ' inline' : ''}`}>
+      <div className="admin-coming-soon" inert aria-disabled="true">
+        {children}
+      </div>
+      {badge ? <AdminComingSoonBadge /> : null}
+    </div>
   )
 }
 
@@ -54,6 +90,39 @@ export function AdminFormRow({
   )
 }
 
+/**
+ * WI-75: a segmented switch — real buttons with `aria-pressed` in a labelled group, each with an
+ * optional small tag (e.g. Active / Saved / Not set up).
+ */
+export function AdminSegmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: ReadonlyArray<{ value: T; label: string; tag?: string }>
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="admin-seg" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={`admin-seg-btn${option.value === value ? ' on' : ''}`}
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          <span>{option.label}</span>
+          {option.tag ? <span className="admin-seg-tag">{option.tag}</span> : null}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /* ── Shared helpers ── */
 
 export function AdminCheck({ value }: { value: boolean }) {
@@ -66,9 +135,9 @@ export function AdminCross() {
   return <span className="admin-cross"><X size={13} strokeWidth={2} /></span>
 }
 
-export function AdminInfoIcon() {
+export function AdminInfoIcon({ title = 'More information' }: { title?: string } = {}) {
   return (
-    <span className="admin-info-icon" title="More information">
+    <span className="admin-info-icon" title={title}>
       <Info size={13} strokeWidth={2} />
     </span>
   )
@@ -78,10 +147,96 @@ export function AdminBadge({ children, variant = 'default' }: { children: ReactN
   return <span className={`admin-badge admin-badge-${variant}`}>{children}</span>
 }
 
-export function AdminToggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
+/**
+ * A padlock that explains itself (WI-25, WI-88): hovering or keyboard-focusing it shows `text` in a small
+ * tooltip. The text also sits in a visually hidden element with `id`, so controls it explains can point
+ * `aria-describedby` at it, and the padlock itself is described by it. The tooltip is fixed-positioned so a
+ * scrolling parent (the role list) can't clip it.
+ */
+export function AdminLockTip({ id, text, size = 12 }: { id: string; text: string; size?: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const show = () => {
+    const rect = ref.current?.getBoundingClientRect()
+    if (!rect) return
+    const maxWidth = 260
+    setPos({ x: Math.max(8, Math.min(rect.left - 6, window.innerWidth - maxWidth - 8)), y: rect.bottom + 6 })
+  }
+  const hide = () => setPos(null)
+  useEffect(() => {
+    if (!pos) return
+    // Escape dismisses the tooltip, whether it opened on hover or on focus (WCAG 1.4.13).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPos(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [pos])
   return (
-    <label className="admin-toggle">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <>
+      <span
+        ref={ref}
+        className="admin-lock"
+        tabIndex={0}
+        role="img"
+        aria-label="Locked"
+        aria-describedby={id}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+      >
+        <Lock size={size} aria-hidden="true" />
+      </span>
+      <span id={id} className="sr-only">{text}</span>
+      {pos ? (
+        <span className="admin-lock-tip" aria-hidden="true" style={{ top: pos.y, left: pos.x }}>
+          {text}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+/** The text class for a user's status, as User Management's Status column shows it. */
+export function adminUserStatusClass(status: AdminUserStatus): string {
+  switch (status) {
+    case 'Active': return 'admin-status-active'
+    case 'Pending invite': return 'admin-status-pending'
+    case 'Silent created': return 'admin-status-silent'
+    case 'Disabled': return 'admin-status-disabled'
+    default: return ''
+  }
+}
+
+export function AdminToggle({
+  checked,
+  onChange,
+  label,
+  disabled,
+  ariaLabel,
+  describedBy,
+}: {
+  checked: boolean
+  onChange: (v: boolean) => void
+  label?: string
+  disabled?: boolean
+  /** Accessible name when there is no visible `label`. */
+  ariaLabel?: string
+  /** Id(s) of the element(s) describing the switch. */
+  describedBy?: string
+}) {
+  return (
+    <label className={`admin-toggle${disabled ? ' disabled' : ''}`}>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        aria-label={label ? undefined : ariaLabel}
+        aria-describedby={describedBy}
+        onChange={(e) => onChange(e.target.checked)}
+      />
       <span className="admin-toggle-track" />
       {label ? <span className="admin-toggle-label">{label}</span> : null}
     </label>
@@ -121,74 +276,8 @@ export function AdminSearchInput({
   )
 }
 
-export function AdminProgressStat({
-  label,
-  current,
-  total,
-  rightLabel,
-}: {
-  label: string
-  current: number
-  total: number
-  rightLabel?: string
-}) {
-  const pct = Math.min(100, Math.round((current / total) * 100))
-  return (
-    <div className="admin-progress-stat">
-      <div className="admin-progress-stat-top">
-        <span className="admin-progress-stat-label">{label}</span>
-        <span className="admin-progress-stat-val">{rightLabel ?? `${current} of ${total}`}</span>
-      </div>
-      <div className="admin-progress-bar">
-        <div className="admin-progress-fill" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  )
-}
-
 export function AdminCard({ children }: { children: ReactNode }) {
   return <div className="admin-card">{children}</div>
-}
-
-export function AdminTableFooter({
-  total,
-  page,
-  pageSize,
-  onPageChange,
-  showPerPage = false,
-}: {
-  total: number
-  page: number
-  pageSize: number
-  onPageChange?: (page: number) => void
-  showPerPage?: boolean
-}) {
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const canPrev = page > 1
-  const canNext = page < totalPages
-
-  return (
-    <div className="admin-table-footer">
-      {showPerPage ? (
-        <select className="admin-per-page" defaultValue="auto" aria-label="Results per page">
-          <option value="auto">AUTO per page</option>
-          <option value="20">20 per page</option>
-          <option value="50">50 per page</option>
-        </select>
-      ) : <span />}
-      <span className="admin-results-count">{total} results</span>
-      {total > pageSize && onPageChange ? (
-        <div className="admin-pagination">
-          <button type="button" className="btn" disabled={!canPrev} onClick={() => onPageChange(page - 1)}>
-            <ChevronLeft size={14} />
-          </button>
-          <button type="button" className="btn" disabled={!canNext} onClick={() => onPageChange(page + 1)}>
-            <ChevronRight size={14} />
-          </button>
-        </div>
-      ) : null}
-    </div>
-  )
 }
 
 export function AdminRowActions() {
@@ -246,29 +335,116 @@ export function useSavedFeedback() {
   return { saved, showSaved }
 }
 
+/* ── Row menu (WI-24) ── */
+
+export type AdminRowMenuState = { id: string; x: number; y: number } | null
+
+/** One open "…" row menu per table: which row, and where its button sits. */
+export function useAdminRowMenu() {
+  const [menu, setMenu] = useState<AdminRowMenuState>(null)
+  const toggle = useCallback((id: string, e: ReactMouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    setMenu((m) => (m?.id === id ? null : { id, x: rect.right, y: rect.bottom + 4 }))
+  }, [])
+  const close = useCallback(() => setMenu(null), [])
+  return { menu, toggle, close }
+}
+
+export function AdminRowMenuButton({
+  label,
+  onClick,
+}: {
+  label: string
+  onClick: (e: ReactMouseEvent<HTMLButtonElement>) => void
+}) {
+  return (
+    <button
+      type="button"
+      className="row-ctx-btn admin-row-kebab"
+      title="More options"
+      aria-label={label}
+      aria-haspopup="menu"
+      onClick={onClick}
+    >
+      <i className="ti ti-dots" style={{ fontSize: 13 }} />
+    </button>
+  )
+}
+
+/** The open row menu, right-aligned under its button; closes on an outside click or Escape. */
+export function AdminRowMenu({
+  menu,
+  onClose,
+  width = 180,
+  children,
+}: {
+  menu: AdminRowMenuState
+  onClose: () => void
+  width?: number
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menu) return
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menu, onClose])
+  if (!menu) return null
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      className="ctx-menu"
+      style={{ position: 'fixed', top: menu.y, left: menu.x - width, zIndex: 1000, width }}
+    >
+      {children}
+    </div>
+  )
+}
+
 export function AdminModal({
   open,
   title,
   onClose,
   children,
   footer,
+  initialMaximized = false,
 }: {
   open: boolean
   title: string
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** Open maximised (WI-24: the permission grid is too big for the default size); restore still centres it. */
+  initialMaximized?: boolean
 }) {
+  const dialog = useDialog({ open, onClose, resizable: true, initialMaximized })
   if (!open) return null
   return (
-    <div className="admin-modal-backdrop" onClick={onClose}>
-      <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="admin-modal-hd">
-          <div className="admin-modal-title">{title}</div>
-          <button type="button" className="btn" style={{ padding: '2px 6px' }} onClick={onClose}>×</button>
+    <div className="admin-modal-backdrop" {...dialog.getBackdropProps()}>
+      <div className="admin-modal" style={dialog.dialogStyle} {...dialog.getDialogProps()}>
+        <div className="admin-modal-hd" {...dialog.getHeaderDragProps()}>
+          <div className="admin-modal-title" id={dialog.titleId}>{title}</div>
+          <div className="dialog-window-actions">
+            <button type="button" className="btn" onClick={dialog.toggleMaximize} aria-label={dialog.isMaximized ? 'Restore dialog' : 'Maximize dialog'}>
+              <i className={`ti ${dialog.isMaximized ? 'ti-minimize' : 'ti-maximize'}`} aria-hidden />
+            </button>
+            <button type="button" className="btn" style={{ padding: '2px 6px' }} onClick={onClose} aria-label="Close">×</button>
+          </div>
         </div>
         <div className="admin-modal-body">{children}</div>
         {footer ? <div className="admin-modal-foot">{footer}</div> : null}
+        <DialogResizeHandles dialog={dialog} />
       </div>
     </div>
   )
@@ -279,13 +455,6 @@ export { formatRelativeTimestamp, formatUserLastLogin } from '@/fresh/data/admin
 export function formatTodayKey() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-export function formatLoginTimestamp() {
-  const d = new Date()
-  const date = d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' })
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-  return `${date}, ${time}`
 }
 
 export type Language = 'English' | 'French' | 'German' | 'Spanish'

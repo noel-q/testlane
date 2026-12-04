@@ -1,0 +1,1 @@
+ALTER TABLE `defects` ADD `severity` enum('critical','high','medium','low') DEFAULT 'medium' NOT NULL;

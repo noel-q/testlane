@@ -1,0 +1,1 @@
+ALTER TABLE `test_run_cases` ADD `duration_ms` int unsigned;

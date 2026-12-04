@@ -1,0 +1,1 @@
+ALTER TABLE `attachments_metadata` ADD CONSTRAINT `am_project_external_unique` UNIQUE(`project_id`,`external_source`,`external_id`);

@@ -1,0 +1,18 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+AUD-001 — Audit page header and Export CSV control render,14 - Audit,"Logged in on DP (a real, API-backed project)","1. Navigate to /:key/audit.
+2. Observe the page title, subtitle, and Export CSV control.",All three render correctly for a real project.,Medium,Regression,AUD;regression-suite-2026-09-05,
+AUD-002 — Filter chips toggle the visible event set client-side,14 - Audit,"DP audit log has events across Test Cases, Test Runs, Test Plans, and Users","1. Toggle each filter chip individually: All events, Test Cases, Test Runs, Test Plans, Users.","Each chip filters the already-fetched page of events client-side to the matching category; ""All events"" restores the full fetched set.",Medium,Regression,AUD;regression-suite-2026-09-05,
+"AUD-003 — Event rows render icon, description with ref links, and relative timestamp",14 - Audit,DP audit log has a recent event (e.g. a case update),"1. Locate a recent event row.
+2. Inspect its icon chip, actor/action description text, embedded ref link, context line, and timestamp.
+3. Click the ref link.","Icon chip matches event category; description resolves a real ref (e.g. TC-1002) rather than a raw ULID tail; timestamp is relative (e.g. ""2 hours ago""); clicking the ref link navigates to that entity.",Medium,Regression,AUD;regression-suite-2026-09-05,
+AUD-004 — Export CSV contains only the currently-filtered events,14 - Audit,DP audit log has events across multiple categories,"1. Apply the ""Test Runs"" filter chip.
+2. Click Export CSV, generate and download/inspect the export.","The CSV contains only Test Runs–category events matching what was on screen at export time, not the full unfiltered log.",Medium,Regression,AUD;regression-suite-2026-09-05,
+AUD-005 — Viewer role sees the full project audit log,14 - Audit,Logged in as a project Viewer on DP with a populated audit log,"1. Navigate to /:key/audit as Viewer.
+2. Compare the visible event set against what a Contributor/Admin sees for the same project.","Viewer sees the complete project audit log, identical to higher roles — this is correct, intended behavior (AuditService.ts gates reads at viewer and returns the whole project log).",Medium,Regression,AUD;regression-suite-2026-09-05,
+AUD-006 — P/F/B/S result events render the actual recorded status,14 - Audit,A run-case execution about to be marked with a result,"1. Mark a case Passed in an active run.
+2. Mark another case Failed.
+3. Open the Audit screen and locate both events.","Each event describes the specific outcome (e.g. ""marked TC-1002 as Passed"", ""marked TC-1003 as Failed"") rather than a generic ""updated run case"" message.",Medium,Regression,AUD;regression-suite-2026-09-05,
+"AUD-007 — Local/demo project shows the static demo timeline, distinct from a real API-backed project",14 - Audit,Access to both a real project (DP) and a local/demo-only project,"1. Open Audit on DP; confirm events reflect real recent actions.
+2. Open Audit on the local/demo project; confirm the timeline shown.","DP's audit view is live and API-backed (GET /api/projects/:projectId/audit); the local/demo project instead shows the static AUDIT_EVENTS seed timeline — this split is expected, not a bug.",Medium,Regression,AUD;regression-suite-2026-09-05,
+AUD-008 — Load older events pages backward via cursor without gaps or duplicates,14 - Audit,DP audit log has more events than a single page,"1. Load the Audit screen; note the oldest event on the initial page.
+2. Click ""Load older events"" repeatedly.",Each click appends an older page using the before cursor with no duplicate rows and no skipped events between pages.,Medium,Regression,AUD;regression-suite-2026-09-05,

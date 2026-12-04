@@ -1,0 +1,11 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+MYWORK-001 — Queue lists selected person's assigned run-case executions grouped by run,04 - My Work,Logged in as a contributor with ≥2 assigned run-case executions across 2 different runs,1. Load /DP/mywork directly (not via Reports),Complete layout renders on direct navigation; executions grouped by run with per-run status counts and an interactive donut per run.,Medium,Regression,MYWORK;regression-suite-2026-09-05,
+"MYWORK-002 — ""Work queue for"" picker switches person and shows no-mapping note when applicable",04 - My Work,Logged in as admin; at least one project member has no team-assignee mapping,"1. Select the current actor (self)
+2. Select a member known to have no team-assignee mapping",Queue re-derives correctly per person; unmapped person shows an explicit status note rather than a silently empty/misleading queue.,Medium,Regression,MYWORK;regression-suite-2026-09-05,
+MYWORK-003 — Hide completed and Include closed runs toggles filter the queue correctly,04 - My Work,"Assigned executions across both open and closed (sealed) runs, and both completed and not-run cases","1. Toggle ""Hide completed"" on, then off
+2. Toggle ""Include closed runs"" on","""Hide completed"" removes terminal-status rows while keeping not-run rows; ""Include closed runs"" adds sealed-run executions. Both toggles are component-local (no persistence across reload).",Medium,Regression,MYWORK;regression-suite-2026-09-05,
+MYWORK-004 — Continue deep-links directly into run execution at the correct run+case,04 - My Work,"≥1 assigned, not-yet-completed execution",1. Click Continue on a specific run-case row,"Navigates to /:key/testruns/tr/:runKey/tc/:caseKey, landing on exactly that case within that run.",Medium,Regression,MYWORK;regression-suite-2026-09-05,
+MYWORK-005 — Donut segments expose hover/focus result tooltips,04 - My Work,A run in the queue with mixed results,"1. Hover a non-zero donut segment
+2. Tab to the donut via keyboard and check a segment receives focus","Hover and keyboard focus both surface a tooltip/breakdown for that status segment.
+
+---",Medium,Regression,MYWORK;regression-suite-2026-09-05,

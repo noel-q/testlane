@@ -38,7 +38,6 @@ export function RunDonut({
   const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number } | null>(null)
 
   const geometry = useMemo(() => {
-    if (total === 0) return null
     const scale = size / 80
     const r = 32 * scale
     const cx = 40 * scale
@@ -46,19 +45,21 @@ export function RunDonut({
     const stroke = Math.max(7, 10 * scale - (size > 100 ? 2 : 0))
     const C = 2 * Math.PI * r
     const done = pass + fail + blocked + skipped
-    const pctLabel = formatDonutPercent(done, total)
+    const pctLabel = total > 0 ? formatDonutPercent(done, total) : '0'
     const vb = 80 * scale
-    const pL = (pass / total) * C
-    const fL = (fail / total) * C
-    const bL = (blocked / total) * C
-    const sL = (skipped / total) * C
-    const nL = (notrun / total) * C
+    const denominator = Math.max(total, 1)
+    const pL = (pass / denominator) * C
+    const fL = (fail / denominator) * C
+    const bL = (blocked / denominator) * C
+    const sL = (skipped / denominator) * C
+    const nL = (notrun / denominator) * C
+    // DASH-13: use theme CSS vars (same tokens as legends) instead of hardcoded hex.
     const segments: Segment[] = [
-      { key: 'pass', count: pass, color: '#108718', label: 'Passed', cumStart: 0, len: pL },
-      { key: 'fail', count: fail, color: '#C50007', label: 'Failed', cumStart: pL, len: fL },
-      { key: 'blocked', count: blocked, color: '#E4AF03', label: 'Blocked', cumStart: pL + fL, len: bL },
-      { key: 'skipped', count: skipped, color: '#4527A0', label: 'Skipped', cumStart: pL + fL + bL, len: sL },
-      { key: 'notrun', count: notrun, color: notrunColor, label: 'Not run', cumStart: pL + fL + bL + sL, len: nL },
+      { key: 'pass', count: pass, color: 'var(--pass)', label: 'Passed', cumStart: 0, len: pL },
+      { key: 'fail', count: fail, color: 'var(--fail)', label: 'Failed', cumStart: pL, len: fL },
+      { key: 'blocked', count: blocked, color: 'var(--block)', label: 'Blocked', cumStart: pL + fL, len: bL },
+      { key: 'skipped', count: skipped, color: 'var(--skip)', label: 'Skipped', cumStart: pL + fL + bL, len: sL },
+      { key: 'notrun', count: notrun, color: notrunColor === '#BAC5CD' ? 'var(--border2)' : notrunColor, label: 'Not run', cumStart: pL + fL + bL + sL, len: nL },
     ].filter((s) => s.len > 0)
     const pctSize = showCompleteLabel ? 15 * scale : 18 * scale
     const labelSize = 7 * scale
@@ -81,9 +82,17 @@ export function RunDonut({
     [interactive, geometry, total],
   )
 
-  if (!geometry) return null
-
   const { r, cx, cy, stroke, pctLabel, vb, segments, pctSize, labelSize, pctY, C } = geometry
+  const ariaParts = [
+    pass > 0 ? `${pass} passed` : null,
+    fail > 0 ? `${fail} failed` : null,
+    blocked > 0 ? `${blocked} blocked` : null,
+    skipped > 0 ? `${skipped} skipped` : null,
+    notrun > 0 ? `${notrun} not run` : null,
+  ].filter(Boolean)
+  const donutAriaLabel = total === 0
+    ? 'Test run results: no run results yet. 0% complete.'
+    : `Test run results: ${ariaParts.join(', ')}. ${pctLabel} complete.`
 
   function segEl(seg: Segment, hit = false) {
     if (seg.len <= 0) return null
@@ -100,17 +109,26 @@ export function RunDonut({
         strokeDashoffset={(C - seg.cumStart).toFixed(2)}
         transform={`rotate(-90 ${cx} ${cy})`}
         style={hit ? { cursor: 'pointer', pointerEvents: 'stroke' } : undefined}
+        role={hit ? 'img' : undefined}
+        tabIndex={hit ? 0 : undefined}
+        aria-label={hit ? `${seg.label}: ${seg.count}, ${formatDonutPercent(seg.count, total)}` : undefined}
         onMouseEnter={hit ? (e) => showTip(seg, e) : undefined}
         onMouseMove={hit ? (e) => showTip(seg, e) : undefined}
         onMouseLeave={hit ? () => setTooltip(null) : undefined}
+        onFocus={hit ? () => setTooltip({
+          text: `${seg.count} (${formatDonutPercent(seg.count, total)}) ${seg.label}`,
+          x: size / 2,
+          y: 4,
+        }) : undefined}
+        onBlur={hit ? () => setTooltip(null) : undefined}
       />
     )
   }
 
   return (
     <div className={`donut-wrap${interactive ? ' interactive' : ''}`} style={{ position: 'relative', flexShrink: 0 }}>
-      <svg viewBox={`0 0 ${vb} ${vb}`} width={size} height={size} style={{ display: 'block' }} className="rct-donut">
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#DBE1E5" strokeWidth={stroke} />
+      <svg viewBox={`0 0 ${vb} ${vb}`} width={size} height={size} style={{ display: 'block' }} className="rct-donut" role={interactive ? 'group' : 'img'} aria-label={donutAriaLabel}>
+        <circle cx={cx} cy={cy} r={r} fill="none" strokeWidth={stroke} style={{ stroke: 'var(--border)' }} />
         {segments.map((s) => segEl(s))}
         {interactive ? segments.map((s) => segEl(s, true)) : null}
         <text
@@ -120,9 +138,8 @@ export function RunDonut({
           dominantBaseline="middle"
           fontSize={pctSize}
           fontWeight={800}
-          fill="#0B1821"
           fontFamily="ui-monospace,'SF Mono',monospace"
-          style={{ pointerEvents: 'none' }}
+          style={{ fill: 'var(--text)', pointerEvents: 'none' }}
         >
           {pctLabel}
         </text>
@@ -133,12 +150,11 @@ export function RunDonut({
             textAnchor="middle"
             fontSize={labelSize}
             fontWeight={600}
-            fill="#5C707E"
             fontFamily="-apple-system,system-ui,sans-serif"
             letterSpacing="0.06em"
-            style={{ pointerEvents: 'none' }}
+            style={{ fill: 'var(--text3)', pointerEvents: 'none' }}
           >
-            COMPLETE
+            {total === 0 ? 'NO RESULTS' : 'COMPLETE'}
           </text>
         ) : null}
       </svg>

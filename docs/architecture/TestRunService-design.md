@@ -657,7 +657,7 @@ Uses: `trc_run_id_idx`. Pure count — fast.
 
 ## OpenSearch Document — Field Reference
 
-Index: `relay_test_runs`
+Index: `testlane_test_runs`
 
 | Field | Value | Notes |
 |---|---|---|

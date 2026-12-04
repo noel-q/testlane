@@ -1,23 +1,24 @@
 import { eq } from 'drizzle-orm'
-import { users } from '../../schema'
+import { roleDefinitions, users } from '../../schema'
 import { getDb } from '../index'
 
 export async function resolveUserById(userId: string): Promise<{
   id: string
   name: string
-  globalRole: string
+  roleName: string
 } | null> {
   const [user] = await getDb()
     .select({
       id: users.id,
       name: users.name,
-      globalRole: users.globalRole,
+      roleName: roleDefinitions.name,
       isActive: users.isActive,
     })
     .from(users)
+    .innerJoin(roleDefinitions, eq(roleDefinitions.id, users.roleDefinitionId))
     .where(eq(users.id, userId))
     .limit(1)
 
   if (!user?.isActive) return null
-  return user
+  return { id: user.id, name: user.name, roleName: user.roleName }
 }

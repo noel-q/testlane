@@ -4,7 +4,7 @@ import { planKeyToSlug, slugToPlanKey } from '../data/demo-model'
 
 // Real backend default (mvp-backend "wire everything" session — real project
 // picker replaced the old client-only 'DP' demo project). Matches the
-// seeded "Demo Project" (slug 'demo') from
+// seeded "Demo Project" (slug 'dp', URL key 'DP') from
 // packages/db/src/seed/demo-project-seed.ts — the richly-populated,
 // explorable project every account should land on by default. Only used as
 // an ultimate fallback before/if the real project list hasn't loaded yet —
@@ -19,6 +19,7 @@ export const MODULE_SLUGS = {
   cases: 'testcases',
   testruns: 'testruns',
   plans: 'plans',
+  // VF-32 — retained while the /milestones route is hidden (code kept).
   milestones: 'milestones',
   requirements: 'requirements',
   audit: 'audit',
@@ -26,7 +27,8 @@ export const MODULE_SLUGS = {
   settings: 'settings',
   reports: 'reports',
   integrations: 'integrations',
-  aistudio: 'aistudio',
+  // N-WI-12: Help replaced AI Studio; `/:projectKey/aistudio` redirects here.
+  help: 'help',
 } as const
 
 export type ModuleSlug = keyof typeof MODULE_SLUGS
@@ -45,15 +47,15 @@ export const LEGACY_PATH_TO_MODULE: Record<string, ModuleSlug> = {
   '/runs': 'testruns',
   '/plans': 'plans',
   '/test-plans': 'plans',
-  '/milestones': 'milestones',
   '/requirements': 'requirements',
   '/audit': 'audit',
   '/defects': 'defects',
   '/settings': 'settings',
   '/reports': 'reports',
   '/integrations': 'integrations',
-  '/aistudio': 'aistudio',
-  '/ai-studio': 'aistudio',
+  '/help': 'help',
+  '/aistudio': 'help',
+  '/ai-studio': 'help',
   '/testcases': 'cases',
 }
 

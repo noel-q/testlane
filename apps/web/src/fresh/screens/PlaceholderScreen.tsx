@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { FreshTopbar } from '../components/FreshTopbar'
 import { useProjectHref } from '../hooks/useProjectHref'
+import { useFresh } from '../data/FreshProvider'
+import { projectBreadcrumbs } from '../lib/project-breadcrumbs'
 
 interface PlaceholderScreenProps {
   title: string
@@ -16,14 +18,12 @@ export function PlaceholderScreen({
   futureApis = [],
 }: PlaceholderScreenProps) {
   const projectHref = useProjectHref()
+  const { activeProject } = useFresh()
 
   return (
     <div className="view">
       <FreshTopbar
-        breadcrumbs={[
-          { label: 'Dashboard', href: projectHref('dashboard') },
-          { label: title },
-        ]}
+        breadcrumbs={projectBreadcrumbs(activeProject.key, activeProject.name, 'integrations', title)}
         showSearch={false}
       />
 

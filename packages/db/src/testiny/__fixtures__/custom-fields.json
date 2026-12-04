@@ -1,0 +1,123 @@
+[
+  {
+    "table": "testcase",
+    "name": "summary",
+    "display_name": "Summary",
+    "type": "RICHTEXT"
+  },
+  {
+    "table": "testcase",
+    "name": "references",
+    "display_name": "References",
+    "type": "RICHTEXT"
+  },
+  {
+    "table": "testcase",
+    "name": "reviewcomments",
+    "display_name": "Review comments",
+    "type": "RICHTEXT"
+  },
+  {
+    "table": "testcase",
+    "name": "ursids",
+    "display_name": "URS IDs",
+    "type": "RICHTEXT"
+  },
+  {
+    "table": "testcase",
+    "name": "automationref",
+    "display_name": "Automation ref",
+    "type": "STRING"
+  },
+  {
+    "table": "testcase",
+    "name": "testrailid",
+    "display_name": "TestRail ID",
+    "type": "STRING"
+  },
+  {
+    "table": "testcase",
+    "name": "teamtag",
+    "display_name": "Team tag",
+    "type": "STRING"
+  },
+  {
+    "table": "testcase",
+    "name": "efeasibilitytags",
+    "display_name": "eFeasibility tags",
+    "type": "LIST",
+    "options": {
+      "values": [
+        "EF-A",
+        "EF-B",
+        "EF-C"
+      ]
+    }
+  },
+  {
+    "table": "testcase",
+    "name": "isautomated",
+    "display_name": "Is automated",
+    "type": "BOOLEAN"
+  },
+  {
+    "table": "testcase",
+    "name": "estimatehours",
+    "display_name": "Estimate (hours)",
+    "type": "NUMBER"
+  },
+  {
+    "table": "testcase",
+    "name": "devicecount",
+    "display_name": "Device count",
+    "type": "INTEGER"
+  },
+  {
+    "table": "testcase",
+    "name": "needsreview",
+    "display_name": "Needs review",
+    "type": "BOOLEAN"
+  },
+  {
+    "table": "testcase",
+    "name": "duedate",
+    "display_name": "Due date",
+    "type": "DATE"
+  },
+  {
+    "table": "testcase",
+    "name": "lastrun",
+    "display_name": "Last run",
+    "type": "DATETIME"
+  },
+  {
+    "table": "testcase",
+    "name": "platforms",
+    "display_name": "Platforms",
+    "type": "MULTISELECT"
+  },
+  {
+    "table": "testcase",
+    "name": "riskclass",
+    "display_name": "Risk class",
+    "type": "DROPDOWN",
+    "options": {
+      "values": [
+        "Low",
+        "High"
+      ]
+    }
+  },
+  {
+    "table": "testcase",
+    "name": "weird",
+    "display_name": "Weird",
+    "type": "GEOLOCATION"
+  },
+  {
+    "table": "testrun",
+    "name": "runnote",
+    "display_name": "Run note",
+    "type": "STRING"
+  }
+]

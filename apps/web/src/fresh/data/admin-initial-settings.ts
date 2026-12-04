@@ -1,19 +1,11 @@
 import type {
-  AdminApiKey,
-  AdminAutomationField,
-  AdminAutomationSource,
   AdminCustomField,
   AdminRole,
   AdminSettings,
   AdminUser,
   AuditLogEntry,
 } from './demo-model'
-import {
-  ADMIN_USER_ROLES,
-  BUILTIN_ROLE_META,
-  BUILTIN_ROLE_PERMISSIONS,
-  type AdminUserRole,
-} from './rbac'
+import { type AdminUserRole } from './rbac'
 
 const NOW = Date.now()
 const MIN = 60_000
@@ -26,21 +18,21 @@ function ago(ms: number): number {
 
 export const SEED_ADMIN_USER_ID = 'admin-user-demo'
 
-// Demo team member IDs — see apps/web/src/fresh/data/team-users.ts for the
+// Real team member IDs — see apps/web/src/fresh/data/team-users.ts for the
 // canonical 8-name roster shared with the rest of the demo app. Roles below
-// were assigned by Riley 2026-07-09: Owner (Demo User, unchanged), Administrator
-// (Riley, Noel), Run Manager (Tom), Run Executor (Marcus, Devon), Editor (Elena,
-// Sam), Viewer (Priya).
+// were assigned by Riley 2026-07-09: Super Admin (Testlane Admin, unchanged), Administrator
+// (Riley, Noel), Run Manager (Tom), Run Executor (Owen, Devon), Editor (Elena,
+// Sam), Viewer (Hana).
 const SEED_USER_IDS = {
   demo: 'admin-user-demo',
   riley: 'admin-user-riley',
   noel: 'admin-user-noel',
   tom: 'admin-user-tom',
-  marcus: 'admin-user-marcus',
+  owen: 'admin-user-owen',
   devon: 'admin-user-devon',
   elena: 'admin-user-elena',
   sam: 'admin-user-sam',
-  priya: 'admin-user-priya',
+  hana: 'admin-user-hana',
 } as const
 
 export const SEED_CUSTOM_FIELD_IDS = [
@@ -70,7 +62,6 @@ function user(
     lastName,
     name: `${firstName} ${lastName}`,
     email,
-    twoFa: false,
     role,
     status,
     lastLoginAt,
@@ -78,105 +69,72 @@ function user(
   }
 }
 
-function seedApiKeys(): AdminApiKey[] {
-  const rows: Omit<AdminApiKey, 'id'>[] = [
-    { name: 'my-api-key', maskedKey: 'Ab2XYZ***', project: 'All Projects', permissions: 'comment, manage…', expiration: 'No expiration', createdAt: ago(45 * MIN), userId: SEED_ADMIN_USER_ID },
-    { name: 'ci-key', maskedKey: 'Rw4KLM***', project: 'DP', permissions: 'read', expiration: 'No expiration', createdAt: ago(2 * DAY), userId: SEED_ADMIN_USER_ID },
-    { name: 'automation-key', maskedKey: 'Xc9NOP***', project: 'All Projects', permissions: 'comment, manage…', expiration: '90 days', createdAt: ago(5 * DAY), userId: 'admin-user-admin' },
-    { name: 'noel-dev', maskedKey: 'Qm7PQR***', project: 'CTMS', permissions: 'read, comment', expiration: '30 days', createdAt: ago(7 * DAY), userId: SEED_USER_IDS.noel },
-    { name: 'elena-ci', maskedKey: 'Ty3STU***', project: 'DP', permissions: 'read', expiration: '1 year', createdAt: ago(10 * DAY), userId: SEED_USER_IDS.elena },
-    { name: 'sam-sync', maskedKey: 'Uv8VWX***', project: 'All Projects', permissions: 'manage', expiration: 'No expiration', createdAt: ago(12 * DAY), userId: SEED_USER_IDS.sam },
-    { name: 'staging-key', maskedKey: 'Za1BCD***', project: 'IAM', permissions: 'read, comment', expiration: '90 days', createdAt: ago(14 * DAY), userId: SEED_ADMIN_USER_ID },
-    { name: 'tom-export', maskedKey: 'Ef5GHI***', project: 'DP1', permissions: 'read', expiration: 'No expiration', createdAt: ago(20 * DAY), userId: SEED_USER_IDS.tom },
-  ]
-  return rows.map((row, i) => ({ ...row, id: `admin-key-seed-${i + 1}` }))
-}
-
 function seedUsers(): AdminUser[] {
   return [
-    user(SEED_USER_IDS.demo, 'Demo', 'User', 'demo@relay.app', 'Owner', 'Active', NOW),
+    user(SEED_USER_IDS.demo, 'Testlane', 'Admin', 'demo@example.com', 'Super Admin', 'Active', NOW),
     user(SEED_USER_IDS.riley, 'Riley', 'Chen', 'riley.chen@example.com', 'Administrator', 'Active', ago(HOUR)),
     user(SEED_USER_IDS.noel, 'Noel', 'Quadri', 'noel.quadri@example.com', 'Administrator', 'Active', ago(3 * HOUR)),
-    user(SEED_USER_IDS.tom, 'Tom', 'Bright', 'tom.bright@testlane.dev', 'Run Manager', 'Active', ago(DAY)),
-    user(SEED_USER_IDS.marcus, 'Marcus', 'Webb', 'marcus.webb@testlane.dev', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'devon.reyes@testlane.dev', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
-    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@testlane.dev', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@testlane.dev', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
-    user(SEED_USER_IDS.priya, 'Priya', 'Malhotra', 'priya.malhotra@testlane.dev', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
+    user(SEED_USER_IDS.tom, 'Tom', 'Bright', 'tom.bright@example.com', 'Run Manager', 'Active', ago(DAY)),
+    user(SEED_USER_IDS.owen, 'Owen', 'Marsh', 'owen.marsh@example.com', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'devon.reyes@example.com', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
+    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@example.com', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@example.com', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
+    user(SEED_USER_IDS.hana, 'Hana', 'Lindqvist', 'hana.lindqvist@example.com', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
   ]
 }
 
-function seedRoles(): AdminRole[] {
-  return ADMIN_USER_ROLES.map((roleName, i) => {
-    const meta = BUILTIN_ROLE_META[roleName]
-    return {
-      id: `admin-role-builtin-${i + 1}`,
-      name: roleName,
-      description: meta.description,
-      userCount: 0,
-      isProjectLevel: meta.isProjectLevel,
-      isBuiltIn: true,
-      permissions: { ...BUILTIN_ROLE_PERMISSIONS[roleName] },
-    }
-  })
+/** The users whose organisation role is `roleName`, Disabled users included (WI-86: Role Management's Members tab). */
+export function roleMembers(users: readonly AdminUser[], roleName: string): AdminUser[] {
+  return users.filter((u) => u.role === roleName)
+}
+
+/** Whether a member counts towards a role's "N users": everyone but Disabled users. */
+export function countsTowardRoleUsers(u: Pick<AdminUser, 'status'>): boolean {
+  return u.status !== 'Disabled'
+}
+
+/** Members whose name or email contains `query` (case-insensitive); all of them for an empty query. */
+export function filterRoleMembers(members: readonly AdminUser[], query: string): AdminUser[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return [...members]
+  return members.filter((u) => formatAdminUserName(u).toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
 }
 
 export function syncRoleUserCounts(users: AdminUser[], roles: AdminRole[]): AdminRole[] {
-  const counts = new Map<string, number>()
-  for (const u of users) {
-    if (u.status === 'Disabled') continue
-    counts.set(u.role, (counts.get(u.role) ?? 0) + 1)
-  }
-  return roles.map((r) => ({ ...r, userCount: counts.get(r.name) ?? 0 }))
+  return roles.map((r) => ({ ...r, userCount: roleMembers(users, r.name).filter(countsTowardRoleUsers).length }))
 }
 
 function seedCustomFields(): AdminCustomField[] {
   const rows: Omit<AdminCustomField, 'id'>[] = [
-    { name: 'Testrail ID', type: 'Text', required: false, enabled: true, inNewProjects: false, projects: 'CTMS, IAM' },
-    { name: 'Priority', type: 'Number (integer)', required: false, enabled: true, inNewProjects: true, projects: 'All' },
-    { name: 'References', type: 'Multi-Line Text', required: false, enabled: true, inNewProjects: true, projects: 'CTMS, DP' },
-    { name: 'Is Automated', type: 'Boolean', required: false, enabled: true, inNewProjects: true, projects: 'All' },
-    { name: 'Team Version', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projects: 'DP' },
-    { name: 'Signature Date', type: 'Date & Time', required: false, enabled: true, inNewProjects: true, projects: 'DP' },
-    { name: 'CTMS Tags', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projects: 'CTMS' },
-    { name: 'Component', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projects: 'All' },
+    { name: 'Testrail ID', type: 'Text', required: false, enabled: true, inNewProjects: false, projectIds: 'all' },
+    { name: 'Priority', type: 'Number (integer)', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
+    { name: 'References', type: 'Multi-Line Text', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
+    { name: 'Is Automated', type: 'Boolean', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
+    { name: 'Team Version', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['v1.0', 'v1.1', 'v2.0', 'v2.1', 'v2.2'] },
+    { name: 'Signature Date', type: 'Date & Time', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
+    { name: 'CTMS Tags', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['Regression', 'Smoke', 'Usability', 'Performance'] },
+    { name: 'Component', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['UI', 'API', 'Auth', 'Reporting', 'Data'] },
   ]
   return rows.map((row, i) => ({ ...row, id: SEED_CUSTOM_FIELD_IDS[i] }))
-}
-
-function seedAutomationSources(): AdminAutomationSource[] {
-  return [
-    { id: 'admin-auto-src-1', name: 'origami-api', displayName: '', project: 'Demo Organization', retentionPeriod: 'Inherited (90 days)' },
-    { id: 'admin-auto-src-2', name: 'origami-ui', displayName: '', project: 'Demo Organization', retentionPeriod: 'Inherited (90 days)' },
-  ]
-}
-
-function seedAutomationFields(): AdminAutomationField[] {
-  return [
-    { id: 'admin-auto-fld-1', name: 'pw_project', displayName: 'Playwright project', projects: 'Demo Organization' },
-    { id: 'admin-auto-fld-2', name: 'run_id', displayName: 'run_id', projects: 'Demo Organization' },
-    { id: 'admin-auto-fld-3', name: 'env_arch', displayName: 'Arch', projects: 'Demo Organization' },
-    { id: 'admin-auto-fld-4', name: 'env_host', displayName: 'Host', projects: 'Demo Organization' },
-  ]
 }
 
 function seedAuditLog(): AuditLogEntry[] {
   const rows: Omit<AuditLogEntry, 'id' | 'timestamp'>[] = [
     { area: 'Data', byUser: 'Automation User', operation: 'Create', details: 'Added a comment to test case TC-1001 in test run TR-101' },
     { area: 'Data', byUser: 'Automation User', operation: 'Create', details: 'Inserted a comment' },
-    { area: 'Data', byUser: 'Demo User', operation: 'Update', details: 'Updated test case TC-1002 in test run TR-102' },
-    { area: 'Data', byUser: 'Demo User', operation: 'Create', details: 'Added a comment to test case TC-1002 in test run TR-102' },
+    { area: 'Data', byUser: 'Testlane Admin', operation: 'Update', details: 'Updated test case TC-1002 in test run TR-102' },
+    { area: 'Data', byUser: 'Testlane Admin', operation: 'Create', details: 'Added a comment to test case TC-1002 in test run TR-102' },
     { area: 'Data', byUser: 'Noel Quadri', operation: 'Create', details: 'Inserted an attachment' },
     { area: 'Data', byUser: 'Noel Quadri', operation: 'Create', details: 'Inserted an attachment' },
-    { area: 'Settings', byUser: 'Demo User', operation: 'Update', details: 'Updated organization settings' },
+    { area: 'Settings', byUser: 'Testlane Admin', operation: 'Update', details: 'Updated organization settings' },
     { area: 'Data', byUser: 'Elena Voss', operation: 'Create', details: 'Added a comment to test case TC-1003 in test run TR-103' },
     { area: 'Data', byUser: 'Automation User', operation: 'Create', details: 'Inserted a comment' },
     { area: 'Data', byUser: 'Sam Okafor', operation: 'Update', details: 'Updated test case TC-1004' },
-    { area: 'Settings', byUser: 'Demo User', operation: 'Create', details: 'Created API key my-api-key' },
+    { area: 'Settings', byUser: 'Testlane Admin', operation: 'Create', details: 'Created API key my-api-key' },
     { area: 'Data', byUser: 'Noel Quadri', operation: 'Create', details: 'Added a comment to test case TC-1005' },
     { area: 'Data', byUser: 'Elena Voss', operation: 'Create', details: 'Inserted an attachment' },
-    { area: 'Settings', byUser: 'Demo User', operation: 'Update', details: 'Updated user role for Elena Voss' },
-    { area: 'Data', byUser: 'Demo User', operation: 'Create', details: 'Created test run TR-101' },
+    { area: 'Settings', byUser: 'Testlane Admin', operation: 'Update', details: 'Updated user role for Elena Voss' },
+    { area: 'Data', byUser: 'Testlane Admin', operation: 'Create', details: 'Created test run TR-101' },
   ]
   const offsets = [MIN, MIN, 2 * MIN, 2 * MIN, 5 * MIN, 5 * MIN, 10 * MIN, 15 * MIN, 20 * MIN, 30 * MIN, 45 * MIN, HOUR, 2 * HOUR, 3 * HOUR, DAY]
   return rows.map((row, i) => ({
@@ -187,18 +145,17 @@ function seedAuditLog(): AuditLogEntry[] {
 }
 
 const seedUsersList = seedUsers()
-const seedRolesList = syncRoleUserCounts(seedUsersList, seedRoles())
 
 export const initialAdminSettings: AdminSettings = {
   profile: {
-    displayName: 'Demo User',
+    displayName: '',
     language: 'English',
     regionalFormat: 'Standard',
     theme: 'Light',
   },
   account: {
-    firstName: 'Demo',
-    lastName: 'User',
+    firstName: '',
+    lastName: '',
     twoFactorMethods: [
       { method: 'Authenticator', active: false },
       { method: 'Email', active: false },
@@ -212,15 +169,11 @@ export const initialAdminSettings: AdminSettings = {
     allowEditingTestResults: 'Unlimited',
     oauthEnabled: false,
   },
-  apiKeys: seedApiKeys(),
+  // WI-22: no filler API keys; the pages show only real data. Automation settings are server data (WI-158b).
+  apiKeys: [],
   users: seedUsersList,
-  roles: seedRolesList,
+  roles: [],
   customFields: seedCustomFields(),
-  automation: {
-    retentionPeriod: '90 days',
-    sources: seedAutomationSources(),
-    fields: seedAutomationFields(),
-  },
   auditLog: seedAuditLog(),
 }
 

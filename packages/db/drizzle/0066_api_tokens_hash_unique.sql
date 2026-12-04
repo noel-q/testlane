@@ -1,0 +1,1 @@
+ALTER TABLE `api_keys` ADD CONSTRAINT `api_key_token_hash_unique` UNIQUE(`token_hash`);

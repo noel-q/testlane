@@ -1,0 +1,1 @@
+ALTER TABLE `test_plans` ADD `status_before_recycle` enum('draft','active','archived');

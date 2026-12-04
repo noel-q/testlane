@@ -20,22 +20,22 @@ export function TestlaneAppShell({ children }: TestlaneAppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
 
   return (
-    <div className="relay-app">
+    <div className="testlane-app">
       <nav
-        className={`relay-sb${collapsed ? ' relay-sb-collapsed' : ''}`}
+        className={`testlane-sb${collapsed ? ' testlane-sb-collapsed' : ''}`}
         aria-label="Main navigation"
       >
-        <div className="relay-sb-logo">
-          <div className="relay-sb-mark">
+        <div className="testlane-sb-logo">
+          <div className="testlane-sb-mark">
             <TestlaneMark />
           </div>
-          <div className="relay-sb-name">
-            relay
+          <div className="testlane-sb-name">
+            testlane
             <small>QA Workspace</small>
           </div>
           <button
             type="button"
-            className="relay-sb-toggle"
+            className="testlane-sb-toggle"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             onClick={() => setCollapsed((v) => !v)}
           >
@@ -43,91 +43,91 @@ export function TestlaneAppShell({ children }: TestlaneAppShellProps) {
           </button>
         </div>
 
-        <div className="relay-sb-sec">
-          <div className="relay-sb-lbl">Workspace</div>
+        <div className="testlane-sb-sec">
+          <div className="testlane-sb-lbl">Workspace</div>
           <Link
             href="/dashboard"
-            className={`relay-sbi relay-sbi-link${pathname === '/dashboard' ? ' relay-sbi-on' : ''}`}
+            className={`testlane-sbi testlane-sbi-link${pathname === '/dashboard' ? ' testlane-sbi-on' : ''}`}
             title="Dashboard"
           >
             <i className="ti ti-layout-dashboard" />
-            <span className="relay-sbi-text">Dashboard</span>
+            <span className="testlane-sbi-text">Dashboard</span>
           </Link>
         </div>
 
-        <div className="relay-sb-sec">
-          <div className="relay-sb-lbl">Core Platform</div>
+        <div className="testlane-sb-sec">
+          <div className="testlane-sb-lbl">Core Platform</div>
           {PLATFORM_NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`relay-sbi relay-sbi-link${pathname.startsWith(item.href) ? ' relay-sbi-on' : ''}`}
+              className={`testlane-sbi testlane-sbi-link${pathname.startsWith(item.href) ? ' testlane-sbi-on' : ''}`}
               title={item.label}
             >
               <i className={`ti ${item.icon}`} />
-              <span className="relay-sbi-text">{item.label}</span>
+              <span className="testlane-sbi-text">{item.label}</span>
             </Link>
           ))}
-          <div className="relay-sbi relay-sbi-disabled" title="Reports">
+          <div className="testlane-sbi testlane-sbi-disabled" title="Reports">
             <i className="ti ti-chart-bar" />
-            <span className="relay-sbi-text">Reports</span>
-            <span className="relay-sbi-soon">Planned</span>
+            <span className="testlane-sbi-text">Reports</span>
+            <span className="testlane-sbi-soon">Planned</span>
           </div>
         </div>
 
-        <div className="relay-sb-sec">
-          <div className="relay-sb-lbl">Pinned Modules</div>
-          <div className="relay-sb-sub" title="eTMF Module">
-            <span className="relay-sb-dot" />
-            <span className="relay-sbi-text">eTMF Module</span>
+        <div className="testlane-sb-sec">
+          <div className="testlane-sb-lbl">Pinned Modules</div>
+          <div className="testlane-sb-sub" title="eTMF Module">
+            <span className="testlane-sb-dot" />
+            <span className="testlane-sbi-text">eTMF Module</span>
           </div>
-          <div className="relay-sb-sub" title="API Gateway">
-            <span className="relay-sb-dot" />
-            <span className="relay-sbi-text">API Gateway</span>
+          <div className="testlane-sb-sub" title="API Gateway">
+            <span className="testlane-sb-dot" />
+            <span className="testlane-sbi-text">API Gateway</span>
           </div>
-          <div className="relay-sb-sub relay-sb-sub-muted" title="Add shortcut">
+          <div className="testlane-sb-sub testlane-sb-sub-muted" title="Add shortcut">
             <i className="ti ti-plus" />
-            <span className="relay-sbi-text">Add shortcut</span>
+            <span className="testlane-sbi-text">Add shortcut</span>
           </div>
         </div>
 
-        <div className="relay-sb-spacer" />
-        <div className="relay-sb-div" />
+        <div className="testlane-sb-spacer" />
+        <div className="testlane-sb-div" />
 
-        <div className="relay-sb-sec relay-sb-sec-foot">
+        <div className="testlane-sb-sec testlane-sb-sec-foot">
           <Link
             href="/audit"
-            className={`relay-sbi relay-sbi-link${pathname === '/audit' ? ' relay-sbi-on' : ''}`}
+            className={`testlane-sbi testlane-sbi-link${pathname === '/audit' ? ' testlane-sbi-on' : ''}`}
             title="Audit History"
           >
             <i className="ti ti-history" />
-            <span className="relay-sbi-text">Audit History</span>
+            <span className="testlane-sbi-text">Audit History</span>
           </Link>
-          <div className="relay-sbi relay-sbi-muted" title="Defects">
+          <div className="testlane-sbi testlane-sbi-muted" title="Defects">
             <i className="ti ti-bug" />
-            <span className="relay-sbi-text">Defects</span>
+            <span className="testlane-sbi-text">Defects</span>
           </div>
-          <div className="relay-sbi relay-sbi-disabled" title="Integrations">
+          <div className="testlane-sbi testlane-sbi-disabled" title="Integrations">
             <i className="ti ti-plug" />
-            <span className="relay-sbi-text">Integrations</span>
-            <span className="relay-sbi-soon">Planned</span>
+            <span className="testlane-sbi-text">Integrations</span>
+            <span className="testlane-sbi-soon">Planned</span>
           </div>
-          <div className="relay-sbi relay-sbi-muted" title="Settings">
+          <div className="testlane-sbi testlane-sbi-muted" title="Settings">
             <i className="ti ti-settings" />
-            <span className="relay-sbi-text">Settings</span>
+            <span className="testlane-sbi-text">Settings</span>
           </div>
         </div>
 
-        <div className="relay-sb-foot">
-          <div className="relay-sb-av">NQ</div>
-          <div className="relay-sb-user">
-            <div className="relay-sb-uname">Noel Quadri</div>
-            <div className="relay-sb-urole">Super Admin</div>
+        <div className="testlane-sb-foot">
+          <div className="testlane-sb-av">NQ</div>
+          <div className="testlane-sb-user">
+            <div className="testlane-sb-uname">Noel Quadri</div>
+            <div className="testlane-sb-urole">Super Admin</div>
           </div>
         </div>
       </nav>
 
-      <div className="relay-main">{children}</div>
+      <div className="testlane-main">{children}</div>
     </div>
   )
 }

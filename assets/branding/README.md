@@ -10,4 +10,4 @@ Contains:
 - Official colour tokens
 
 Primary source:
-relay-brand-sheet.html
+testlane-brand-sheet.html

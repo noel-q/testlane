@@ -1,15 +1,15 @@
 /**
- * Validates ExecutionService.updateCaseResult() against seeded data.
- * Run: pnpm db:validate-update-case-result
+ * Validates ExecutionService.updateCaseResult() against a database seeded once. It never reseeds (G4):
+ * it checks the seed fixtures it needs and creates a new run each pass, so it can run twice in a row.
+ * Run: pnpm db:validate-update-case-result (in a lane: pnpm --filter @testlane/db validate:update-case-result)
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config as loadEnv } from 'dotenv'
-import { and, asc, count, eq } from 'drizzle-orm'
-import { auditLog, testRunCases, testRuns } from '../../schema'
+import { and, asc, count, eq, inArray } from 'drizzle-orm'
+import { auditLog, projects, testPlans, testRunCases, testRuns, users } from '../../schema'
 import { closeDb, getDb } from '../index'
 import { ids, seedRefs } from '../seed/ids'
-import { runSeed } from '../seed/index'
 import { createRun } from '../../services/TestRunService'
 import {
   updateCaseResult,
@@ -24,9 +24,27 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(`Assertion failed: ${message}`)
 }
 
+/** G4: the seed fixtures this check uses, checked instead of reseeding. Writes nothing. */
+async function assertSeedFixtures(): Promise<void> {
+  const db = getDb()
+  const missing: string[] = []
+  const [project] = await db.select({ id: projects.id }).from(projects).where(eq(projects.id, seedRefs.projectId))
+  if (!project) missing.push(`Demo Project ${seedRefs.projectId}`)
+  const [plan] = await db.select({ id: testPlans.id }).from(testPlans).where(eq(testPlans.id, seedRefs.testPlanId))
+  if (!plan) missing.push(`seed plan ${seedRefs.testPlanId}`)
+  const userIds = [seedRefs.createdBy, ids.users.elena, ids.users.hana]
+  const found = await db.select({ id: users.id }).from(users).where(inArray(users.id, userIds))
+  if (found.length !== userIds.length) missing.push('seed users')
+  if (missing.length > 0) {
+    throw new Error(
+      'validate-update-case-result needs a seeded database. Seed a disposable database first (a lane database, or pnpm db:seed on a new Docker volume); never reseed your live local database.' +
+        `\n(missing: ${missing.join(', ')})`,
+    )
+  }
+}
+
 async function main(): Promise<void> {
-  console.log('[validate] Resetting seed data…')
-  await runSeed()
+  await assertSeedFixtures()
 
   const db = getDb()
 
@@ -62,7 +80,7 @@ async function main(): Promise<void> {
       projectId: seedRefs.projectId,
       testRunId: run.id,
       testRunCaseId: casePass.id,
-      actorId: ids.users.sam,
+      actorId: ids.users.hana,
       status: 'pass',
     })
     throw new Error('Expected INSUFFICIENT_PERMISSIONS for viewer')

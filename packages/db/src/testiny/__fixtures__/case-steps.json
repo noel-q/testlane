@@ -1,0 +1,16 @@
+{
+  "id": 4021,
+  "project_id": 1,
+  "title": "Sign in with a valid account",
+  "template": "STEPS",
+  "precondition_text": "{\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"A \"}, {\"text\": \"registered\", \"b\": true}, {\"text\": \" user exists. See \"}, {\"t\": \"a\", \"href\": \"https://example.com/help\", \"children\": [{\"text\": \"the help page\"}]}, {\"text\": \".\"}]}]}",
+  "content_text": "[{\"step\": {\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Open the sign-in page and enter:\"}]}, {\"t\": \"table\", \"header\": true, \"children\": [{\"t\": \"row\", \"children\": [{\"t\": \"cell\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Field\"}]}]}, {\"t\": \"cell\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Value\"}]}]}]}, {\"t\": \"row\", \"children\": [{\"t\": \"cell\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"User name\"}]}]}, {\"t\": \"cell\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"qa_user\"}]}]}]}, {\"t\": \"row\", \"children\": [{\"t\": \"cell\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Role\"}]}]}, {\"t\": \"cell\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Reviewer | Approver\"}]}]}]}]}, {\"t\": \"p\", \"children\": [{\"t\": \"img\", \"filename\": \"login-form.png\", \"children\": [{\"text\": \"\"}]}]}]}, \"expected\": {\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"The form shows \"}, {\"text\": \"both\", \"b\": true}, {\"text\": \" fields.\"}]}]}}, {\"step\": {\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"Select \"}, {\"text\": \"Sign in\", \"b\": true}, {\"text\": \".\"}]}]}, \"expected\": {\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"The dashboard opens.\"}]}]}}, {\"step\": {\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"\"}]}]}, \"expected\": {\"t\": \"slate\", \"children\": [{\"t\": \"p\", \"children\": [{\"text\": \"A welcome message shows.\"}]}]}}]",
+  "priority": 1,
+  "testcase_type": "FUNCTIONAL",
+  "owner_user_id": 11,
+  "sort_index": 1,
+  "created_at": "2025-03-04T09:15:00.000Z",
+  "created_by": 11,
+  "modified_at": "2025-06-01T12:00:00.000Z",
+  "modified_by": 12
+}

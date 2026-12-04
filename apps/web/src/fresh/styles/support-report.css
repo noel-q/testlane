@@ -1,0 +1,66 @@
+/* ── Support tickets, reporter side (N-WI-22): Report an issue and Help › My tickets ── */
+.confirm-dialog.report-dialog{width:min(620px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+.report-body{overflow-y:auto;display:flex;flex-direction:column;gap:12px;color:var(--text)}
+.report-field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text);border:none;margin:0;padding:0;min-width:0}
+.report-field legend{padding:0;margin-bottom:5px}
+.report-req{color:var(--text3);font-weight:400}
+.report-textarea{resize:vertical;min-height:72px;font-family:var(--sans)}
+.report-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.report-row>.report-field:first-child{width:160px}
+.report-urgency{flex:1}
+.report-urgency-options{display:flex;gap:6px;flex-wrap:wrap}
+.report-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:var(--r-s);padding:5px 9px;font-size:12px;color:var(--text2);cursor:pointer;background:var(--surface)}
+.report-chip input{margin:0}
+.report-chip.on{border-color:var(--accent);background:var(--accent-lt);color:var(--accent);font-weight:600}
+.report-context{border:1px solid var(--border);border-radius:var(--r-s);background:var(--surface2);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.report-context-title,.report-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.report-section-title{margin:16px 0 6px}
+.report-context-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.report-context-list li{display:flex;align-items:flex-start;gap:8px;min-width:0;line-height:1.45}
+.report-context-label{flex-shrink:0;width:96px;color:var(--text3)}
+.report-context-value{flex:1;min-width:0;color:var(--text);overflow-wrap:anywhere;font-family:var(--mono);font-size:11.5px}
+.report-context-remove{flex-shrink:0;border:none;background:none;color:var(--text3);cursor:pointer;padding:0 2px;line-height:1}
+.report-context-remove:hover{color:var(--fail)}
+.report-muted{font-size:11.5px;color:var(--text3)}
+.report-request-id{font-family:var(--mono);font-size:11px}
+.report-sent{display:flex;gap:10px;align-items:flex-start;color:var(--text);font-size:13px}
+.report-sent>i{font-size:20px;color:var(--pass)}
+.report-sent a,.report-link{color:var(--accent);font-weight:600;background:none;border:none;padding:0;cursor:pointer;font:inherit;text-decoration:underline}
+.report-error{margin:6px 8px}
+/* My tickets */
+.report-list{display:flex;flex-direction:column;gap:8px;padding:2px 2px 0}
+.report-scope,.report-filter{display:flex;gap:4px;flex-wrap:wrap;padding:0 6px}
+.report-scope-btn,.report-filter-btn{border:1px solid var(--border);background:var(--surface);color:var(--text2);font:600 11.5px/1 var(--sans);padding:5px 8px;border-radius:var(--r-s);cursor:pointer}
+.report-scope-btn.on,.report-filter-btn.on{border-color:var(--accent);background:var(--accent-lt);color:var(--accent)}
+.report-tickets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.report-ticket-row{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:none;border-bottom:1px solid var(--border);background:none;font-family:var(--sans);padding:8px;border-radius:var(--r-s);cursor:pointer}
+.report-ticket-row:hover{background:var(--surface2)}
+.report-ticket-row.on{background:var(--accent-lt)}
+.report-ticket-top{display:flex;align-items:center;gap:6px}
+.report-ref{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.report-state{font-size:11px;font-weight:600;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1px 7px}
+.report-state--you{color:var(--block-text);background:var(--block-bg);border-color:var(--block)}
+.report-state--resolved,.report-state--closed{color:var(--pass)}
+.report-unread{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:auto}
+.report-ticket-summary{font-size:12.5px;font-weight:600;color:var(--text);line-height:1.35}
+.report-ticket-meta{font-size:11px;color:var(--text3)}
+.report-facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 4px;font-size:12px}
+.report-facts div{display:flex;flex-direction:column;gap:2px}
+.report-facts dt{color:var(--text3);font-size:11px}
+.report-facts dd{margin:0;color:var(--text)}
+.report-description{white-space:pre-wrap;font-size:13px;line-height:1.55;color:var(--text)}
+.report-context-list--read{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-s);padding:8px 10px}
+.report-timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.report-event{border-left:3px solid var(--border);padding:2px 0 2px 10px}
+.report-event--staff{border-left-color:var(--accent)}
+.report-event-head{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--text2)}
+.report-event-head time{color:var(--text3);font-size:11px;flex-shrink:0}
+.report-event-body{white-space:pre-wrap;font-size:13px;line-height:1.5;color:var(--text);margin-top:3px}
+.report-resolved,.report-reply,.report-closed{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.report-resolved{border:1px solid var(--border);border-radius:var(--r-s);padding:10px 12px;background:var(--surface2)}
+.report-resolved-q{font-weight:600;font-size:13px;color:var(--text)}
+.report-closed{display:block;font-size:12.5px;color:var(--text2)}
+.report-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.report-spacer{flex:1}
+.help-report-btn{font-size:12px;padding:3px 10px}
+.help-head-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}

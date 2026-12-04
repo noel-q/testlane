@@ -17,7 +17,7 @@ Open **http://localhost:3000** — redirects to `/dashboard`.
 In the browser console:
 
 ```javascript
-localStorage.removeItem('relay-fresh-cases')
+localStorage.removeItem('testlane-fresh-cases')
 location.reload()
 ```
 

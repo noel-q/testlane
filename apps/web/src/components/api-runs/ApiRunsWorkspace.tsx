@@ -8,18 +8,18 @@ import {
   fetchRunList,
   TestlaneApiError,
   updateCaseResult,
-} from '@/lib/relay/api-client'
+} from '@/lib/testlane/api-client'
 import {
-  RELAY_CREATE_ACTOR_ID,
-  RELAY_DEV_ACTOR_ID,
-  relayCanMutate,
-} from '@/lib/relay/config'
+  TESTLANE_CREATE_ACTOR_ID,
+  TESTLANE_DEV_ACTOR_ID,
+  testlaneCanMutate,
+} from '@/lib/testlane/config'
 import type {
   CaseCounts,
   CaseResultStatusInput,
   RunDetail,
   RunListItem,
-} from '@/lib/relay/types'
+} from '@/lib/testlane/types'
 import { CaseDetailPanel, apiStatusForCase } from './CaseDetailPanel'
 import { CaseListPane } from './CaseListPane'
 import { filterCases, type CaseStatusFilter } from './run-case-utils'
@@ -74,7 +74,7 @@ export function ApiRunsWorkspace() {
     ? filteredCases.findIndex((c) => c.testRunCaseId === selectedCase.testRunCaseId)
     : -1
 
-  const canMutate = relayCanMutate(RELAY_DEV_ACTOR_ID)
+  const canMutate = testlaneCanMutate(TESTLANE_DEV_ACTOR_ID)
 
   const loadDetail = useCallback(async (runId: string) => {
     setDetailLoading(true)
@@ -214,7 +214,7 @@ export function ApiRunsWorkspace() {
       {!showCreateForm ? (
         <button
           type="button"
-          className="relay-btn relay-btn-primary"
+          className="testlane-btn testlane-btn-primary"
           disabled={listLoading || creating}
           onClick={() => {
             setShowCreateForm(true)
@@ -256,7 +256,7 @@ export function ApiRunsWorkspace() {
       {!canMutate ? (
         <div className="runs-banner info">
           Viewing as reader — execution updates are disabled. Set{' '}
-          <code>NEXT_PUBLIC_RELAY_USER_ID</code> to a contributor/admin seed user to
+          <code>NEXT_PUBLIC_TESTLANE_USER_ID</code> to a contributor/admin seed user to
           execute.
         </div>
       ) : null}
@@ -288,12 +288,12 @@ export function ApiRunsWorkspace() {
                 />
               </label>
               <p className="rl-create-hint">
-                PLAN-001 · spawn as admin ({RELAY_CREATE_ACTOR_ID.slice(-6)})
+                PLAN-001 · spawn as admin ({TESTLANE_CREATE_ACTOR_ID.slice(-6)})
               </p>
               <div className="rl-create-actions">
                 <button
                   type="button"
-                  className="relay-btn"
+                  className="testlane-btn"
                   disabled={creating}
                   onClick={() => {
                     setShowCreateForm(false)
@@ -305,7 +305,7 @@ export function ApiRunsWorkspace() {
                 </button>
                 <button
                   type="submit"
-                  className="relay-btn relay-btn-primary"
+                  className="testlane-btn testlane-btn-primary"
                   disabled={creating}
                 >
                   {creating ? 'Creating…' : 'Create'}
@@ -316,7 +316,7 @@ export function ApiRunsWorkspace() {
             <div className="rl-create-wrap">
               <button
                 type="button"
-                className="relay-btn relay-btn-primary"
+                className="testlane-btn testlane-btn-primary"
                 style={{ width: '100%', justifyContent: 'center' }}
                 disabled={listLoading || creating}
                 onClick={() => {

@@ -4,7 +4,7 @@ import type {
   CaseResultStatusInput,
   RunDetail,
   RunDetailCase,
-} from '@/lib/relay/types'
+} from '@/lib/testlane/types'
 import {
   caseToApiStatus,
   isActiveStatus,
@@ -83,7 +83,7 @@ export function CaseDetailPanel({
           <div className="ed-nav">
             <button
               type="button"
-              className="relay-btn"
+              className="testlane-btn"
               disabled={!hasPrev || saving}
               onClick={onPrevCase}
             >
@@ -91,7 +91,7 @@ export function CaseDetailPanel({
             </button>
             <button
               type="button"
-              className="relay-btn"
+              className="testlane-btn"
               disabled={!hasNext || saving}
               onClick={onNextCase}
             >
@@ -183,7 +183,7 @@ export function CaseDetailPanel({
           <div className="ed-comment-actions">
             <button
               type="button"
-              className="relay-btn relay-btn-primary"
+              className="testlane-btn testlane-btn-primary"
               disabled={saving || !executable || !commentDirty}
               onClick={onSaveComment}
             >

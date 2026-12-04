@@ -1,5 +1,5 @@
 import { linkDefect, listDefectLinks } from '@testlane/db/services/defect'
-import { resolveActor } from '@/lib/api/auth'
+import { resolveSessionActor } from '@/lib/api/session'
 import { handleRouteError } from '@/lib/api/errors'
 import { linkDefectBodySchema, listDefectLinksQuerySchema } from '@/lib/api/schemas'
 import { jsonSuccess } from '@/lib/api/response'
@@ -10,15 +10,13 @@ type RouteContext = {
   params: Promise<{ runId: string; runCaseId: string }>
 }
 
-// Mirrors ../result/route.ts: legacy resolveActor() header auth, projectId
-// passed explicitly rather than via a nested route segment — matching the
-// rest of the /api/runs/* family. See DefectService.ts file header for why
-// this doesn't need to wait for Phase 4 (net-new route, not a modification
-// of an already-live one).
+// Mirrors ../result/route.ts: real session auth (GLOB-21), projectId passed
+// explicitly rather than via a nested route segment — matching the rest of
+// the /api/runs/* family.
 
 export async function GET(request: Request, context: RouteContext) {
   try {
-    const actor = await resolveActor(request)
+    const actor = await resolveSessionActor(request)
     const { runId, runCaseId } = await context.params
     const { searchParams } = new URL(request.url)
     const query = listDefectLinksQuerySchema.parse({
@@ -42,7 +40,7 @@ export async function GET(request: Request, context: RouteContext) {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
-    const actor = await resolveActor(request)
+    const actor = await resolveSessionActor(request)
     const { runId, runCaseId } = await context.params
     const body = linkDefectBodySchema.parse(await request.json())
 
