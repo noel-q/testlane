@@ -4,7 +4,7 @@
  *
  * "Reset workspace" (Riley's 2026-07-10 ask): wipe every project under the
  * seed org and re-insert the default baseline — Demo Project (DP, fully
- * seeded) plus five empty projects (CTMS, eTMF, IAM, eFeasibility, GL) and
+ * seeded) plus five empty projects (Web App, Mobile App, Admin Portal, Payments API, Billing) and
  * the 8 seed users. This is exactly what `pnpm db:seed` does, exposed to the
  * app so the UI can offer a reset without shell access. Everything not in
  * the seed — user-created projects, clones, cases, runs, audit rows — is

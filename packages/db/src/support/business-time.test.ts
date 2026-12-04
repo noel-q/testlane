@@ -186,7 +186,7 @@ describe('P1 on the calendar clock (Noel, 2026-11-25)', () => {
   })
 })
 
-describe('edge cases (hub review, 2026-11-25)', () => {
+describe('edge cases (review, 2026-11-25)', () => {
   it('a pause across a weekend comes off in business time only and moves a day target by that much', () => {
     const start = utc('2026-11-26T10:00:00') // Thursday
     const target = { days: 3 } // → Tue 2026-12-01 17:30

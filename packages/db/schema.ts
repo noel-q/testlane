@@ -203,7 +203,7 @@ export const projects = mysqlTable(
       .references(() => organisations.id, { onDelete: 'restrict' }),
     /**
      * URL-safe slug, unique within an org.
-     * e.g. "ctms", "etmf", "sso-iam"
+     * e.g. "web", "mobile", "sso-iam"
      */
     slug: varchar('slug', { length: 100 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
@@ -437,7 +437,7 @@ export const testCases = mysqlTable(
       .notNull()
       .default('manual'),
     /**
-     * JSON array of tag strings. e.g. ["ctms", "regression", "role-mapping"]
+     * JSON array of tag strings. e.g. ["web", "regression", "role-mapping"]
      * Phase 2: normalise to test_case_tags table for indexed tag search.
      * At MVP, tag filtering is handled by OpenSearch (tags field is indexed there).
      */
@@ -1815,7 +1815,7 @@ export const auditLog = mysqlTable(
     newValue: json('new_value'),
     /**
      * Structured context that does not fit old/new value model.
-     * e.g. { runTitle: 'CTMS Sprint 44', caseRef: 'TC-1001' }
+     * e.g. { runTitle: 'Web App Sprint 44', caseRef: 'TC-1001' }
      */
     metadata: json('metadata'),
     /**
@@ -2149,7 +2149,7 @@ export const apiKeys = mysqlTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     /** sha256 hex of the raw token. The raw token is shown once and never stored. */
     tokenHash: char('token_hash', { length: 64 }).notNull(),
-    /** The token's first 12 characters (`rly_` + 8), for display. */
+    /** The token's first 12 characters (`tl_` + 9), for display. */
     tokenPrefix: varchar('token_prefix', { length: 16 }).notNull(),
     /** Null = no expiry. */
     expiresAt: datetime('expires_at', { mode: 'date' }),

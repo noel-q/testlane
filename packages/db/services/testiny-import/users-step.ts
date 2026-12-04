@@ -49,7 +49,7 @@ function nameOf(user: TestinyUserRef, email: string): string {
 }
 
 /**
- * Review fix (hub, 2026-11-13): makes the Testiny users this import references (a case's owner or author, a comment's
+ * Review fix (review, 2026-11-13): makes the Testiny users this import references (a case's owner or author, a comment's
  * author) who aren't in the organisation, as deactivated Viewers, the first time each is met; never every Testiny user,
  * so one selected case adds only its own people. A user made is set on the map (`testlaneUserId`), so the case or comment
  * being converted finds it. Returns a function that takes the Testiny user ids of a page and answers how many it made.

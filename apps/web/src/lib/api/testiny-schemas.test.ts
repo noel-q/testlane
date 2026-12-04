@@ -49,7 +49,7 @@ describe('Testiny start options (WI-177)', () => {
         ...base,
         options: {
           fieldMapping: {
-            cf__teamtag: { action: 'existing', testlaneFieldId: FIELD },
+            cf__releasetag: { action: 'existing', testlaneFieldId: FIELD },
             cf__summary: { action: 'skip' },
             priority: { action: 'create', name: 'Legacy priority' },
             owner: { action: 'create' },

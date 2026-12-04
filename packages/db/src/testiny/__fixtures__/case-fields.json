@@ -12,8 +12,8 @@
   "cf__references": "REQ-1, REQ-2",
   "cf__automationref": "auto/login.spec.ts",
   "cf__testrailid": "C1234",
-  "cf__teamtag": "T2",
-  "cf__efeasibilitytags": [
+  "cf__releasetag": "T2",
+  "cf__paymentstags": [
     "EF-A",
     "EF-B"
   ],

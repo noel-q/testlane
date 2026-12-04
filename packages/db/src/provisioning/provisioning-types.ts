@@ -1,7 +1,7 @@
 /**
- * IAM outbound event contract (draft — RAD confirmation pending).
+ * IAM outbound event contract (draft — confirmation pending).
  *
- * Deviations from the Project Hub guide, kept here so a later field-name
+ * Deviations from the integration guide, kept here so a later field-name
  * change is isolated:
  * - `user.name` is a single string (Testlane `users.name` is not first/last).
  * - `scope` is optional and omitted until ProjectService wiring exists.

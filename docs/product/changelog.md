@@ -55,9 +55,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
 - Redundant Search item removed from sidebar
 - Audit History moved to lower sidebar utility section (P0)
 - Dashboard run cards: independent expand/collapse, two per row
-- eTMF run card defaults to expanded Assignees tab showing case counts
+- Mobile App run card defaults to expanded Assignees tab showing case counts
 - Quick Create inline input added to Test Cases
-- Empty folder state added for GlobalLearn suites
+- Empty folder state added for Learning suites
 - Suite tooltip added
 - Test Run exec detail panel: six tabs (Details / Steps / Activity / History / Comments / Defects)
 - Close and fullscreen toggle added to exec detail panel

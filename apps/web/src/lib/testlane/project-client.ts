@@ -2,8 +2,8 @@
  * project-client.ts
  *
  * Real-backend project list/create, used to replace the fresh app's single
- * client-only "Demo Project" (DP) with the actual DB projects (CTMS, eTMF,
- * Viewer, SSO/IAM, Reporting, API Gateway — see packages/db/src/seed/ids.ts).
+ * client-only "Demo Project" (DP) with the actual DB projects (Web App, Mobile App,
+ * Viewer, Auth, Reporting, API Gateway — see packages/db/src/seed/ids.ts).
  *
  * Unlike api-client.ts (which targets the legacy /api/runs/* dev-header
  * auth), these calls hit the nested /api/projects/* routes, which use the
@@ -342,7 +342,7 @@ async function postReset(url: string, confirmedCounts: WorkspaceResetCounts): Pr
 
 /**
  * "Reset workspace" — wipes ALL projects/data and re-inserts the default
- * seed baseline (Demo Project fully seeded + CTMS/eTMF/IAM/eFeasibility/GL
+ * seed baseline (Demo Project fully seeded + Web App/Mobile App/Admin Portal/Payments API/Billing
  * empty). Super Admin only (server-enforced). Local-dev/demo tool. BUG-169:
  * refused (RESET_COUNTS_CHANGED) unless `confirmedCounts` still match.
  */

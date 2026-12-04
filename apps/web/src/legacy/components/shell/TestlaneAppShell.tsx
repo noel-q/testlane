@@ -77,9 +77,9 @@ export function TestlaneAppShell({ children }: TestlaneAppShellProps) {
 
         <div className="testlane-sb-sec">
           <div className="testlane-sb-lbl">Pinned Modules</div>
-          <div className="testlane-sb-sub" title="eTMF Module">
+          <div className="testlane-sb-sub" title="Mobile App Module">
             <span className="testlane-sb-dot" />
-            <span className="testlane-sbi-text">eTMF Module</span>
+            <span className="testlane-sbi-text">Mobile App Module</span>
           </div>
           <div className="testlane-sb-sub" title="API Gateway">
             <span className="testlane-sb-dot" />

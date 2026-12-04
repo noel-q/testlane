@@ -96,7 +96,7 @@ come as `/api/v2`, with notice.
 ## Making a key
 
 An organisation administrator makes keys on **Admin › API Keys**, acting as any user they manage. Users whose role
-allows it make their own on **My Account › API keys**. The full key (`rly_…`) is shown once, when it is made: store it
+allows it make their own on **My Account › API keys**. The full key (`tl_…`) is shown once, when it is made: store it
 in your pipeline's secret store. A key can have an expiry date and can be revoked at any time on the same page.
 
 ## Sending the key
@@ -104,7 +104,7 @@ in your pipeline's secret store. A key can have an expiry date and can be revoke
 Send the key on every call, in the `Authorization` header and nowhere else:
 
 ```
-Authorization: Bearer rly_…
+Authorization: Bearer tl_…
 ```
 
 A key in a URL or a cookie is ignored (401).

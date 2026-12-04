@@ -19,7 +19,7 @@ const skip = skipUnlessDisposable()
 const pool: mysql.Pool | undefined = skip ? undefined : installTestDb()
 
 describe('Seed ref counters keep milestone (BUG-591)', { skip }, () => {
-  const projectId = ids.projects.gl
+  const projectId = ids.projects.billing
   const seedProjects = Object.values(ids.projects)
   let saved: { project_id: string; entity_type: string; next_value: number }[] = []
   let milestoneId = ''
@@ -27,11 +27,11 @@ describe('Seed ref counters keep milestone (BUG-591)', { skip }, () => {
 
   before(async () => {
     const [project] = (await q('SELECT id FROM projects WHERE id = ?', [projectId])) as { id: string }[]
-    assert.ok(project, 'the seed project GL exists (seed the lane database first)')
+    assert.ok(project, 'the seed project Billing exists (seed the lane database first)')
     saved = (await q('SELECT project_id, entity_type, next_value FROM ref_counters WHERE project_id IN (?)', [seedProjects])) as typeof saved
-    // A fresh seed's GL has no milestone: none to clash with MS-1.
+    // A fresh seed's Billing has no milestone: none to clash with MS-1.
     const [{ n }] = (await q('SELECT COUNT(*) AS n FROM milestones WHERE project_id = ?', [projectId])) as { n: number }[]
-    assert.equal(Number(n), 0, 'GL has no milestones')
+    assert.equal(Number(n), 0, 'Billing has no milestones')
   })
 
   after(async () => {

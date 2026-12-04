@@ -31,7 +31,7 @@ export interface RealApiKey {
   name: string
   /** The user the token acts as. */
   userId: string
-  /** `rly_` + 8 characters. */
+  /** `tl_` + 9 characters. */
   tokenPrefix: string
   createdBy: string | null
   createdAt: string

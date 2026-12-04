@@ -96,7 +96,7 @@ const COMPONENTS = ['Web', 'Mobile', 'API', 'Batch']
 const APPROVERS = [{ value: 228, displayValue: 'Jane Doe' }, { value: 229, displayValue: 'Raj Patel' }, { value: 230, displayValue: 'Mei Chen' }]
 const REGIONS = [{ value: 1, displayValue: 'EMEA' }, { value: 2, displayValue: 'APAC' }, { value: 3, displayValue: 'Americas' }]
 /** N-BUG-52: a Testiny field whose display name is "Status", beside the built-in Status. */
-const CTMS_STATUSES = ['Approved', 'Pending', 'Retired']
+const WEB_STATUSES = ['Approved', 'Pending', 'Retired']
 const USERS = [
   { id: 11, email: 'qa.lead@example.com', first_name: 'QA', last_name: 'Lead' },
   { id: 12, email: 'tester.one@example.com', first_name: 'Tester', last_name: 'One' },
@@ -194,7 +194,7 @@ function buildProject(projectId, size) {
       cf__approver: APPROVERS[id % APPROVERS.length].value,
       cf__regions: REGIONS.filter((_, r) => (id >> r) & 1).map((r) => r.value),
       cf__qareviewer: id % 5 === 0 ? UNKNOWN_OWNER : USERS[id % USERS.length].id,
-      cf__ctmsstatus: CTMS_STATUSES[id % CTMS_STATUSES.length],
+      cf__webstatus: WEB_STATUSES[id % WEB_STATUSES.length],
       // N-BUG-49, N-BUG-50: every third case's description has lines typed as "- " and "1. " (text, not a list) and
       // an empty paragraph between two others.
       ...(id % 3 === 0
@@ -382,8 +382,8 @@ const FIELDS = {
     { table: 'testcases', name: 'approver', display_name: 'Approver', type: 'string', is_builtin: false, options: { projectIds: [...projects.keys()], fixedValues: APPROVERS } },
     { table: 'testcases', name: 'regions', display_name: 'Regions', type: 'list', is_builtin: false, options: { projectIds: [...projects.keys()], fixedValues: REGIONS } },
     { table: 'testcases', name: 'qareviewer', display_name: 'QA Reviewer', type: 'user', is_builtin: false, options: { projectIds: [...projects.keys()] } },
-    // N-BUG-52: its name clashes with the built-in Status, so Testlane imports it as "Status (ctmsstatus)".
-    { table: 'testcases', name: 'ctmsstatus', display_name: 'Status', type: 'string', is_builtin: false, options: { projectIds: [...projects.keys()], fixedValues: CTMS_STATUSES.map((value) => ({ value })) } },
+    // N-BUG-52: its name clashes with the built-in Status, so Testlane imports it as "Status (webstatus)".
+    { table: 'testcases', name: 'webstatus', display_name: 'Status', type: 'string', is_builtin: false, options: { projectIds: [...projects.keys()], fixedValues: WEB_STATUSES.map((value) => ({ value })) } },
   ],
 }
 

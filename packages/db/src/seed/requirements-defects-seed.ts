@@ -8,7 +8,7 @@
  * these three tables — see internal notes Sweep-3 Task 1 row).
  *
  * Deliberately scoped to the Demo Project only (not the 5 other seeded
- * projects — CTMS/eTMF/IAM/eFeasibility/GL — which are genuinely empty,
+ * projects — Web App/Mobile App/Admin Portal/Payments API/Billing — which are genuinely empty,
  * no cases to link requirements against; see insertSeedData's own comment).
  * Runs after insertDemoProjectSeed() and looks its cases up by title rather
  * than importing an internal id map, keeping this module independent of

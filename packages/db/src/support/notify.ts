@@ -13,7 +13,7 @@
  * Called by SupportTicketService after its transaction commits: an email failure never rolls back a ticket write, so
  * each enqueue's error is logged (template and ticket ref only, never an address or a body) and swallowed. Mail to
  * the reporter is queued under the ticket's org (its SMTP settings); staff copies are queued with no org (Testlane's
- * own SMTP), so another org's address never shows in a customer org's Admin › Email queue (hub, 2026-11-25; the
+ * own SMTP), so another org's address never shows in a customer org's Admin › Email queue (review, 2026-11-25; the
  * task said the ticket's org for both). Never an internal note, an RCA draft or the context;
  * a reporter's email never names an organisation; no reply-by-email token.
  */
@@ -157,7 +157,7 @@ export async function notifySupportEvent(event: SupportNotifyEvent, ticketId: st
           bodyText: rendered.bodyText,
           bodyHtml: rendered.bodyHtml,
           templateKey: m.input.key,
-          // Staff are the platform operator's (Noel and the hub, 2026-11-25): their copies never sit in a customer org's queue or use its SMTP.
+          // Staff are the platform operator's (Noel, 2026-11-25): their copies never sit in a customer org's queue or use its SMTP.
           orgId: m.staff ? null : t.orgId,
           relatedEntityType: 'support_ticket',
           relatedEntityId: t.id,

@@ -38,9 +38,9 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     const q = query.trim().toLowerCase()
     if (!q) {
       return [
-        { kind: 'case' as const, title: 'CTMS user role mapping preserves Viewer permission', meta: 'CTMS · High · Failed 1d ago', href: '/cases' },
-        { kind: 'run' as const, title: 'CTMS Regression — Sprint 44', meta: 'Active · 132 cases · 77% complete', href: '/runs' },
-        { kind: 'plan' as const, title: 'CTMS Module — Full Regression', meta: 'Plan · Active · 87 cases · 3 runs', href: '/plans' },
+        { kind: 'case' as const, title: 'Web App user role mapping preserves Viewer permission', meta: 'Web App · High · Failed 1d ago', href: '/cases' },
+        { kind: 'run' as const, title: 'Web App Regression — Sprint 44', meta: 'Active · 132 cases · 77% complete', href: '/runs' },
+        { kind: 'plan' as const, title: 'Web App Module — Full Regression', meta: 'Plan · Active · 87 cases · 3 runs', href: '/plans' },
       ]
     }
     const items: { kind: string; title: string; meta: string; href: string }[] = []

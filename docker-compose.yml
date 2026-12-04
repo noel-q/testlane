@@ -57,7 +57,7 @@ services:
   # S3 for attachment files (WI-92, R3); bucket per checkout from S3_ATTACHMENTS_BUCKET,
   # created by the app on first use. Console: http://localhost:9001 (testlane / testlane_minio_dev).
   # The minio/minio image left Docker Hub in 2026; pgsty/minio is a community build of the
-  # same server. If a lane started testlane-minio with `docker run` (parallel-lanes.md), remove
+  # same server. If a local environment started testlane-minio with `docker run` (see the local setup notes), remove
   # that container first (`docker rm -f testlane-minio`; the data volume stays) or
   # `docker compose up -d minio` fails on the container name.
   minio:
@@ -83,6 +83,6 @@ services:
 volumes:
   testlane_mysql_data:
   testlane_opensearch_data:
-  # Named explicitly so compose reuses the volume the lanes' `docker run -v testlane_minio_data:/data` made.
+  # Named explicitly so compose reuses the volume earlier local environments' `docker run -v testlane_minio_data:/data` made.
   testlane_minio_data:
     name: testlane_minio_data

@@ -82,7 +82,7 @@ export interface IngestRunOptions {
 export interface IngestReportInput {
   actorId: string
   projectId: string
-  /** The pipeline's name (`origami-api`), checked by the route. */
+  /** The pipeline's name (`my-api-tests`), checked by the route. */
   source: string
   /** The run title to reuse or create; a new run named after the source and time when omitted. */
   runName?: string
@@ -223,7 +223,7 @@ function pad(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/** D2: `origami-api 2026-10-28 14:05 UTC`. */
+/** D2: `my-api-tests 2026-10-28 14:05 UTC`. */
 export function defaultAutomatedRunTitle(source: string, at: Date): string {
   return `${source} ${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())} ${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())} UTC`
 }

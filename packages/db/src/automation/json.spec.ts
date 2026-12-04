@@ -161,8 +161,8 @@ describe('parseJsonResults: identity (A3)', () => {
 
   it('a keyed result hashes "key", the source and the key', () => {
     const test = one({ key: 'LOGIN-1', title: 'logs in', path: ['LoginSpec'], status: 'passed' })
-    const expected = createHash('sha256').update('key\u0001origami-api\u0000LOGIN-1').digest('hex')
-    assert.equal(automationTestId('origami-api', test), expected)
+    const expected = createHash('sha256').update('key\u0001my-api-tests\u0000LOGIN-1').digest('hex')
+    assert.equal(automationTestId('my-api-tests', test), expected)
     assert.match(expected, /^[0-9a-f]{64}$/)
   })
 
@@ -170,7 +170,7 @@ describe('parseJsonResults: identity (A3)', () => {
     const json = one({ path: ['LoginSpec'], title: 'logs in', status: 'passed' })
     const junit = parseJunit('<testsuite><testcase classname="LoginSpec" name="logs in"/></testsuite>').tests[0]
     assert.equal(json.key, undefined)
-    assert.equal(automationTestId('origami-api', json), automationTestId('origami-api', junit))
+    assert.equal(automationTestId('my-api-tests', json), automationTestId('my-api-tests', junit))
   })
 
   it('the same identity twice counts once: the last wins, in its own place', () => {

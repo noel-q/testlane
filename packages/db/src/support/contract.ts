@@ -7,7 +7,7 @@
  *
  * Branches `support-tickets-report` and `support-tickets-desk` build against the
  * shapes here (internal notes, "API contract"):
- * change nothing in them without the hub's yes.
+ * change nothing in them without sign-off.
  */
 
 // ---------------------------------------------------------------------------
@@ -653,7 +653,7 @@ const SECRET_PATTERNS: RegExp[] = [
   /\b(?:password|passwd|pwd)\b\s*[=:]\s*\S+/gi,
   /eyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]+){0,2}/g,
   // Testlane's API-key prefix (API_TOKEN_PREFIX in src/auth/api-token.ts, not imported: that module needs the database).
-  /\brly_[A-Za-z0-9_-]+/g,
+  /\btl_[A-Za-z0-9_-]+/g,
 ]
 
 /** Replaces each secret-looking part of a string with `[redacted]`. */
@@ -704,7 +704,7 @@ const RECORD_KEYS = ['projectKey', 'projectId', 'runKey', 'caseKey', 'planKey'] 
 /**
  * The server's last line of defence, whatever the client sent: unknown keys dropped, `?`/`#` and everything after
  * removed from every path, a failed call to `/api/share/**` dropped and a share link's token redacted, lists cut to 10, error messages to 300 characters, and secret-looking strings (`Bearer `,
- * `token=`, `password=`, a JWT, a `rly_` API key) replaced with `[redacted]`. Not an object, or `v` not 1 → null.
+ * `token=`, `password=`, a JWT, a `tl_` API key) replaced with `[redacted]`. Not an object, or `v` not 1 → null.
  * Size is checked separately (isSupportContextTooLarge), before this runs.
  */
 export function sanitiseSupportContext(input: unknown, now: Date = new Date()): SupportContextV1 | null {

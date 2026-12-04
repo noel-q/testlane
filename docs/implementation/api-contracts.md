@@ -115,7 +115,7 @@ Organisation slug: `testlane-dev`. Re-seed with `pnpm db:seed`.
 
 | Field | ULID |
 |-------|------|
-| `projectId` (CTMS) | `01SEED00000000000000000010` |
+| `projectId` (Web App) | `01SEED00000000000000000010` |
 | `testPlanId` (PLAN-001) | `01SEED00000000000000000400` |
 
 Source of truth: `packages/db/src/seed/ids.ts`.
