@@ -1,0 +1,1 @@
+ALTER TABLE `dashboard_layouts` ADD `grid_layout` json;

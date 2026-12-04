@@ -4,9 +4,9 @@ export const TEAM_USERS = [
   'Riley Chen',
   'Devon Reyes',
   'Elena Voss',
-  'Marcus Webb',
+  'Owen Marsh',
   'Sam Okafor',
-  'Priya Malhotra',
+  'Hana Lindqvist',
   'Tom Bright',
 ] as const
 
@@ -19,34 +19,24 @@ const LEGACY_ASSIGNEE_MAP: Record<string, TeamUser> = {
   You: 'Riley Chen',
   'Noel Q.': 'Noel Quadri',
   'Noel Quinn': 'Noel Quadri',
-  'Aisha Rahman': 'Priya Malhotra',
-  'Aisha R.': 'Priya Malhotra',
-  // Former placeholder that previously mapped to today's Devon Reyes persona.
-  // Not keyed as "Marcus Webb" — that name is now a canonical TEAM_USERS entry.
-  // Old abbreviated key kept for localStorage.
+  'Aisha Rahman': 'Hana Lindqvist',
+  'Aisha R.': 'Hana Lindqvist',
+  'Marcus Webb': 'Devon Reyes',
   'Marcus W.': 'Devon Reyes',
   'Priya Nair': 'Elena Voss',
   'Priya N.': 'Elena Voss',
-  "James O'Sullivan": 'Marcus Webb',
-  'James O.': 'Marcus Webb',
+  "James O'Sullivan": 'Owen Marsh',
+  'James O.': 'Owen Marsh',
   'Fatima Al-Amin': 'Tom Bright',
   'Fatima A.': 'Tom Bright',
   'Alex Viewer': 'Sam Okafor',
-  // Prior abbreviated forms (kept so old localStorage assignee strings still normalize)
-  'Hana L.': 'Priya Malhotra',
+  'Hana L.': 'Hana Lindqvist',
   'Devon R.': 'Devon Reyes',
   'Elena V.': 'Elena Voss',
-  'Owen M.': 'Marcus Webb',
+  'Owen M.': 'Owen Marsh',
   'Tom B.': 'Tom Bright',
-  'Sam O.': 'Sam Okafor',
   'Riley C.': 'Riley Chen',
-  // Current abbreviated forms
-  'Devon R.': 'Devon Reyes',
-  'Elena V.': 'Elena Voss',
-  'Marcus K.': 'Marcus Webb',
   'Sam O.': 'Sam Okafor',
-  'Priya M.': 'Priya Malhotra',
-  'Tom B.': 'Tom Bright',
 }
 
 export function isTeamUserName(name: string): boolean {
@@ -62,5 +52,6 @@ export function normalizeAssigneeName(name: string | undefined | null): TeamUser
 }
 
 export function displayAssigneeName(name: string | undefined | null): string {
-  return normalizeAssigneeName(name) ?? '—'
+  if (!name || name === '—' || name === 'Unassigned') return '—'
+  return normalizeAssigneeName(name) ?? name.trim()
 }

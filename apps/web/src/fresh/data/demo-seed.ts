@@ -150,7 +150,7 @@ function execCaseToCase(c: ExecCase, projectId: string): Case {
     const seedComment =
       c.sr[i] === 'fail' && i === 0 && c.id === 'TC-2041'
         ? {
-            author: 'Priya Malhotra',
+            author: 'Hana Lindqvist',
             body: 'Viewer permission is saved on submit but reverts to previous value after profile reload.',
           }
         : undefined
@@ -313,7 +313,6 @@ function buildAllRuns(projectId: string): DemoRun[] {
         fail: 0,
         blocked: 0,
         notrun: 0,
-        stalled: false,
         assignees: [{ n: 'Noel Quadri' }],
         env: 'UAT',
         defects: [],
@@ -429,6 +428,12 @@ export function buildInitialDemoState(): DemoState {
     defectsById: {},
     nextRequirementNumByProject: {},
     nextDefectNumByProject: {},
+    savedReportsById: {},
+    exportsById: {},
+    dashboardLayoutByActor: {},
+    scheduledRunsById: {},
+    savedFiltersById: {},
+    caseVersionsById: {},
   }
 }
 

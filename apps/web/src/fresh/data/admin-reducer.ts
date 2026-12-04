@@ -1,7 +1,4 @@
 import type {
-  AdminApiKey,
-  AdminAutomationField,
-  AdminAutomationSource,
   AdminCustomField,
   AdminRole,
   AdminSettings,
@@ -15,17 +12,22 @@ import {
   SEED_ADMIN_USER_ID,
   syncRoleUserCounts,
 } from './admin-initial-settings'
-import { appendAuditEntry, auditByUser, generateMaskedApiKey } from './admin-utils'
+import { appendAuditEntry, auditByUser } from './admin-utils'
 import type { AdminUserRole, RolePermissions } from './rbac'
-import { ADMIN_USER_ROLES, BUILTIN_ROLE_META, BUILTIN_ROLE_PERMISSIONS, emptyPermissions, isFinalEffectiveAdmin } from './rbac'
+import { ADMIN_USER_ROLES, BUILTIN_ROLE_LEVELS, BUILTIN_ROLE_META, BUILTIN_ROLE_PERMISSIONS, emptyPermissions, isFinalEffectiveAdmin } from './rbac'
 
 export type InviteUserPayload = {
   firstName: string
   lastName: string
   email: string
-  role: AdminUserRole
+  role: string
   projectAccess: string[]
   silentInvite: boolean
+  /**
+   * WI-109: a Super Admin inviting another org's first Administrator: that org and its
+   * Administrator role id. The user isn't in this org, so no project access and no local row.
+   */
+  otherOrg?: { orgId: string; roleDefinitionId: string }
 }
 
 export type UpdateUserPayload = {
@@ -33,7 +35,7 @@ export type UpdateUserPayload = {
   firstName: string
   lastName: string
   email: string
-  role: AdminUserRole
+  role: string
   projectAccess: string[]
 }
 
@@ -42,17 +44,10 @@ export type AdminAction =
   | { type: 'admin/saveAccount'; payload: Partial<AdminSettings['account']> }
   | { type: 'admin/toggle2FA'; payload: { method: string } }
   | { type: 'admin/saveOrganization'; payload: Partial<AdminSettings['organization']> }
-  | {
-      type: 'admin/createApiKey'
-      payload: Omit<AdminApiKey, 'id' | 'createdAt' | 'maskedKey' | 'userId'>
-      /** Present on real-backend creates: adopt the server-authoritative id +
-       * masked value + createdAt + creator, so local and server never diverge. */
-      server?: { id: string; maskedKey: string; createdAt: number; userId: string }
-    }
-  | { type: 'admin/deleteApiKey'; payload: { id: string } }
   | { type: 'admin/inviteUser'; payload: InviteUserPayload }
   | { type: 'admin/updateUser'; payload: UpdateUserPayload }
   | { type: 'admin/disableUser'; payload: { id: string } }
+  | { type: 'admin/removeUser'; payload: { id: string } }
   | { type: 'admin/reactivateUser'; payload: { id: string } }
   | { type: 'admin/updateUserRole'; payload: { id: string; role: AdminUser['role'] } }
   | {
@@ -64,14 +59,13 @@ export type AdminAction =
   | { type: 'admin/updateRole'; payload: { id: string; name: string; description: string; isProjectLevel: boolean; permissions: RolePermissions } }
   | { type: 'admin/deleteRole'; payload: { id: string } }
   | { type: 'admin/addCustomField'; payload: Omit<AdminCustomField, 'id'> }
+  | { type: 'admin/updateCustomField'; payload: AdminCustomField }
   | { type: 'admin/deleteCustomField'; payload: { id: string } }
-  | { type: 'admin/saveAutomationRetention'; payload: { retentionPeriod: string } }
-  | { type: 'admin/updateAutomationSource'; payload: AdminAutomationSource }
-  | { type: 'admin/deleteAutomationSource'; payload: { id: string } }
-  | { type: 'admin/updateAutomationField'; payload: AdminAutomationField }
-  | { type: 'admin/deleteAutomationField'; payload: { id: string } }
+  | {
+      type: 'admin/syncCustomFields'
+      payload: { fields: AdminCustomField[]; scopeProjectId?: string }
+    }
   | { type: 'admin/addAuditEntry'; payload: Omit<AuditLogEntry, 'id' | 'timestamp'> }
-  | { type: 'admin/setCurrentActor'; payload: { userId: string } }
 
 function withUsers(state: DemoState, users: AdminUser[], settings: AdminSettings): DemoState {
   const roles = syncRoleUserCounts(users, settings.roles)
@@ -90,18 +84,6 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
   let settings = state.adminSettings
 
   switch (action.type) {
-    case 'admin/setCurrentActor': {
-      const target = settings.users.find((u) => u.id === action.payload.userId)
-      if (!target || target.status === 'Disabled') return state
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Update',
-        details: `Switched demo actor to ${formatAdminUserName(target)} (${target.role})`,
-      })
-      return { ...state, adminSettings: settings, currentActorUserId: action.payload.userId }
-    }
-
     case 'admin/saveProfile':
       return {
         ...state,
@@ -144,47 +126,6 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
       return { ...state, adminSettings: { ...settings, organization } }
     }
 
-    case 'admin/createApiKey': {
-      const key: AdminApiKey = {
-        ...action.payload,
-        id: action.server?.id ?? newId('apikey'),
-        maskedKey: action.server?.maskedKey ?? generateMaskedApiKey(),
-        createdAt: action.server?.createdAt ?? Date.now(),
-        userId: action.server?.userId ?? state.currentActorUserId ?? SEED_ADMIN_USER_ID,
-      }
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Create',
-        details: `Created API key ${key.name}`,
-      })
-      return {
-        ...state,
-        adminSettings: {
-          ...settings,
-          apiKeys: [key, ...settings.apiKeys],
-        },
-      }
-    }
-
-    case 'admin/deleteApiKey': {
-      const removed = settings.apiKeys.find((k) => k.id === action.payload.id)
-      if (!removed) return state
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Delete',
-        details: `Deleted API key ${removed.name}`,
-      })
-      return {
-        ...state,
-        adminSettings: {
-          ...settings,
-          apiKeys: settings.apiKeys.filter((k) => k.id !== action.payload.id),
-        },
-      }
-    }
-
     case 'admin/inviteUser': {
       const { firstName, lastName, email, role, projectAccess, silentInvite } = action.payload
       const status = userStatusFromInvite(silentInvite)
@@ -194,7 +135,6 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
         lastName: lastName.trim(),
         name: `${firstName.trim()} ${lastName.trim()}`,
         email: email.trim(),
-        twoFa: false,
         role,
         status,
         lastLoginAt: silentInvite ? Date.now() : 0,
@@ -240,7 +180,7 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
     case 'admin/disableUser': {
       const target = settings.users.find((u) => u.id === action.payload.id)
       if (!target || target.status === 'Disabled') return state
-      if (isFinalEffectiveAdmin(settings.users, action.payload.id)) return state
+      if (isFinalEffectiveAdmin(settings.users, action.payload.id, BUILTIN_ROLE_LEVELS)) return state
       settings = appendAuditEntry(settings, {
         area: 'Settings',
         byUser,
@@ -253,6 +193,31 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
       let nextState = withUsers(state, users, settings)
       if (nextState.currentActorUserId === action.payload.id) {
         const fallback = users.find((u) => u.status !== 'Disabled')
+        if (fallback) nextState = { ...nextState, currentActorUserId: fallback.id }
+      }
+      return nextState
+    }
+
+    case 'admin/removeUser': {
+      // Area M: permanent removal — distinct from Disable (which keeps the
+      // record re-enableable). Reuses the same last-effective-admin guard.
+      // Historical assignee/testedBy/audit-log references are NOT cascaded or
+      // reassigned — they become orphaned display names by design.
+      const target = settings.users.find((u) => u.id === action.payload.id)
+      if (!target) return state
+      if (isFinalEffectiveAdmin(settings.users, action.payload.id, BUILTIN_ROLE_LEVELS)) return state
+      settings = appendAuditEntry(settings, {
+        area: 'Settings',
+        byUser,
+        operation: 'Delete',
+        details: `Removed user ${formatAdminUserName(target)} (permanent — historical references retained as plain names)`,
+      })
+      const users = settings.users.map((u) =>
+        u.id === action.payload.id ? { ...u, status: 'Disabled' as const } : u,
+      )
+      let nextState = withUsers(state, users, settings)
+      if (nextState.currentActorUserId === action.payload.id) {
+        const fallback = users.find((u) => u.status !== 'Disabled') ?? users[0]
         if (fallback) nextState = { ...nextState, currentActorUserId: fallback.id }
       }
       return nextState
@@ -315,7 +280,26 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
 
     case 'admin/updateRole': {
       const existing = settings.roles.find((r) => r.id === action.payload.id)
-      if (!existing || existing.isBuiltIn) return state
+      if (!existing) return state
+      if (existing.isBuiltIn) {
+        settings = appendAuditEntry(settings, {
+          area: 'Settings',
+          byUser,
+          operation: 'Update',
+          details: `Updated permissions for role ${existing.name}`,
+        })
+        return {
+          ...state,
+          adminSettings: {
+            ...settings,
+            roles: settings.roles.map((r) =>
+              r.id === action.payload.id
+                ? { ...r, permissions: action.payload.permissions }
+                : r,
+            ),
+          },
+        }
+      }
       settings = appendAuditEntry(settings, {
         area: 'Settings',
         byUser,
@@ -376,6 +360,45 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
       }
     }
 
+    case 'admin/updateCustomField': {
+      const existing = settings.customFields.find((field) => field.id === action.payload.id)
+      if (!existing) return state
+      settings = appendAuditEntry(settings, {
+        area: 'Settings',
+        byUser,
+        operation: 'Update',
+        details: `Updated custom field ${action.payload.name}`,
+      })
+      const projectsById = Object.fromEntries(
+        Object.entries(state.projectsById).map(([projectId, project]) => {
+          const assigned =
+            action.payload.projectIds === 'all' ||
+            action.payload.projectIds.includes(projectId)
+          return [
+            projectId,
+            assigned
+              ? project
+              : {
+                  ...project,
+                  activeCustomFieldIds: project.activeCustomFieldIds.filter(
+                    (fieldId) => fieldId !== action.payload.id,
+                  ),
+                },
+          ]
+        }),
+      )
+      return {
+        ...state,
+        projectsById,
+        adminSettings: {
+          ...settings,
+          customFields: settings.customFields.map((field) =>
+            field.id === action.payload.id ? action.payload : field,
+          ),
+        },
+      }
+    }
+
     case 'admin/deleteCustomField': {
       const removed = settings.customFields.find((f) => f.id === action.payload.id)
       if (!removed) return state
@@ -387,6 +410,17 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
       })
       return {
         ...state,
+        projectsById: Object.fromEntries(
+          Object.entries(state.projectsById).map(([projectId, project]) => [
+            projectId,
+            {
+              ...project,
+              activeCustomFieldIds: project.activeCustomFieldIds.filter(
+                (fieldId) => fieldId !== action.payload.id,
+              ),
+            },
+          ]),
+        ),
         adminSettings: {
           ...settings,
           customFields: settings.customFields.filter((f) => f.id !== action.payload.id),
@@ -394,105 +428,71 @@ export function reduceAdminState(state: DemoState, action: AdminAction): DemoSta
       }
     }
 
-    case 'admin/saveAutomationRetention': {
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Update',
-        details: `Updated automation retention period to ${action.payload.retentionPeriod}`,
-      })
-      return {
-        ...state,
-        adminSettings: {
-          ...settings,
-          automation: {
-            ...settings.automation,
-            retentionPeriod: action.payload.retentionPeriod,
-          },
-        },
+    case 'admin/syncCustomFields': {
+      // The API catalog is authoritative, including a successful empty list.
+      // Project activation remains browser-local; only prune activations that
+      // are no longer available because a field was deleted or unassigned.
+      const availableByProject = new Map<string, Set<string>>()
+      const oldFieldNameById = new Map(
+        settings.customFields.map((field) => [field.id, field.name.trim().toLowerCase()]),
+      )
+      const serverIdByName = new Map(
+        action.payload.fields.map((field) => [field.name.trim().toLowerCase(), field.id]),
+      )
+      const projectIdsToSync = action.payload.scopeProjectId
+        ? [action.payload.scopeProjectId]
+        : Object.keys(state.projectsById)
+      for (const projectId of projectIdsToSync) {
+        availableByProject.set(
+          projectId,
+          new Set(
+            action.payload.fields
+              .filter(
+                (field) =>
+                  field.projectIds === 'all' || field.projectIds.includes(projectId),
+              )
+              .map((field) => field.id),
+          ),
+        )
       }
-    }
-
-    case 'admin/updateAutomationSource': {
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Update',
-        details: `Updated automation source ${action.payload.name}`,
-      })
       return {
         ...state,
+        projectsById: Object.fromEntries(
+          Object.entries(state.projectsById).map(([projectId, project]) => {
+            if (
+              action.payload.scopeProjectId &&
+              projectId !== action.payload.scopeProjectId
+            ) {
+              return [projectId, project]
+            }
+            return [
+              projectId,
+              {
+                ...project,
+                activeCustomFieldIds: Array.from(
+                  new Set(
+                    project.activeCustomFieldIds
+                      .map((fieldId) => {
+                        if (action.payload.fields.some((field) => field.id === fieldId)) {
+                          return fieldId
+                        }
+                        const oldName = oldFieldNameById.get(fieldId)
+                        return oldName ? serverIdByName.get(oldName) : undefined
+                      })
+                      .filter(
+                        (fieldId): fieldId is string =>
+                          fieldId !== undefined &&
+                          Boolean(availableByProject.get(projectId)?.has(fieldId)),
+                      ),
+                  ),
+                ),
+              },
+            ]
+          }),
+        ),
         adminSettings: {
           ...settings,
-          automation: {
-            ...settings.automation,
-            sources: settings.automation.sources.map((s) =>
-              s.id === action.payload.id ? action.payload : s,
-            ),
-          },
-        },
-      }
-    }
-
-    case 'admin/deleteAutomationSource': {
-      const removed = settings.automation.sources.find((s) => s.id === action.payload.id)
-      if (!removed) return state
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Delete',
-        details: `Deleted automation source ${removed.name}`,
-      })
-      return {
-        ...state,
-        adminSettings: {
-          ...settings,
-          automation: {
-            ...settings.automation,
-            sources: settings.automation.sources.filter((s) => s.id !== action.payload.id),
-          },
-        },
-      }
-    }
-
-    case 'admin/updateAutomationField': {
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Update',
-        details: `Updated automation field ${action.payload.name}`,
-      })
-      return {
-        ...state,
-        adminSettings: {
-          ...settings,
-          automation: {
-            ...settings.automation,
-            fields: settings.automation.fields.map((f) =>
-              f.id === action.payload.id ? action.payload : f,
-            ),
-          },
-        },
-      }
-    }
-
-    case 'admin/deleteAutomationField': {
-      const removed = settings.automation.fields.find((f) => f.id === action.payload.id)
-      if (!removed) return state
-      settings = appendAuditEntry(settings, {
-        area: 'Settings',
-        byUser,
-        operation: 'Delete',
-        details: `Deleted automation field ${removed.name}`,
-      })
-      return {
-        ...state,
-        adminSettings: {
-          ...settings,
-          automation: {
-            ...settings.automation,
-            fields: settings.automation.fields.filter((f) => f.id !== action.payload.id),
-          },
+          customFields: action.payload.fields,
         },
       }
     }

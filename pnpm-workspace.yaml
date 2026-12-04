@@ -1,3 +1,13 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+# Read by pnpm 10 and later. pnpm 9.15.0 (packageManager, the Docker build) reads the same override from
+# package.json's "pnpm.overrides": keep the two identical and change both together (BUG-207).
+overrides:
+  drizzle-orm: ^0.30.10
+
+# Read by pnpm 10 and later, like overrides above. pnpm 9.15.0 reads the same patch from package.json's
+# "pnpm.patchedDependencies": keep the two identical and change both together (BUG-207, BUG-541).
+patchedDependencies:
+  next@15.5.29: patches/next@15.5.29.patch

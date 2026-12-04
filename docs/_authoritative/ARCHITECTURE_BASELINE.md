@@ -1,7 +1,7 @@
 # Testlane — Architecture Consolidation Baseline
 **Version 1.0 · May 2026 · Implementation Planning**
 
-> **Backend-phase reference.** Describes the **target** full-stack MVP (auth, OpenSearch, all CRUD APIs, AWS). During the **frontend-only phase**, use [`MVP_FRONTEND_ONLY_SCOPE.md`](MVP_FRONTEND_ONLY_SCOPE.md) and [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md) for what is built today. Do not treat baseline scope as shipped.
+> **Target architecture, not as-built.** Describes the original full-stack MVP target (auth, OpenSearch, all CRUD APIs, AWS SES). The frontend-only phase is **closed**. For what is built today, use [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md). Do not treat baseline scope (including "Email via SES — Phase 2") as shipped — outbound mail is nodemailer + an outbox, not SES.
 
 This document is the canonical architecture baseline for Testlane v1. It supersedes all prior partial specs, notes, and prototype assumptions. All implementation work should treat this as the single source of truth for scope, infrastructure, schema, and service design.
 
@@ -29,7 +29,7 @@ All five source files were read in full:
 
 **Defects sidebar item.** Appears in the sidebar at reduced opacity. This is not a fully scoped MVP feature. **Resolution: sidebar item exists for wayfinding continuity, but the Defects view is deferred to Phase 2.** Defect *linking* within run execution is in scope at MVP (the D shortcut and Link defect button in the exec detail panel).
 
-**"Stalled" run status.** Present in the prototype as a run state. Not explicitly defined. **Resolution: stalled is a manually-togglable flag applied by an Admin or Super Admin. Auto-detection based on inactivity is Phase 2.**
+**"Stalled" run status.** Present in the prototype as a run state. Not explicitly defined. **Resolution (original): a manually-togglable flag applied by an Admin or Super Admin. Removed (WI-67, 2026-11-02): nothing ever set it, and Testiny's runs are only Open or Closed, so the `stalled` value and the `is_stalled` column were dropped (migration 0078). Runs are Active, Closed or Archived.**
 
 **Project vs Module terminology.** The project switcher uses "project," the sidebar uses "Pinned Modules," suite trees use module-like names. **Resolution: "project" is the canonical data model and API term. The UI may use "module" contextually (suite tree labels, pinned shortcuts) but entity names in code are always `project`.**
 
@@ -63,7 +63,7 @@ Testlane v1 MVP covers exactly the following. Nothing else.
 - Email notifications via SES (Phase 2)
 - Bulk import from CSV/TestRail/Testiny (Phase 2)
 - Pinned Modules persistence across sessions (Phase 2 — static in prototype)
-- Stalled run auto-detection (Phase 2 — manual flag at MVP)
+- Stalled run auto-detection (dropped with the Stalled status, WI-67)
 - AI-assisted workflows (Future)
 
 ---
@@ -93,7 +93,7 @@ All of the below is confirmed and non-negotiable unless flagged as an open decis
 
 Aurora is wire-compatible with MySQL 8.0, so Drizzle and all application code remain unchanged. Aurora delivers approximately 20% better read throughput, sub-30-second failover vs 60-120 seconds on Multi-AZ RDS, and Aurora Serverless v2 as an option for dev/staging environments to reduce idle cost. The storage cost premium (~20%) is justified for a production QA platform where availability and failover speed matter. Aurora Serverless v2 should be evaluated for non-production environments to control cost.
 
-**If internal DevOps has a strong existing preference for RDS MySQL 8.0 Multi-AZ, that is acceptable. The schema and application code are identical either way.**
+**If DevOps has a strong existing preference for RDS MySQL 8.0 Multi-AZ, that is acceptable. The schema and application code are identical either way.**
 
 ### ADR-002 — ECS Fargate vs App Runner
 
@@ -116,7 +116,7 @@ The following is the canonical UX philosophy. It is preserved in full from `ux-p
 - Test Cases detail panel has **six tabs** (Details / Steps / Activity / History / Comments / Defects)
 - Quick Create submits to the API immediately (not in-session only)
 - "Defects" sidebar item is present but non-functional at MVP
-- Stalled status is manually toggled, not computed
+- No Stalled status (removed, WI-67)
 
 ### Core Interaction Principles (confirmed)
 
@@ -194,6 +194,20 @@ last_login_at       DATETIME
 created_at          DATETIME
 updated_at          DATETIME
 ```
+
+**As built, organisations and roles (WI-109):** every user belongs to exactly one organisation
+(`users.org_id`) and has one org role (`users.role_definition_id` → `role_definitions`, per org); `global_role`
+above is the original design and is gone (migration `0050`). A **Super Admin** is a user whose org role is the
+built-in level-0 role; Super Admins are platform admins who can work in any organisation, one at a time, chosen
+in `users.active_org_id` (null = their own). Every guard acts in the **effective org**: the chosen one for a
+Super Admin's browser session, the user's own for everyone else (`getActorOrgAccess`, `packages/db/src/rbac/assert-min-role.ts`).
+The choice applies to browser sessions only: a request made with an API token acts in the user's home org
+(BUG-271; `resolveSessionActor` sets the request's RBAC org mode, `request-scope.ts`, read by `effectiveOrgId`).
+A background job acts in its own project's org: the drain opens each job's RBAC scope in the `org` mode of the
+job's project org (`drainBulkJobs`, `BulkJobService.ts`), so a Super Admin who switches org after queuing it, or
+whose token queued it while their browser was in another org, doesn't fail it; everyone else is checked in their
+own org as before (BUG-273). The clean-up after a job's final failure runs in the same scope, in the drain and the
+lease sweep alike (`runFinalFailureHooks`, BUG-561).
 
 **`sessions`** (NextAuth database adapter or custom)
 ```
@@ -343,10 +357,9 @@ run_ref             VARCHAR(20) NOT NULL             — RUN-001 (unique per pro
 project_id          BIGINT UNSIGNED FK → projects
 test_plan_id        BIGINT UNSIGNED FK → test_plans (NULL if created ad-hoc, Phase 2)
 title               VARCHAR(500) NOT NULL
-status              ENUM('active','stalled','sealed','archived') NOT NULL DEFAULT 'active'
+status              ENUM('active','sealed','archived') NOT NULL DEFAULT 'active'   — 'stalled' removed (WI-67)
 environment         VARCHAR(100)
 due_date            DATE
-is_stalled          BOOLEAN NOT NULL DEFAULT FALSE   — manually toggled
 sealed_at           DATETIME
 sealed_by           BIGINT UNSIGNED FK → users
 created_by          BIGINT UNSIGNED FK → users
@@ -494,7 +507,7 @@ On insert: if user has >= 15 rows, delete the oldest before inserting.
 
 Three indexes. Fan-out on every Cmd K query using `_msearch`.
 
-### Index: `relay_test_cases`
+### Index: `testlane_test_cases`
 
 **Purpose:** Full-text search across case titles, preconditions, and steps. Used in Cmd K results (grouped as "Test cases") and optionally in future scoped search within the Test Cases view.
 
@@ -529,7 +542,7 @@ Three indexes. Fan-out on every Cmd K query using `_msearch`.
 
 ---
 
-### Index: `relay_test_runs`
+### Index: `testlane_test_runs`
 
 **Purpose:** Search across run names and environments. Shows in Cmd K as "Test runs."
 
@@ -560,7 +573,7 @@ Three indexes. Fan-out on every Cmd K query using `_msearch`.
 
 ---
 
-### Index: `relay_test_plans`
+### Index: `testlane_test_plans`
 
 **Purpose:** Search across plan titles and descriptions. Shows in Cmd K as "Test plans."
 
@@ -600,19 +613,19 @@ All three indexes use the same custom analyser:
 {
   "analysis": {
     "analyzer": {
-      "relay_standard": {
+      "testlane_standard": {
         "type": "custom",
         "tokenizer": "standard",
-        "filter": ["lowercase", "asciifolding", "relay_stop"]
+        "filter": ["lowercase", "asciifolding", "testlane_stop"]
       },
-      "relay_search": {
+      "testlane_search": {
         "type": "custom",
         "tokenizer": "standard",
         "filter": ["lowercase", "asciifolding"]
       }
     },
     "filter": {
-      "relay_stop": {
+      "testlane_stop": {
         "type": "stop",
         "stopwords": "_english_"
       }
@@ -621,7 +634,7 @@ All three indexes use the same custom analyser:
 }
 ```
 
-Use `relay_standard` at index time, `relay_search` at query time (no stop word removal during search).
+Use `testlane_standard` at index time, `testlane_search` at query time (no stop word removal during search).
 
 ### Sync Strategy
 
@@ -750,7 +763,7 @@ When the platform grows, these services are candidates for extraction:
 20. SES notifications
 21. CI/CD integrations
 22. Bulk case import
-23. Auto-detection of stalled runs
+23. Auto-detection of stalled runs (moot: the Stalled status was removed, WI-67)
 24. Defects view (aggregated across runs)
 
 ---
@@ -758,7 +771,7 @@ When the platform grows, these services are candidates for extraction:
 ## 11. Repository Structure
 
 ```
-relay/
+testlane/
 ├── README.md
 ├── package.json
 ├── tsconfig.json
@@ -769,7 +782,7 @@ relay/
 ├── Dockerfile
 │
 ├── docs/
-│   ├── relay-architecture-baseline.md    ← this document
+│   ├── testlane-architecture-baseline.md    ← this document
 │   ├── design-system.md
 │   ├── ux-philosophy.md
 │   ├── changelog.md
@@ -961,7 +974,7 @@ relay/
 | Audit log | Append-only, no exceptions, no deletions |
 | Test Cases detail panel | Six tabs (matches exec panel) |
 | "Defects" sidebar | Present but non-functional at MVP |
-| "Stalled" run status | Manually toggled by Admin or Super Admin |
+| "Stalled" run status | Removed (WI-67): runs are Active, Closed or Archived |
 | Project terminology | "project" in data model and API; "module" acceptable in UI labels |
 | Plan case selection | Individual case IDs (not suite-level inclusion) |
 | Case ordering in runs | Sort by priority (CRIT→LOW) then status (Fail→Blocked→Not run→Pass) at query time |

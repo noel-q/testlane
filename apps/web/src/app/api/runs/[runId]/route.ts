@@ -1,9 +1,10 @@
 import { getRunDetail } from '@testlane/db/services/run-read'
 import { updateRun } from '@testlane/db/services/test-run'
-import { resolveActor } from '@/lib/api/auth'
+import { resolveSessionActor } from '@/lib/api/session'
 import { handleRouteError } from '@/lib/api/errors'
 import { getRunDetailQuerySchema, updateRunBodySchema } from '@/lib/api/schemas'
 import { jsonSuccess } from '@/lib/api/response'
+import { assertResultsKeyMayCloseRun, assertResultsKeyMayPatchRun } from '@/lib/api/token-scope'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ type RouteContext = {
 
 export async function GET(request: Request, context: RouteContext) {
   try {
-    const actor = await resolveActor(request)
+    const actor = await resolveSessionActor(request)
     const { runId } = await context.params
     const { searchParams } = new URL(request.url)
     const query = getRunDetailQuerySchema.parse({
@@ -33,16 +34,19 @@ export async function GET(request: Request, context: RouteContext) {
 }
 
 /**
- * Patch a run's lifecycle status (seal / reopen / archive) and/or small
- * metadata fields (title, dueDate). Phase 4 (mvp-backend) — the fresh
- * RunsScreen's seal/unseal/archive/edit write-through lands here. Runs are
- * never hard-deleted; the frontend's "delete run" maps to status='archived'.
+ * Patch a run's lifecycle status (seal / reopen / permanent archive) and/or
+ * small metadata fields (title, dueDate). Archive (`status: 'archived'`) is
+ * sealed-only and does not start a Recycle Bin countdown. Delete/recycle is
+ * POST /api/runs/[runId]/recycle. A Run results API key may only close a run
+ * (`status: 'sealed'`, nothing else), and never an archived one (that close is Unarchive); anything else is
+ * 403 TOKEN_SCOPE (WI-192).
  */
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    const actor = await resolveActor(request)
+    const actor = await resolveSessionActor(request)
     const { runId } = await context.params
     const body = updateRunBodySchema.parse(await request.json())
+    assertResultsKeyMayPatchRun(actor.tokenAccess, body)
 
     const result = await updateRun({
       projectId: body.projectId,
@@ -52,6 +56,12 @@ export async function PATCH(request: Request, context: RouteContext) {
       title: body.title,
       description: body.description,
       dueDate: body.dueDate,
+      sealedAt: body.sealedAt,
+      sealedBy: body.sealedBy,
+      updatedAt: body.updatedAt,
+      milestoneId: body.milestoneId,
+      // WI-192: a Run results key can't unarchive (sealed on an archived run), checked before any write.
+      beforeWrite: ({ status }) => assertResultsKeyMayCloseRun(actor.tokenAccess, status),
     })
 
     return jsonSuccess(result)

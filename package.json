@@ -4,28 +4,39 @@
   "scripts": {
     "dev": "pnpm --filter @testlane/web dev",
     "dev:reset": "bash scripts/reset-web-dev.sh",
-    "dev:clean": "RELAY_DEV_CLEAN=1 pnpm dev",
-    "build": "pnpm --filter @testlane/web build",
-    "start": "pnpm --filter @testlane/web start",
+    "dev:clean": "TESTLANE_DEV_CLEAN=1 pnpm dev",
+    "build": "pnpm --filter @testlane/db check:journal && pnpm --filter @testlane/db typecheck && pnpm --filter @testlane/web typecheck && pnpm --filter @testlane/web build",
+    "start": "exec bash scripts/start-standalone.sh",
+    "start:standalone": "exec bash scripts/start-standalone.sh",
     "db:generate": "pnpm --filter @testlane/db generate",
     "db:wait": "bash scripts/wait-for-mysql.sh",
-    "db:migrate": "pnpm db:wait && pnpm --filter @testlane/db migrate",
+    "db:migrate": "pnpm db:wait && pnpm --filter @testlane/db backup:pre-migrate && pnpm --filter @testlane/db migrate",
+    "db:backup": "pnpm --filter @testlane/db backup",
+    "db:restore": "pnpm --filter @testlane/db restore",
     "db:studio": "pnpm --filter @testlane/db studio",
     "db:seed": "pnpm db:wait && pnpm --filter @testlane/db seed",
+    "db:verify-seed-passwords": "pnpm db:wait && pnpm --filter @testlane/db verify:seed-passwords",
     "db:validate-create-run": "pnpm db:wait && pnpm --filter @testlane/db validate:create-run",
     "db:validate-update-case-result": "pnpm db:wait && pnpm --filter @testlane/db validate:update-case-result",
-    "api:validate": "pnpm db:seed && pnpm --filter @testlane/web validate:api",
+    "db:validate-mail-outbox": "pnpm db:wait && pnpm --filter @testlane/db validate:mail-outbox",
+    "db:reconcile-last-result": "pnpm db:wait && pnpm --filter @testlane/db reconcile:last-result",
+    "api:validate": "pnpm --filter @testlane/web validate:api",
+    "api:openapi": "pnpm --filter @testlane/web openapi",
+    "api:v1-check": "pnpm --filter @testlane/web api-v1-check",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24.22.1"
   },
   "packageManager": "pnpm@9.15.0",
   "pnpm": {
     "overrides": {
       "drizzle-orm": "^0.30.10"
+    },
+    "patchedDependencies": {
+      "next@15.5.29": "patches/next@15.5.29.patch"
     }
   }
 }

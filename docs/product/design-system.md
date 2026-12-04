@@ -1,6 +1,6 @@
 # Design system — Testlane (portfolio reskin)
 
-Testlane uses Noel Quadri’s portfolio palette (graphite / teal / paper). Tokens live in `apps/web/src/fresh/styles/fresh.css` (`:root`). The app is **light-mode only** (`color-scheme: light`).
+Testlane uses Noel Quadri’s portfolio palette (graphite / teal / paper). Tokens live in `apps/web/src/fresh/styles/fresh.css` (`:root`). The brand tokens below describe the **light** theme; four dark themes (Dark, Dimmed, True black, High contrast dark) override them in per-theme blocks in the same file.
 
 ## Brand
 

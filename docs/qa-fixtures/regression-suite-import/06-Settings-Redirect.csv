@@ -1,0 +1,9 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+"SET-001 — /:key/settings redirects to the plain Admin → Projects list, no deep-link",06 - Settings Redirect,Logged in; project DP active,1. Navigate to /DP/settings,Redirects to /admin/projects with no ?project=DP deep-link query param.,Medium,Regression,SET;regression-suite-2026-09-05,
+SET-002 — Admin → Projects → Settings tab is editable for a project admin and read-only otherwise,06 - Settings Redirect,Two sessions with access to the same project,"1. As project admin: Admin → Projects → project → Settings; change ""Allow re-opening test runs""; save; reload
+2. As viewer: open the same Settings tab","Admin's change persists after reload; viewer sees read-only note, cannot edit.",Medium,Regression,SET;regression-suite-2026-09-05,
+SET-003 — Report logo inherit/override control is present and functions on the Settings tab,06 - Settings Redirect,Logged in as project admin on the Settings tab,"1. Toggle report logo from ""Inherit"" to ""Override"", upload/select a logo; save, reload","Override and logo persist; switching back to ""Inherit"" reverts to org default.
+
+---
+
+## 7-9. Test Cases (CRUD/Folders/Detail/Custom Fields/Bulk), Filtering, CSV/Testiny Import",Medium,Regression,SET;regression-suite-2026-09-05,

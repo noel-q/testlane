@@ -1,0 +1,1 @@
+ALTER TABLE `import_reports` MODIFY COLUMN `outcome` enum('success','completed_with_warnings','partial','failed') NOT NULL;

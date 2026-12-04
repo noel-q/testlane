@@ -1,10 +1,16 @@
 # Testlane — Internal API Contracts (Phase 1)
 
-**Status:** Health, run read/list, run spawn, and case result update. No product UI, no session auth, no plans/cases library reads yet.
+> **SUPERSEDED as a live contract — May 2026 snapshot.** `/api/runs/*` is session-only
+> (`resolveSessionActor`); the `x-testlane-user-id` header documented below is **retired**
+> (GLOB-21). Current routes, auth, and shapes: [`docs/_authoritative/AS_BUILT_SNAPSHOT.md`](../_authoritative/AS_BUILT_SNAPSHOT.md)
+> and [`FRONTEND_CONTRACTS.md`](../_authoritative/FRONTEND_CONTRACTS.md). Kept for history
+> of the first run-API slice.
 
-This document is the contract for frontend and integration work. Route handlers in `apps/web/src/app/api/` are thin wrappers; business rules live in `packages/db/services/` and `packages/db/src/runs/`.
+**Status (at time of writing):** Health, run read/list, run spawn, and case result update.
 
-*Last updated: May 2026*
+Route handlers in `apps/web/src/app/api/` are thin wrappers; business rules live in `packages/db/services/` and `packages/db/src/runs/`.
+
+*Last updated: May 2026 (supersession banner 2026-09-03)*
 
 ---
 
@@ -63,7 +69,7 @@ There is **no login, cookie, or bearer token** yet. All `/api/runs` routes (exce
 
 | Header | Required | Description |
 |--------|----------|-------------|
-| `x-relay-user-id` | Yes (`/api/runs` routes) | ULID of an active seeded `users` row |
+| `x-testlane-user-id` | Yes (`/api/runs` routes) | ULID of an active seeded `users` row |
 
 | HTTP | `code` | When |
 |------|--------|------|
@@ -94,9 +100,9 @@ Failures return **403** with `code: "INSUFFICIENT_PERMISSIONS"`.
 
 ## Seeded users (local testing)
 
-Organisation slug: `relay-dev`. Re-seed with `pnpm db:seed`.
+Organisation slug: `testlane-dev`. Re-seed with `pnpm db:seed`.
 
-| Name | ULID (`x-relay-user-id`) | `global_role` | Typical use |
+| Name | ULID (`x-testlane-user-id`) | `global_role` | Typical use |
 |------|--------------------------|---------------|-------------|
 | Noel Quadri | `01SEED00000000000000000002` | `super_admin` | Full access |
 | Riley Chen | `01SEED00000000000000000003` | `admin` | Create runs |
@@ -170,14 +176,14 @@ Project-scoped run list with per-run case count summary. Implemented by `listPro
 |--|--|
 | Method | `GET` |
 | Path | `/api/runs` |
-| Headers | `x-relay-user-id` |
+| Headers | `x-testlane-user-id` |
 
 #### Query parameters
 
 | Param | Required | Default | Notes |
 |-------|----------|---------|-------|
 | `projectId` | Yes | — | 26-char ULID |
-| `status` | No | — | `active`, `stalled`, `sealed`, or `archived` |
+| `status` | No | — | `active`, `sealed`, or `archived` |
 | `limit` | No | `20` | Integer 1–100 |
 
 Results are ordered by `createdAt` descending (newest first).
@@ -186,7 +192,7 @@ Results are ordered by `createdAt` descending (newest first).
 
 ```bash
 curl -s "http://localhost:3000/api/runs?projectId=01SEED00000000000000000010&limit=20" \
-  -H "x-relay-user-id: 01SEED00000000000000000007"
+  -H "x-testlane-user-id: 01SEED00000000000000000007"
 ```
 
 ### Success — 200
@@ -239,7 +245,7 @@ Run metadata, case result summary, and execution case list (includes `testRunCas
 |--|--|
 | Method | `GET` |
 | Path | `/api/runs/{runId}` |
-| Headers | `x-relay-user-id` |
+| Headers | `x-testlane-user-id` |
 
 #### Query parameters
 
@@ -251,7 +257,7 @@ Run metadata, case result summary, and execution case list (includes `testRunCas
 
 ```bash
 curl -s "http://localhost:3000/api/runs/RUN_ULID?projectId=01SEED00000000000000000010" \
-  -H "x-relay-user-id: 01SEED00000000000000000007"
+  -H "x-testlane-user-id: 01SEED00000000000000000007"
 ```
 
 ### Success — 200
@@ -267,7 +273,6 @@ curl -s "http://localhost:3000/api/runs/RUN_ULID?projectId=01SEED000000000000000
     "createdAt": "2026-05-22T13:01:35.123Z",
     "testPlanId": "01SEED00000000000000000400",
     "projectId": "01SEED00000000000000000010",
-    "isStalled": false,
     "caseCounts": {
       "total": 4,
       "passed": 0,
@@ -320,7 +325,7 @@ Spawn a test run from a plan (atomic snapshot transaction). Implemented by `Test
 |--|--|
 | Method | `POST` |
 | Path | `/api/runs` |
-| Headers | `Content-Type: application/json`, `x-relay-user-id` |
+| Headers | `Content-Type: application/json`, `x-testlane-user-id` |
 
 #### Body
 
@@ -338,7 +343,7 @@ Spawn a test run from a plan (atomic snapshot transaction). Implemented by `Test
 ```bash
 curl -s -X POST http://localhost:3000/api/runs \
   -H "Content-Type: application/json" \
-  -H "x-relay-user-id: 01SEED00000000000000000003" \
+  -H "x-testlane-user-id: 01SEED00000000000000000003" \
   -d '{
     "projectId": "01SEED00000000000000000010",
     "testPlanId": "01SEED00000000000000000400"
@@ -371,7 +376,7 @@ Use `data.id` as `runId`. Call `GET /api/runs/:runId?projectId=...` for `testRun
 | HTTP | `code` | Typical cause |
 |------|--------|----------------|
 | 400 | `VALIDATION_ERROR` | Invalid JSON / Zod (missing `projectId`, bad ULID length, etc.) |
-| 401 | `UNAUTHORIZED` | Missing or invalid `x-relay-user-id` |
+| 401 | `UNAUTHORIZED` | Missing or invalid `x-testlane-user-id` |
 | 403 | `INSUFFICIENT_PERMISSIONS` | Actor below admin (e.g. viewer) |
 | 404 | `PLAN_NOT_FOUND` | Plan missing or wrong project |
 | 409 | `PLAN_ARCHIVED` | Plan status is archived |
@@ -422,7 +427,7 @@ Update execution result fields on a run case (snapshot columns are immutable). I
 |--|--|
 | Method | `POST` |
 | Path | `/api/runs/{runId}/cases/{runCaseId}/result` |
-| Headers | `Content-Type: application/json`, `x-relay-user-id` |
+| Headers | `Content-Type: application/json`, `x-testlane-user-id` |
 
 Path parameters must be ULIDs for the run and the **test run case** row (not the original test case id).
 
@@ -430,8 +435,10 @@ Path parameters must be ULIDs for the run and the **test run case** row (not the
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| `status` | enum | Yes | See below |
+| `status` | enum | Yes, unless the body is comment-only | See below |
 | `comment` | string \| null | No | Max 65535; omit to keep existing; `null` clears |
+
+**Comment-only write (BUG-468):** a body with `comment` and no `status` changes only the comment (a note): the status, `executedBy`, `executedAt` and the automated duration stay, no History event is written and the case's last result is not recomputed; the `result.updated` audit row is written and the run policy (WI-134) applies as for a result change. `executedAt`/`executedBy` without `status` are refused (400 `VALIDATION_ERROR`), as is a body with neither `status` nor `comment` (400).
 
 **`status` values (request):** `not_run`, `pass`, `fail`, `blocked`, `skip`, `skipped`
 
@@ -443,7 +450,7 @@ Path parameters must be ULIDs for the run and the **test run case** row (not the
 ```bash
 curl -s -X POST "http://localhost:3000/api/runs/RUN_ULID/cases/RUN_CASE_ULID/result" \
   -H "Content-Type: application/json" \
-  -H "x-relay-user-id: 01SEED00000000000000000004" \
+  -H "x-testlane-user-id: 01SEED00000000000000000004" \
   -d '{"status": "pass"}'
 ```
 
@@ -497,11 +504,53 @@ With comment:
 
 ---
 
+## POST /api/projects/[projectId]/cases/import
+
+Create test cases from client-parsed/mapped CSV rows. Requires a real session with Contributor-or-higher access to the project.
+
+Request:
+
+```json
+{
+  "rows": [
+    {
+      "title": "Successful login",
+      "folder": "Authentication",
+      "preconditions": "An active account exists",
+      "steps": "Submit valid credentials",
+      "expectedResult": "Dashboard opens",
+      "priority": "High",
+      "type": "Functional"
+    }
+  ]
+}
+```
+
+The importer matches root-folder names exactly and case-sensitively, creates each missing folder once, and maps `steps`/`expectedResult` to one case step. It is create-only: an active case with the same exact folder and title is a row error, never an update. Each case uses the existing `createCase` transaction, so valid rows remain committed when another row fails.
+
+Success — 200 (including partial success):
+
+```json
+{
+  "data": {
+    "created": 1,
+    "foldersCreated": ["Authentication"],
+    "errors": [
+      { "row": 2, "message": "Title is required." }
+    ]
+  }
+}
+```
+
+Malformed request shape returns `VALIDATION_ERROR` (400); missing session returns `UNAUTHORIZED` (401); Viewer access returns `INSUFFICIENT_PERMISSIONS` (403). Custom-field columns and update-matching are not supported.
+
+---
+
 ## Frontend integration
 
 Recommended first steps (no full screens required):
 
-1. **Shared client helper** — `fetch` wrapper that sets `Content-Type` and `x-relay-user-id` on all `/api/runs` calls.
+1. **Shared client helper** — `fetch` wrapper that sets `Content-Type` and `x-testlane-user-id` on all `/api/runs` calls.
 2. **Error parser** — map `{ error.code, error.message, error.details }` to user-visible messages.
 3. **Health gate** — `GET /api/health` before app mutations; surface `degraded` when MySQL is down.
 4. **Run discovery flow** — `GET /api/runs?projectId=...` → pick run → `GET /api/runs/:runId?projectId=...` → `POST .../result` with `testRunCaseId`.

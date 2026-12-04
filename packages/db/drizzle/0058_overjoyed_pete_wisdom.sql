@@ -1,0 +1,1 @@
+CREATE INDEX `bj_status_finished_at_idx` ON `bulk_jobs` (`status`,`finished_at`);

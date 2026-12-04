@@ -61,9 +61,9 @@ Result buttons (Pass / Fail / Blocked / Skip) and keyboard shortcuts are always 
 
 ### Global Search
 
-Cmd K opens the search palette from any screen. It queries test cases, test runs, and test plans simultaneously via a fan-out to three OpenSearch indexes. Results are grouped by type and display highlighted match text.
+Cmd K opens the search palette from any screen. **Today** it searches the active project's test cases and runs client-side, in-memory — the OpenSearch fan-out across cases/runs/plans described in the original design is not wired yet (OpenSearch runs as a container but the app never queries it; see `docs/_authoritative/AS_BUILT_SNAPSHOT.md`). Results are grouped by type and display highlighted match text.
 
-Recent views are shown on open (served from the MySQL `recent_views` table — no index query needed). This makes the palette instantly useful, even before the user types.
+A `recent_views` table exists in the schema for a future "recent views on open" panel, but nothing in the app reads or writes it yet — this is aspirational, not current behaviour.
 
 ---
 

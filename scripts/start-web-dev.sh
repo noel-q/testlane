@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PORT="${RELAY_DEV_PORT:-3000}"
+PORT="${TESTLANE_DEV_PORT:-3000}"
 
 if command -v lsof >/dev/null 2>&1; then
   PIDS="$(lsof -ti ":${PORT}" 2>/dev/null || true)"
@@ -15,8 +15,8 @@ if command -v lsof >/dev/null 2>&1; then
   fi
 fi
 
-if [ "${RELAY_DEV_CLEAN:-}" = "1" ]; then
-  echo "RELAY_DEV_CLEAN=1 — removing apps/web/.next…"
+if [ "${TESTLANE_DEV_CLEAN:-}" = "1" ]; then
+  echo "TESTLANE_DEV_CLEAN=1 — removing apps/web/.next…"
   rm -rf "${ROOT}/apps/web/.next"
 fi
 

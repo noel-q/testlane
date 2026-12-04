@@ -1,0 +1,22 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+APIWS-001 — /runs/api requires a real session (no dev-header fallback),22 - API Validation Workspace,No session,"1. Load /runs/api
+2. Directly call GET /api/runs with no session and no x-testlane-user-id header","Page load redirects per the global auth gate; direct API call returns 401 JSON (real-session-only via resolveSessionActor, the legacy header fallback is retired per GLOB-21)",Medium,Regression,APIWS;regression-suite-2026-09-05,
+APIWS-002 — Create a run in the API workspace,22 - API Validation Workspace,Seeded default project DP with cases,"1. In /runs/api, create a new run (e.g. against all cases in DP)",POST /api/runs succeeds; new run with a RUN-<nnnn> ref appears in the run list with correct case snapshot,Medium,Regression,APIWS;regression-suite-2026-09-05,
+APIWS-003 — Update a case result from the API workspace,22 - API Validation Workspace,"A run from APIWS-002, unsealed",1. Select a case in the run's case list; set a result (e.g. Pass) with an execution comment,POST /api/runs/:runId/cases/:runCaseId/result succeeds; case list reflects the new status; comment is stored and visible,Medium,Regression,APIWS;regression-suite-2026-09-05,
+APIWS-004 — API workspace is isolated from the fresh /runs UI (no shared state corruption),22 - API Validation Workspace,A run visible in both /runs (fresh UI) and /runs/api,"1. Update a result via /runs/api
+2. Reload /:key/runs (fresh UI) and check the same run/case","Both surfaces read the same underlying MySQL data — the result change is visible in the fresh UI too (both are thin views over the same test_run_cases/run_case_events tables), confirming /runs/api is a validation surface over the same backend, not a separate data silo",Medium,Regression,APIWS;regression-suite-2026-09-05,
+APIWS-005 — pnpm api:validate passes against the current API surface,22 - API Validation Workspace,Docker + seed available (local dev only),1. Run pnpm api:validate,Script completes successfully (exit 0) against /runs/api's backing endpoints — a basic contract-smoke gate for the legacy workspace,Medium,Regression,APIWS;regression-suite-2026-09-05,
+APIWS-006 — Sealed run rejects a result update via the API workspace,22 - API Validation Workspace,A run sealed via PATCH /api/runs/:runId { status: 'sealed' },"1. Seal the run
+2. Attempt a result update from /runs/api
+---
+## 23-24. RBAC Permission Boundaries, Destructive Action Safety
+Below is the completed cross-cutting test suite: Part 1 covers RBAC permission boundaries (33 cases), Part 2 covers destructive-action safety (25 cases), drawn from assert-min-role.ts, the actual per-service RBAC gates in packages/db/services/*.ts (including the second, undocumented gate in TestRunService.ts), known-bugs.md, and work-items-master-2026-08-27.md Epics 6/12. Several cases deliberately assert *current* (imperfect) behavior rather than the intended fix, flagged in Notes.","POST /api/runs/:runId/cases/:runCaseId/result on a sealed run returns RUN_NOT_EXECUTABLE (409); UI does not silently accept the change
+- Steps:
+  1. Seal the run
+  2. Attempt a result update from /runs/api
+
+---
+
+## 23-24. RBAC Permission Boundaries, Destructive Action Safety
+
+Below is the completed cross-cutting test suite: Part 1 covers RBAC permission boundaries (33 cases), Part 2 covers destructive-action safety (25 cases), drawn from assert-min-role.ts, the actual per-service RBAC gates in packages/db/services/*.ts (including the second, undocumented gate in TestRunService.ts), known-bugs.md, and work-items-master-2026-08-27.md Epics 6/12. Several cases deliberately assert *current* (imperfect) behavior rather than the intended fix, flagged in Notes.",Medium,Regression,APIWS;regression-suite-2026-09-05,

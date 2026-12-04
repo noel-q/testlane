@@ -1,8 +1,12 @@
 # MVP — Frontend-only phase scope
 
+> **CLOSED PHASE.** This document is kept as history. Testlane is full-stack; backend, schema,
+> migrations, auth and API routes are in scope. Current as-built:
+> [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md).
+
 *Branch: `demo/contract-aware-prototype` · June 2026*
 
-This document defines what Testlane is building **now**: a contract-labelled front-end prototype that demonstrates the full MVP user journey without requiring backend integration for the primary demo path.
+This document defined what Testlane was building **during the frontend-only prototype phase**: a contract-labelled front-end that demonstrated the MVP user journey without requiring backend integration for the primary demo path.
 
 **Full-stack target scope** remains in [`ARCHITECTURE_BASELINE.md`](ARCHITECTURE_BASELINE.md) (backend phase). **What exists today** is in [`AS_BUILT_SNAPSHOT.md`](AS_BUILT_SNAPSHOT.md).
 
@@ -62,7 +66,7 @@ Do **not** start these without a ticket and phase change:
 2. **Do not remove `/runs/api`.** Preserved for `pnpm api:validate` until demo `/runs` is wired.
 3. **Do not replace `/runs` with the legacy layout.** Extend Riley's screen toward API integration later.
 4. **Label every screen** via `PrototypeBanner` + `prototype-contracts.ts`.
-5. **Centralise mock data** in `apps/web/src/lib/relay/mock-data.ts` and `fresh/data/seed.ts`.
+5. **Centralise mock data** in `apps/web/src/lib/testlane/mock-data.ts` and `fresh/data/seed.ts`.
 6. **Do not import** from `apps/web/src/legacy/` (tsconfig excluded).
 7. **Run `pnpm build`** after UI changes; `pnpm api:validate` only if API/services touched.
 8. **Do not commit** unless asked.

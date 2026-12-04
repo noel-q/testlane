@@ -6,9 +6,14 @@ import type {
   DemoRun,
   DemoState,
   ExecStatus,
+  ExportArtifact,
   Folder,
   Project,
   Requirement,
+  SavedFilter,
+  SavedFilterSurface,
+  SavedReport,
+  ScheduledRun,
   TestPlan,
 } from './demo-model'
 import { casesInFolder, runSummary } from './demo-model'
@@ -48,9 +53,25 @@ export function listActiveProjectRuns(state: DemoState): DemoRun[] {
 }
 
 export function listActiveProjectPlans(state: DemoState): TestPlan[] {
-  return Object.values(state.plansById).filter(
-    (p) => p.projectId === state.activeProjectId,
-  ).sort((a, b) => a.planKey.localeCompare(b.planKey))
+  return Object.values(state.plansById)
+    .filter(
+      (p) =>
+        p.projectId === state.activeProjectId &&
+        p.status !== 'archived' &&
+        !p.recycledAt,
+    )
+    .sort((a, b) => a.planKey.localeCompare(b.planKey))
+}
+
+export function listArchivedProjectPlans(state: DemoState): TestPlan[] {
+  return Object.values(state.plansById)
+    .filter(
+      (p) =>
+        p.projectId === state.activeProjectId &&
+        p.status === 'archived' &&
+        !p.recycledAt,
+    )
+    .sort((a, b) => a.planKey.localeCompare(b.planKey))
 }
 
 export function getActiveProjectNextRunNum(state: DemoState): number {
@@ -89,6 +110,30 @@ export function listActiveProjectDefects(state: DemoState): Defect[] {
     .sort((a, b) => a.defectKey.localeCompare(b.defectKey))
 }
 
+export function listActiveProjectSavedReports(state: DemoState): SavedReport[] {
+  return Object.values(state.savedReportsById ?? {})
+    .filter((r) => r.projectId === state.activeProjectId)
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export function listActiveProjectExports(state: DemoState): ExportArtifact[] {
+  return Object.values(state.exportsById ?? {})
+    .filter((e) => e.projectId === state.activeProjectId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+export function listActiveProjectScheduledRuns(state: DemoState): ScheduledRun[] {
+  return Object.values(state.scheduledRunsById ?? {})
+    .filter((s) => s.projectId === state.activeProjectId)
+    .sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt))
+}
+
+export function listActiveProjectSavedFilters(state: DemoState, surface: SavedFilterSurface): SavedFilter[] {
+  return Object.values(state.savedFiltersById ?? {})
+    .filter((f) => f.projectId === state.activeProjectId && f.surface === surface)
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
 export function getActiveProjectNextRequirementNum(state: DemoState): number {
   return state.nextRequirementNumByProject?.[state.activeProjectId] ?? 1
 }
@@ -99,7 +144,11 @@ export function getActiveProjectNextDefectNum(state: DemoState): number {
 
 /* ── Dashboard (task-09) ── */
 
-export type DashboardWindow = 7 | 30 | 90
+export type DashboardWindow = 7 | 30 | 90 | { start: number; end: number }
+
+export const MIN_CUSTOM_RANGE_DAYS = 3
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 const EXECUTED_STATUSES: ExecStatus[] = ['Passed', 'Failed', 'Blocked', 'Skipped']
 
@@ -124,6 +173,8 @@ export interface DashboardTimePoint {
   at: number
   passed: number
   failed: number
+  blocked: number
+  skipped: number
 }
 
 export interface DashboardAssigneeBar {
@@ -131,6 +182,7 @@ export interface DashboardAssigneeBar {
   passed: number
   failed: number
   blocked: number
+  skipped: number
   total: number
 }
 
@@ -151,6 +203,9 @@ export interface DashboardOpenRunRow {
 
 export interface DashboardUnlinkedFailure {
   key: string
+  runKey: string
+  /** Missing for a local case without a key; the row then links to the run. */
+  caseKey?: string
   title: string
   priority: CasePriority
   runName: string
@@ -272,8 +327,16 @@ export function computeDashboardKpis(runs: DemoRun[]): DashboardKpis {
 }
 
 
-function collectHistoryEvents(runs: DemoRun[]): { at: number; passed: boolean; failed: boolean }[] {
-  const events: { at: number; passed: boolean; failed: boolean }[] = []
+interface DashboardHistoryEvent {
+  at: number
+  passed: boolean
+  failed: boolean
+  blocked: boolean
+  skipped: boolean
+}
+
+function collectHistoryEvents(runs: DemoRun[]): DashboardHistoryEvent[] {
+  const events: DashboardHistoryEvent[] = []
   const seen = new Set<string>()
 
   for (const run of runs) {
@@ -287,6 +350,8 @@ function collectHistoryEvents(runs: DemoRun[]): { at: number; passed: boolean; f
         at: new Date(entry.at).getTime(),
         passed: entry.to === 'Passed',
         failed: entry.to === 'Failed',
+        blocked: entry.to === 'Blocked',
+        skipped: entry.to === 'Skipped',
       })
     }
     for (const caseId of run.caseOrder) {
@@ -299,6 +364,8 @@ function collectHistoryEvents(runs: DemoRun[]): { at: number; passed: boolean; f
         at: new Date(ex.testedAt).getTime(),
         passed: ex.status === 'Passed',
         failed: ex.status === 'Failed',
+        blocked: ex.status === 'Blocked',
+        skipped: ex.status === 'Skipped',
       })
     }
   }
@@ -306,21 +373,36 @@ function collectHistoryEvents(runs: DemoRun[]): { at: number; passed: boolean; f
   return events.sort((a, b) => a.at - b.at)
 }
 
+/**
+ * The Results over time window and bucket count for a chip or a custom range (WI-133: the server read is asked with
+ * these, so its chart and the local fallback bucket alike).
+ */
+export function dashboardSeriesWindow(range: DashboardWindow, now = Date.now()): { start: number; end: number; buckets: number } {
+  const isCustomRange = typeof range === 'object'
+  const start = isCustomRange ? range.start : now - range * DAY_MS
+  const end = isCustomRange ? range.end : now
+  const rangeDays = (end - start) / DAY_MS
+  const buckets = isCustomRange
+    ? Math.min(30, Math.max(5, Math.round(rangeDays)))
+    : range === 7 ? 7 : range === 30 ? 10 : 12
+  return { start, end, buckets }
+}
+
 export function computeDashboardTimeSeries(
   runs: DemoRun[],
-  windowDays: DashboardWindow,
+  range: DashboardWindow,
 ): DashboardTimePoint[] {
   const active = getDashboardActiveRuns(runs)
-  const now = Date.now()
-  const start = now - windowDays * 24 * 60 * 60 * 1000
-  const events = collectHistoryEvents(active).filter((e) => e.at >= start)
+  const { start, end, buckets: bucketCount } = dashboardSeriesWindow(range)
+  const events = collectHistoryEvents(active).filter((e) => e.at >= start && e.at <= end)
 
-  const bucketCount = windowDays === 7 ? 7 : windowDays === 30 ? 10 : 12
-  const bucketMs = (windowDays * 24 * 60 * 60 * 1000) / bucketCount
+  const bucketMs = (end - start) / bucketCount
   const buckets: DashboardTimePoint[] = []
 
   let cumPassed = 0
   let cumFailed = 0
+  let cumBlocked = 0
+  let cumSkipped = 0
   let eventIdx = 0
 
   for (let i = 0; i < bucketCount; i += 1) {
@@ -328,14 +410,28 @@ export function computeDashboardTimeSeries(
     while (eventIdx < events.length && events[eventIdx].at <= bucketEnd) {
       if (events[eventIdx].passed) cumPassed += 1
       if (events[eventIdx].failed) cumFailed += 1
+      if (events[eventIdx].blocked) cumBlocked += 1
+      if (events[eventIdx].skipped) cumSkipped += 1
       eventIdx += 1
     }
-    buckets.push({ at: bucketEnd, passed: cumPassed, failed: cumFailed })
+    buckets.push({
+      at: bucketEnd,
+      passed: cumPassed,
+      failed: cumFailed,
+      blocked: cumBlocked,
+      skipped: cumSkipped,
+    })
   }
 
   if (events.length === 0) {
     const kpis = computeDashboardKpis(active)
-    return buckets.map((b) => ({ ...b, passed: kpis.passed, failed: kpis.failed }))
+    return buckets.map((b) => ({
+      ...b,
+      passed: kpis.passed,
+      failed: kpis.failed,
+      blocked: kpis.blocked,
+      skipped: kpis.skipped,
+    }))
   }
 
   return buckets
@@ -385,14 +481,18 @@ export function computeDashboardAssigneeBars(
 ): DashboardAssigneeBar[] {
   const active = getDashboardActiveRuns(runs)
   const caseById = new Map(cases.map((c) => [c.id, c]))
-  const tallies = new Map<string, { passed: number; failed: number; blocked: number }>()
+  const tallies = new Map<
+    string,
+    { passed: number; failed: number; blocked: number; skipped: number }
+  >()
 
   function bump(name: string, status: ExecStatus) {
     const key = name.trim() || 'Unassigned'
-    const row = tallies.get(key) ?? { passed: 0, failed: 0, blocked: 0 }
+    const row = tallies.get(key) ?? { passed: 0, failed: 0, blocked: 0, skipped: 0 }
     if (status === 'Passed') row.passed += 1
     else if (status === 'Failed') row.failed += 1
     else if (status === 'Blocked') row.blocked += 1
+    else if (status === 'Skipped') row.skipped += 1
     tallies.set(key, row)
   }
 
@@ -400,7 +500,7 @@ export function computeDashboardAssigneeBars(
     for (const caseId of run.caseOrder) {
       const ex: CaseExecution | undefined = run.executions[caseId]
       const status = ex?.status ?? 'Not run'
-      if (status === 'Not run' || status === 'Skipped') continue
+      if (status === 'Not run') continue
       const assignee = ex?.assignee?.trim() || caseById.get(caseId)?.assignee?.trim() || 'Unassigned'
       bump(assignee, status)
     }
@@ -410,7 +510,7 @@ export function computeDashboardAssigneeBars(
     .map(([name, counts]) => ({
       name,
       ...counts,
-      total: counts.passed + counts.failed + counts.blocked,
+      total: counts.passed + counts.failed + counts.blocked + counts.skipped,
     }))
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total)
@@ -426,10 +526,22 @@ export function computeDashboardOpenRuns(
   return active.map((run) => {
     const s = runSummary(run)
     const executed = s.passed + s.failed + s.blocked + s.skipped
+    // `assignee` drives the row's avatar, which only recognizes the fixed
+    // demo/seed roster (see displayAssigneeName/userIdToAssigneeName) — leave
+    // it on the existing per-case heuristic. Run-level assignees (Task 9
+    // extension, any real project member) are surfaced separately in `meta`
+    // so a name outside that fixed roster still displays correctly as text.
     const assignee = primaryAssigneeForRun(run, caseById)
+    const runAssignees = run.assignees ?? []
     const parts = [run.planName ?? '—']
     if (run.due) parts.push(`due ${run.due}`)
-    if (assignee !== 'Unassigned') parts.push(assignee)
+    if (runAssignees.length > 0) {
+      parts.push(
+        `Owner: ${runAssignees.map((a) => a.name).join(', ')}`,
+      )
+    } else if (assignee !== 'Unassigned') {
+      parts.push(assignee)
+    }
     return {
       runId: run.id,
       runKey: run.runKey,
@@ -447,6 +559,11 @@ export function computeDashboardOpenRuns(
   })
 }
 
+/**
+ * Unlinked failures for the Dashboard "Needs attention" panel.
+ * Fail-only (not blocked) — matches DashboardService.loadUnlinkedFailures /
+ * unlinkedFailureCount so the header count and list stay aligned (BUG-47).
+ */
 export function collectDashboardUnlinkedFailures(
   runs: DemoRun[],
   cases: Case[],
@@ -463,6 +580,8 @@ export function collectDashboardUnlinkedFailures(
         if (c) {
           items.push({
             key: `${run.id}:${caseId}`,
+            runKey: run.runKey,
+            caseKey: c.caseKey,
             title: c.title,
             priority: c.priority,
             runName: run.name,
@@ -520,7 +639,7 @@ export function computeDashboardCoverageRows(
   if (unfiledCases.length > 0) {
     const covered = unfiledCases.filter((c) => coveredCaseIds.has(c.id)).length
     const pct = Math.round((covered / unfiledCases.length) * 100)
-    rows.push({ label: 'Unfiled', pct })
+    rows.push({ label: 'No folder', pct })
   }
 
   return rows.sort((a, b) => a.pct - b.pct)

@@ -1,0 +1,7 @@
+Title,Folder,Preconditions,Steps,Expected Result,Priority,Type,Tags,References
+INT-001 — Integrations placeholder banner and message render,18 - Integrations (Placeholder),"Logged in on DP, navigate to /:key/integrations","1. Load the Integrations screen.
+2. Review the banner/message content.","A placeholder banner and a ""planned module"" message render clearly; no functional integration controls are presented as if working.",Medium,Regression,INT;regression-suite-2026-09-05,
+"INT-002 — Integrations nav continuity, no crash",18 - Integrations (Placeholder),Logged in on DP,"1. Navigate directly to /DP/integrations from at least two different starting screens (there is no sidebar entry for it — corrected 2026-09-05, see NAV-001's note).
+2. Navigate away and back.",Navigation works reliably with no crash or broken layout.,Medium,Regression,INT;regression-suite-2026-09-05,
+INT-003 — Placeholder is uniformly accessible across roles,18 - Integrations (Placeholder),One Viewer-role and one Admin-role login available,"1. Load /:key/integrations as Viewer.
+2. Load the same route as Admin.",Both roles see the identical placeholder content — no role-gating is applied to a page with no functional surface to gate.,Medium,Regression,INT;known-gap;regression-suite-2026-09-05,

@@ -1,7 +1,7 @@
 import type {
   CaseResultStatusInput,
   RunDetailCase,
-} from '@/lib/relay/types'
+} from '@/lib/testlane/types'
 
 export type CaseStatusFilter =
   | 'all'

@@ -1,7 +1,7 @@
 import type { DemoAction, DemoState, ExecCase, ResultStatus, TestRun } from './types'
 import { createInitialState } from './seed'
 
-const STORAGE_KEY = 'relay-demo-v1'
+const STORAGE_KEY = 'testlane-demo-v1'
 
 function recountRun(run: TestRun): TestRun {
   const counts = run.cases.reduce(
