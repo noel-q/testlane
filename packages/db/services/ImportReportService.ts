@@ -7,8 +7,8 @@
  * route enforces hybrid retention (14-day expiry AND a stored-bytes cap).
  *
  * Size cap rationale (Riley did not pick a number; this is the one that
- * shipped): a CTMS-scale full-failure report (~125k distinct error rows) is
- * ~25–40 MB of CSV. 256 MiB keeps roughly a week of daily CTMS-scale
+ * shipped): a web-scale full-failure report (~125k distinct error rows) is
+ * ~25–40 MB of CSV. 256 MiB keeps roughly a week of daily web-scale
  * failures plus ordinary success/partial reports, without letting an
  * unbounded 14-day window grow if someone repeatedly imports a bad file.
  * Oldest-first when the cap hits before 14 days.

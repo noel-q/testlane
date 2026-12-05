@@ -85,7 +85,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
     const out = await ingest.ingestReport({
       actorId: ids.pa,
       projectId,
-      source: 'origami-api',
+      source: 'my-api-tests',
       runName: 'Nightly',
       format: 'junit',
       fields: { env_name: 'staging', aut_version: '4.2.0' },
@@ -102,7 +102,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
       [out.run.id],
     )
     assert.equal(run.is_automated, 1)
-    assert.equal(run.automation_source, 'origami-api')
+    assert.equal(run.automation_source, 'my-api-tests')
     const fields = typeof run.automation_fields === 'string' ? JSON.parse(run.automation_fields) : run.automation_fields
     assert.deepEqual(fields, { env_name: 'staging', aut_version: '4.2.0' })
     assert.equal(run.environment, 'staging')
@@ -112,10 +112,10 @@ describe('automation ingest (VF-40)', { skip }, () => {
       [projectId],
     )
     const root = folders.find((f) => f.external_id === 'folder')
-    const child = folders.find((f) => f.external_id === 'folder:origami-api')
+    const child = folders.find((f) => f.external_id === 'folder:my-api-tests')
     assert.equal(root?.name, 'Automated')
     assert.equal(root?.parent_id, null)
-    assert.equal(child?.name, 'origami-api')
+    assert.equal(child?.name, 'my-api-tests')
     assert.equal(child?.parent_id, root?.id)
 
     const rows = await query<{ title: string; folder_id: string; automation_status: string; external_id: string }>(
@@ -131,7 +131,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
       assert.equal(r.automation_status, 'automated')
       assert.match(r.external_id, /^[0-9a-f]{64}$/)
     }
-    assert.equal(rows[0].external_id, ingest.automationTestId('origami-api', { classname: 'auth.Login', name: 'signs in' }))
+    assert.equal(rows[0].external_id, ingest.automationTestId('my-api-tests', { classname: 'auth.Login', name: 'signs in' }))
 
     const results = await query<{ status: string }>('SELECT status FROM test_run_cases WHERE test_run_id = ?', [out.run.id])
     assert.deepEqual(results.map((r) => r.status), ['pass', 'pass', 'pass'])
@@ -147,7 +147,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
     const out = await ingest.ingestReport({
       actorId: ids.pa,
       projectId,
-      source: 'origami-api',
+      source: 'my-api-tests',
       runName: 'Nightly',
       format: 'junit',
       fields: {},
@@ -187,7 +187,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
     const out = await ingest.ingestReport({
       actorId: ids.pa,
       projectId,
-      source: 'origami-api',
+      source: 'my-api-tests',
       format: 'junit',
       fields: {},
       report: report(
@@ -196,7 +196,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
       ),
     })
     assert.equal(out.run.created, true)
-    assert.equal(out.run.title, 'origami-api 2026-10-28 14:05 UTC')
+    assert.equal(out.run.title, 'my-api-tests 2026-10-28 14:05 UTC')
     assert.deepEqual(out.results, { pass: 1, fail: 0, blocked: 0, skip: 0, notRun: 0 })
     assert.deepEqual(
       out.errors.map((e) => [e.test, e.code]),
@@ -225,7 +225,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
     const out = await ingest.ingestReport({
       actorId: ids.pa,
       projectId: p,
-      source: 'ctms-e2e',
+      source: 'web-e2e',
       format: 'junit',
       fields: {},
       report: report([pass('a', 'one'), pass('a', 'two')]),
@@ -241,7 +241,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
       ingest.ingestReport({
         actorId: ids.editor,
         projectId,
-        source: 'origami-api',
+        source: 'my-api-tests',
         format: 'junit',
         fields: {},
         report: report([pass('a', 'one')]),
@@ -256,7 +256,7 @@ describe('automation ingest (VF-40)', { skip }, () => {
       ingest.ingestReport({
         actorId: ids.pa,
         projectId,
-        source: 'origami-api',
+        source: 'my-api-tests',
         format: 'junit',
         fields: {},
         report: report(Array.from({ length: 501 }, (_, i) => pass('big', `t${i}`))),

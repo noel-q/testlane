@@ -138,7 +138,7 @@ Container runs locally with security plugin disabled. **No application client or
 pnpm db:seed    # Destructive: deletes every project in the seed org (`testlane-dev`), clones included, then reinserts the seed data. Refuses on a database that holds data unless `ALLOW_DESTRUCTIVE_SEED=true`.
 ```
 
-Provides organisation, five users, six module projects (CTMS, eTMF, Viewer, SSO/IAM, Reporting, API Gateway), folders, cases, steps, plans, and `ref_counters`. Stable IDs for manual testing are in `packages/db/src/seed/ids.ts`.
+Provides organisation, five users, six module projects (Web App, Mobile App, Viewer, Auth, Reporting, API Gateway), folders, cases, steps, plans, and `ref_counters`. Stable IDs for manual testing are in `packages/db/src/seed/ids.ts`.
 
 ### Typical local workflow
 
@@ -164,7 +164,7 @@ curl http://localhost:3000/api/health
 | **ULID primary keys** | 26-char time-ordered IDs generated in application code, not DB auto-increment |
 | **Split-pane operational UX** | `/runs` three-pane layout: run list, case list (filter/search), case detail (status + comments) |
 | **RBAC at capability level** | Four platform roles; enforced in middleware (future) and services (e.g. spawn gate on `TestRunService`) |
-| **Project = module** | CTMS, eTMF, etc. are `projects` in the data model; UI may say "module" contextually |
+| **Project = module** | Web App, Mobile App, etc. are `projects` in the data model; UI may say "module" contextually |
 | **MySQL primary, OpenSearch for search** | No NoSQL at MVP; search index is denormalised sync from MySQL writes |
 
 Full detail: `docs/architecture/testlane-architecture-baseline.md`.
@@ -217,7 +217,7 @@ Migration `0001` maps legacy seed enums (`qa_lead` â†’ `admin`, `qa_engineer` â†
 Run before marking implementation work complete or opening a PR:
 
 ```bash
-cd /Users/nquadri/Documents/Testlane
+cd path/to/testlane
 
 # 1. Production build
 pnpm build

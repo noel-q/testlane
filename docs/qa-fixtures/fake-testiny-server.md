@@ -8,7 +8,7 @@ target, and its data holds no customer content.
 
 ## Start it
 
-Testlane's production build (`pnpm start:standalone`, what a lane serves) accepts only `https` on port 443. So the
+Testlane's production build (`pnpm start:standalone`, what a test environment serves) accepts only `https` on port 443. So the
 server defaults to port 443 with a self-signed certificate for `localhost`:
 
 ```bash
@@ -17,7 +17,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost -addext s
 node scripts/qa/fake-testiny-server.mjs --key tny_FAKE_any_value --tls-cert cert.pem --tls-key key.pem
 ```
 
-Keep `cert.pem` and `key.pem` outside the repo (a lane keeps them in its QA folder). Then start Testlane with that
+Keep `cert.pem` and `key.pem` outside the repo (keep them in your QA folder). Then start Testlane with that
 certificate trusted and the host allowed, and use the address `https://localhost` with the same key:
 
 ```bash
@@ -25,7 +25,7 @@ NODE_EXTRA_CA_CERTS=/path/to/cert.pem pnpm start:standalone   # .env: TESTINY_AL
 ```
 
 It binds every interface (macOS refuses port 443 on `localhost` alone) and answers loopback callers only; anything
-else gets 403. Only one process at a time can hold port 443, so only one lane at a time can run it. `--http` serves
+else gets 403. Only one process at a time can hold port 443, so only one environment at a time can run it. `--http` serves
 plain http instead (default port 4789), for a `pnpm dev` server with `TESTINY_ALLOW_HTTP_LOCALHOST=true`.
 
 ## Flags
@@ -64,7 +64,7 @@ steps (more than Testlane's 127). Owners are three users at `example.com`, and c
 list. Custom fields: Summary (rich text), Component (a dropdown), Is Automated (yes/no), and for N-BUG-47 and N-BUG-52
 Approver (a dropdown whose values are ids 228 to 230 labelled Jane Doe, Raj Patel and Mei Chen by `displayValue`),
 Regions (a `list` of ids 1 to 3 labelled EMEA, APAC and Americas), QA Reviewer (type `user`, a Testiny user id; every
-fifth case names a user Testiny doesn't list) and a second field displayed as "Status" (name `ctmsstatus`: Approved,
+fifth case names a user Testiny doesn't list) and a second field displayed as "Status" (name `webstatus`: Approved,
 Pending or Retired), which clashes with the built-in Status. The `user` type string is assumed, not seen on a real instance. Every third case
 has a description with a line typed as `- ` and one as `1. ` (plain paragraphs, not a list) and an empty paragraph
 between two others (N-BUG-49, N-BUG-50). Case IDs in project 501 run

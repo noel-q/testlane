@@ -116,8 +116,8 @@ export function transferOutcome(data: unknown, job: BulkJobView | null): CaseTra
 }
 
 /**
- * SN-17: "Copied 3 test cases to CTMS › Smoke. 2 field values weren't copied: CTMS doesn't use
- * their field. 1 assignee was cleared: not a CTMS member." Counts are the server's.
+ * SN-17: "Copied 3 test cases to Web App › Smoke. 2 field values weren't copied: Web App doesn't use
+ * their field. 1 assignee was cleared: not a Web App member." Counts are the server's.
  */
 export function transferResultMessage(input: {
   verb: 'Copied' | 'Moved'

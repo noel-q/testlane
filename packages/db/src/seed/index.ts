@@ -84,7 +84,7 @@ export async function runSeed(): Promise<void> {
   console.log(
     'Users: 11 (Noel, Riley, Elena, Devon, Owen, Sam, Hana, Tom, Grace, Isaac + break-glass Testlane Admin)',
   )
-  console.log('Projects: Demo Project (DP, seeded) + CTMS, eTMF, IAM, eFeasibility, GL (empty)')
+  console.log('Projects: Demo Project (DP, seeded) + Web App, Mobile App, Admin Portal, Payments API, Billing (empty)')
   console.log(
     'Demo Project (slug "dp"):',
     ids.projects.demo,

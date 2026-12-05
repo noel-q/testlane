@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
 /**
  * POST /api/admin/reset — wipe everything and re-insert the default seed
- * baseline (Demo Project fully seeded + CTMS/eTMF/IAM/eFeasibility/GL empty).
+ * baseline (Demo Project fully seeded + Web App/Mobile App/Admin Portal/Payments API/Billing empty).
  * Super Admin only and disabled unless ALLOW_WORKSPACE_RESET=true (both
  * enforced in the service). Local-dev/demo tool only. BUG-169: browser session
  * only, and the body's `confirmedCounts` must equal a fresh count.

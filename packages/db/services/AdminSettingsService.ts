@@ -110,7 +110,7 @@ export interface ApiKeySummary {
   name: string
   /** The user the token acts as. */
   userId: string
-  /** `rly_` + 8 characters, for telling tokens apart. */
+  /** `tl_` + 9 characters, for telling tokens apart. */
   tokenPrefix: string
   createdBy: string | null
   createdAt: Date

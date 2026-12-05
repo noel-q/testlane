@@ -110,7 +110,7 @@ export function CreateProjectModal({ open, onClose, redirectOnCreate = true }: C
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. CTMS QA"
+              placeholder="e.g. Web App QA"
               autoFocus
             />
             {nameError && name.trim() === '' ? (
@@ -122,7 +122,7 @@ export function CreateProjectModal({ open, onClose, redirectOnCreate = true }: C
             <input
               value={key}
               onChange={(e) => setKey(normalizeProjectKeyInput(e.target.value))}
-              placeholder="e.g. CTMS"
+              placeholder="e.g. WEB"
             />
             {keyError ? <span className="form-error">{keyError}</span> : null}
             <span className="form-hint">Uppercase letters, numbers, and hyphens only</span>

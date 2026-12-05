@@ -1549,7 +1549,7 @@ export function ImportCasesModal({
         }
         if (
           mapping.target === 'skip' &&
-          ['testrailid', 'references', 'automationref', 'teamtag', 'efeasibilitytags'].includes(normalized)
+          ['testrailid', 'references', 'automationref', 'releasetag', 'paymentstags'].includes(normalized)
         ) {
           return {
             ...mapping,

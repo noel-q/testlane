@@ -18,11 +18,11 @@ const req = (headers: Record<string, string>) => ({
 })
 
 describe('mintApiToken', () => {
-  it('is rly_ + 43 base64url characters, prefix = its first 12, hash = sha256 hex', () => {
+  it('is tl_ + 43 base64url characters, prefix = its first 12, hash = sha256 hex', () => {
     const { raw, hash, prefix } = mintApiToken()
-    assert.match(raw, /^rly_[A-Za-z0-9_-]{43}$/)
+    assert.match(raw, /^tl_[A-Za-z0-9_-]{43}$/)
     assert.equal(prefix, raw.slice(0, 12))
-    assert.ok(prefix.startsWith('rly_'))
+    assert.ok(prefix.startsWith('tl_'))
     assert.match(hash, /^[0-9a-f]{64}$/)
     assert.equal(hash, hashApiToken(raw))
     assert.notEqual(mintApiToken().raw, raw)
@@ -31,15 +31,15 @@ describe('mintApiToken', () => {
 
 describe('readBearer', () => {
   it('reads the Authorization: Bearer header, trimmed, any case', () => {
-    assert.equal(readBearer(req({ authorization: 'Bearer rly_abc ' })), 'rly_abc')
-    assert.equal(readBearer(req({ authorization: 'bearer rly_abc' })), 'rly_abc')
+    assert.equal(readBearer(req({ authorization: 'Bearer tl_abc ' })), 'tl_abc')
+    assert.equal(readBearer(req({ authorization: 'bearer tl_abc' })), 'tl_abc')
   })
   it('a Bearer scheme with no value is still a bearer attempt (never falls through to the cookie)', () => {
     assert.equal(readBearer(req({ authorization: 'Bearer' })), '')
   })
   it('ignores other schemes, query strings and cookies', () => {
     assert.equal(readBearer(req({ authorization: 'Basic dXNlcjpwYXNz' })), null)
-    assert.equal(readBearer(req({ cookie: 'access_token=rly_abc' })), null)
+    assert.equal(readBearer(req({ cookie: 'access_token=tl_abc' })), null)
     assert.equal(readBearer(req({})), null)
   })
 })

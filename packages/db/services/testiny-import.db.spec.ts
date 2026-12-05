@@ -59,7 +59,7 @@ function testinyCase(id: number) {
     modified_at: '2026-06-18T18:03:01.523Z',
     modified_by: 11,
     cf__summary: slate(p(`Summary of ${id}`)),
-    cf__teamtestsuite: id % 3 ? '10.9' : '11.0',
+    cf__testgroup: id % 3 ? '10.9' : '11.0',
     cf__isautomated: id % 7 === 0,
     cf__legacytag: `tag ${id % 3}`,
   }
@@ -73,7 +73,7 @@ const FIELDS = {
     { table: 'testcases', name: 'priority', type: 'integer', is_builtin: true, options: { projectIds: [TESTINY_PROJECT] } },
     { table: 'testcases', name: 'testcase_type', type: 'string', is_builtin: true, options: { projectIds: [TESTINY_PROJECT] } },
     { table: 'testcases', name: 'summary', display_name: 'Summary', type: 'text', is_builtin: false, options: { projectIds: [TESTINY_PROJECT] } },
-    { table: 'testcases', name: 'teamtestsuite', display_name: 'Team Test Suite', type: 'string', is_builtin: false, options: { projectIds: [TESTINY_PROJECT], fixedValues: [{ value: '10.9' }, { value: '11.0' }] } },
+    { table: 'testcases', name: 'testgroup', display_name: 'Test Group', type: 'string', is_builtin: false, options: { projectIds: [TESTINY_PROJECT], fixedValues: [{ value: '10.9' }, { value: '11.0' }] } },
     { table: 'testcases', name: 'isautomated', display_name: 'Is Automated', type: 'boolean', is_builtin: false, options: { projectIds: [TESTINY_PROJECT] } },
     { table: 'testcases', name: 'other', display_name: 'Other project only', type: 'string', is_builtin: false, options: { projectIds: [12] } },
   ],
@@ -122,7 +122,7 @@ const stub = {
   inRequests: [] as Array<{ ids: number; map: boolean; limit: number }>,
   /** BUG-430: the organisation `account/me` names (absent: none, as the stub always sent). */
   tenantId: undefined as undefined | number | string,
-  /** WI-177: case fields `custom-field/all` lists after FIELDS (the WI-177 specs add Team Tag). */
+  /** WI-177: case fields `custom-field/all` lists after FIELDS (the WI-177 specs add Release Tag). */
   extraFields: [] as Array<Record<string, unknown>>,
   /** WI-186: Testiny work items, the cases linked to them (`wi_tc_values`), and the reads of each kind. */
   workItems: [] as Array<Record<string, unknown> & { id: number }>,
@@ -607,7 +607,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
       [projectId],
     )
     const names = fields.map((f) => f.name)
-    assert.ok(names.includes('Team Test Suite') && names.includes('Testiny Type'), names.join(', '))
+    assert.ok(names.includes('Test Group') && names.includes('Testiny Type'), names.join(', '))
     // N-BUG-48, N-BUG-53: no "Summary (Testiny)" field (Testiny's Summary is the case's own) and no second "Type".
     assert.ok(!names.includes('Summary (Testiny)') && !names.includes('Type'), names.join(', '))
     const [summarised] = await rows<{ description: string | null }>("SELECT description FROM test_cases WHERE project_id = ? AND external_id = '10003'", [projectId])
@@ -1691,7 +1691,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
 
   // A name no earlier run (or other spec) has left as an organisation field, so the import's default for it is `create`.
   const LEGACY_TAG = `Legacy Tag ${stamp}`
-  const TEAM_TAG = { table: 'testcases', name: 'legacytag', display_name: LEGACY_TAG, type: 'string', is_builtin: false, options: { projectIds: [TESTINY_PROJECT] } }
+  const RELEASE_TAG = { table: 'testcases', name: 'legacytag', display_name: LEGACY_TAG, type: 'string', is_builtin: false, options: { projectIds: [TESTINY_PROJECT] } }
 
   /** The project's fields by name, with how many of `caseExt`'s cases hold a value in each. */
   async function projectFields(target: string): Promise<Map<string, { id: string; values: string[] }>> {
@@ -1716,7 +1716,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
   }
 
   it('WI-177: existing writes into that field, skip writes nothing, create renames; the plan route shows the defaults', async () => {
-    stub.extraFields = [TEAM_TAG]
+    stub.extraFields = [RELEASE_TAG]
     try {
       const target = await newProject('map')
       svc.testinyImportLimits.sliceCases = 2_000
@@ -1734,7 +1734,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
       const fieldMapping = {
         cf__legacytag: { action: 'existing' as const, testlaneFieldId: tag.id },
         estimate: { action: 'skip' as const },
-        cf__teamtestsuite: { action: 'create' as const, name: 'Legacy tag' },
+        cf__testgroup: { action: 'create' as const, name: 'Legacy tag' },
       }
       const started = await start.startTestinyImport({ actorId: SEED_ADMIN_ID, projectId: target, address, apiKey: KEY, testinyProjectId: TESTINY_PROJECT, selection: { caseIds: [10001, 10002, 10003] }, options: { fieldMapping } })
       await drainUntilDone(started.jobId)
@@ -1747,7 +1747,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
       assert.deepEqual(fields.get('Tag')!.values, ['tag 0', 'tag 1', 'tag 2'], 'the Testiny tag values went into the existing Tag field')
       assert.ok(!fields.has(LEGACY_TAG), 'no field made for the mapped source')
       assert.ok(!fields.has('Estimate'), 'the skipped field is not on the project')
-      assert.ok(!fields.has('Team Test Suite'), 'the renamed field is not made under its planned name')
+      assert.ok(!fields.has('Test Group'), 'the renamed field is not made under its planned name')
       assert.deepEqual(fields.get('Legacy tag')!.values.sort(), ['10.9', '10.9', '11.0'])
       const [audit] = await rows<{ metadata: { options?: unknown } }>(
         "SELECT metadata FROM audit_log WHERE project_id = ? AND action = 'import.testiny_started' AND JSON_EXTRACT(metadata, '$.jobId') = ?",
@@ -1779,7 +1779,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
   })
 
   it('WI-177: createFields false creates no field and reports each field it left out', async () => {
-    stub.extraFields = [TEAM_TAG]
+    stub.extraFields = [RELEASE_TAG]
     try {
       const target = await newProject('nofields')
       svc.testinyImportLimits.sliceCases = 2_000
@@ -3123,7 +3123,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
    * Case 10001 created by user 11, then its title (by 11), priority (by 999, whom Testiny doesn't list) and steps
    * (by 11) edited; the newest state is the case as testcase/find returns it. 10010 (Text) had its steps text edited
    * once. 10002's only edit is a custom field (no change Testlane tracks). 10003's history read fails. (N-BUG-48: 10002's
-   * edit is Team Test Suite, since a Summary edit is now a change to the case's own Summary.)
+   * edit is Test Group, since a Summary edit is now a change to the case's own Summary.)
    */
   function editedHistory(id: number): Array<Record<string, unknown>> | undefined {
     const current = testinyCase(id)
@@ -3134,7 +3134,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
       return [created, retitled, reprioritised, { ...current, modified_at: at(4), modified_by: 11 }]
     }
     if (id === HISTORY_TEXT_CASE) return [{ ...current, steps_text: 'Read the old page', modified_at: at(1) }, { ...current, modified_at: at(5) }]
-    if (id === HISTORY_FIELD_ONLY_CASE) return [{ ...current, cf__teamtestsuite: '11.0', modified_at: at(1) }, { ...current, modified_at: at(6) }]
+    if (id === HISTORY_FIELD_ONLY_CASE) return [{ ...current, cf__testgroup: '11.0', modified_at: at(1) }, { ...current, modified_at: at(6) }]
     return undefined
   }
 
@@ -3222,15 +3222,15 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
   it('N-BUG-47, -48, -52, -53: labels for id dropdowns, multi-selects and users; Summary in Summary; Testiny Type; a "Status" clash renamed with a report row', async () => {
     const target = await newProject('field-fidelity')
     svc.testinyImportLimits.sliceCases = 2_000
-    // Assumed shapes (the hub confirms on Dev): ids with displayValue labels, and a field of type `user` holding user ids.
+    // Assumed shapes (to be confirmed on a real instance): ids with displayValue labels, and a field of type `user` holding user ids.
     stub.extraFields = [
       { table: 'testcases', name: 'approver', display_name: 'Approver', type: 'string', options: { projectIds: [TESTINY_PROJECT], fixedValues: [{ value: 228, displayValue: 'Jane Doe' }, { value: 229, displayValue: 'Raj Patel' }] } },
       { table: 'testcases', name: 'regions', display_name: 'Regions', type: 'list', options: { projectIds: [TESTINY_PROJECT], fixedValues: [{ value: 1, displayValue: 'EMEA' }, { value: 2, displayValue: 'APAC' }] } },
       { table: 'testcases', name: 'qareviewer', display_name: 'QA Reviewer', type: 'user', options: { projectIds: [TESTINY_PROJECT] } },
-      { table: 'testcases', name: 'ctmsstatus', display_name: 'Status', type: 'string', options: { projectIds: [TESTINY_PROJECT] } },
+      { table: 'testcases', name: 'webstatus', display_name: 'Status', type: 'string', options: { projectIds: [TESTINY_PROJECT] } },
     ]
     const originals = [ALL_CASES[0]!, ALL_CASES[1]!]
-    ALL_CASES[0] = { ...originals[0]!, description: slate(p('Older notes')), cf__approver: 228, cf__regions: [1, 2], cf__qareviewer: 11, cf__ctmsstatus: 'Approved' } as unknown as typeof originals[0]
+    ALL_CASES[0] = { ...originals[0]!, description: slate(p('Older notes')), cf__approver: 228, cf__regions: [1, 2], cf__qareviewer: 11, cf__webstatus: 'Approved' } as unknown as typeof originals[0]
     ALL_CASES[1] = { ...originals[1]!, cf__approver: 300, cf__regions: [2], cf__qareviewer: 4040 } as unknown as typeof originals[1]
     try {
       const started = await start.startTestinyImport({ actorId: SEED_ADMIN_ID, projectId: target, address, apiKey: KEY, testinyProjectId: TESTINY_PROJECT, selection: { caseIds: [10001, 10002] } })
@@ -3239,7 +3239,7 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
       const values = await rows<{ ext: string; name: string; text: string | null; json: string[] | null }>(
         `SELECT c.external_id ext, d.name, v.value_text text, v.value_json json FROM test_cases c
            JOIN case_custom_field_values v ON v.case_id = c.id JOIN custom_field_definitions d ON d.id = v.field_id
-          WHERE c.project_id = ? AND d.name IN ('Approver', 'Regions', 'QA Reviewer', 'Status (ctmsstatus)') ORDER BY c.external_id, d.name`,
+          WHERE c.project_id = ? AND d.name IN ('Approver', 'Regions', 'QA Reviewer', 'Status (webstatus)') ORDER BY c.external_id, d.name`,
         [target],
       )
       const fields = await projectFields(target)
@@ -3258,13 +3258,13 @@ describe('the Testiny import job (WI-141, task-03)', { skip }, () => {
       assert.deepEqual(valueOf('10002', 'Regions'), ['APAC'])
       assert.equal(valueOf('10001', 'QA Reviewer'), 'Noel Quadri', "a user id is the user's name, not name <email>")
       assert.equal(valueOf('10002', 'QA Reviewer'), 'Testiny user 4040')
-      assert.equal(valueOf('10001', 'Status (ctmsstatus)'), 'Approved')
+      assert.equal(valueOf('10001', 'Status (webstatus)'), 'Approved')
       assert.ok(approver!.o.includes('Jane Doe') && approver!.o.includes('Raj Patel') && !approver!.o.includes('228'), JSON.stringify(approver!.o))
-      assert.ok(fields.has('Testiny Type') && fields.has('Status') && fields.has('Status (ctmsstatus)'))
+      assert.ok(fields.has('Testiny Type') && fields.has('Status') && fields.has('Status (webstatus)'))
       assert.ok(!fields.has('Summary (Testiny)') && !fields.has('Type') && !fields.has('Summary'))
       assert.equal(described.find((d) => d.ext === '10001')!.description, 'Summary of 10001\n\n**Testiny description:**\n\nOlder notes')
       assert.equal(described.find((d) => d.ext === '10002')!.description, 'Summary of 10002')
-      assert.deepEqual(rowZero, ['Warning: Testiny field "Status" is imported as "Status (ctmsstatus)": another field already has that name.'])
+      assert.deepEqual(rowZero, ['Warning: Testiny field "Status" is imported as "Status (webstatus)": another field already has that name.'])
     } finally {
       stub.extraFields = []
       ALL_CASES[0] = originals[0]!

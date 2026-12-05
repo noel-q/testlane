@@ -580,7 +580,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
   </div>
   <div class="sb-sec">
     <div class="sb-lbl">Pinned Modules</div>
-    <div class="sb-sub"><span class="sb-dot"></span> eTMF Module</div>
+    <div class="sb-sub"><span class="sb-dot"></span> Mobile App Module</div>
     <div class="sb-sub"><span class="sb-dot"></span> API Gateway</div>
     <div class="sb-sub" style="color:rgba(168,196,224,.3)"><i class="ti ti-plus" style="font-size:10px"></i> Add project</div>
   </div>
@@ -616,12 +616,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="proj-dd">
         <div class="proj-dd-hd">Switch project</div>
         <div class="proj-item active" onclick="selectProj(this,'Core Platform')"><i class="ti ti-check"></i>Core Platform</div>
-        <div class="proj-item" onclick="selectProj(this,'CTMS')"><i class="ti ti-square"></i>CTMS</div>
-        <div class="proj-item" onclick="selectProj(this,'eTMF')"><i class="ti ti-square"></i>eTMF</div>
+        <div class="proj-item" onclick="selectProj(this,'Web App')"><i class="ti ti-square"></i>Web App</div>
+        <div class="proj-item" onclick="selectProj(this,'Mobile App')"><i class="ti ti-square"></i>Mobile App</div>
         <div class="proj-item" onclick="selectProj(this,'SSO / IAM')"><i class="ti ti-square"></i>SSO / IAM</div>
         <div class="proj-item" onclick="selectProj(this,'Viewer')"><i class="ti ti-square"></i>Viewer</div>
         <div class="proj-item" onclick="selectProj(this,'Reporting')"><i class="ti ti-square"></i>Reporting</div>
-        <div class="proj-item" onclick="selectProj(this,'GlobalLearn')"><i class="ti ti-square"></i>GlobalLearn</div>
+        <div class="proj-item" onclick="selectProj(this,'Learning')"><i class="ti ti-square"></i>Learning</div>
         <div class="proj-item" onclick="selectProj(this,'API Gateway')"><i class="ti ti-square"></i>API Gateway</div>
         <div class="proj-item" onclick="selectProj(this,'User Management')"><i class="ti ti-square"></i>User Management</div>
         <div class="proj-divider"></div>
@@ -713,10 +713,10 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
             <div class="att-item" onclick="go('runs')">
               <div class="att-item-stripe crit"></div>
               <div class="att-item-body">
-                <div class="att-title">CTMS user role mapping drops Viewer permission after save</div>
+                <div class="att-title">Web App user role mapping drops Viewer permission after save</div>
                 <div class="att-meta">
                   <span class="pri pr-crit">Critical</span>
-                  <span class="att-run">CTMS Regression · Sprint 44</span>
+                  <span class="att-run">Web App Regression · Sprint 44</span>
                   <span class="att-actor">Aisha R. · 1h</span>
                 </div>
               </div>
@@ -740,7 +740,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
                 <div class="att-title">Document classification applies wrong type after bulk upload</div>
                 <div class="att-meta">
                   <span class="pri pr-high">High</span>
-                  <span class="att-run">eTMF Document Workflow Smoke</span>
+                  <span class="att-run">Mobile App Document Workflow Smoke</span>
                   <span class="att-actor">Marcus W. · 2h</span>
                 </div>
               </div>
@@ -776,7 +776,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
                 <div class="att-title">Reader role can access executor-only test action endpoint</div>
                 <div class="att-meta">
                   <span class="pri pr-med">Medium</span>
-                  <span class="att-run">SSO/IAM Role Matrix</span>
+                  <span class="att-run">Auth Role Matrix</span>
                   <span class="att-actor">Fatima A. · 6h</span>
                 </div>
               </div>
@@ -794,11 +794,11 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
             <span style="font-size:10.5px;color:var(--text3);font-family:var(--mono);margin-left:auto">68% overall</span>
           </div>
           <div class="cov-grid">
-            <div><div class="cov-lbl">CTMS</div><div class="cov-bar"><div class="cov-fill" style="width:88%;background:#2E7D32"></div></div><div class="cov-pct">88%</div></div>
-            <div><div class="cov-lbl">eTMF</div><div class="cov-bar"><div class="cov-fill" style="width:75%"></div></div><div class="cov-pct">75%</div></div>
+            <div><div class="cov-lbl">Web App</div><div class="cov-bar"><div class="cov-fill" style="width:88%;background:#2E7D32"></div></div><div class="cov-pct">88%</div></div>
+            <div><div class="cov-lbl">Mobile App</div><div class="cov-bar"><div class="cov-fill" style="width:75%"></div></div><div class="cov-pct">75%</div></div>
             <div><div class="cov-lbl">User Management</div><div class="cov-bar"><div class="cov-fill" style="width:62%"></div></div><div class="cov-pct">62%</div></div>
             <div><div class="cov-lbl">Viewer</div><div class="cov-bar"><div class="cov-fill" style="width:54%;background:#E65100"></div></div><div class="cov-pct">54%</div></div>
-            <div><div class="cov-lbl">GlobalLearn</div><div class="cov-bar"><div class="cov-fill" style="width:71%"></div></div><div class="cov-pct">71%</div></div>
+            <div><div class="cov-lbl">Learning</div><div class="cov-bar"><div class="cov-fill" style="width:71%"></div></div><div class="cov-pct">71%</div></div>
             <div><div class="cov-lbl">API Gateway</div><div class="cov-bar"><div class="cov-fill" style="width:42%;background:#C62828"></div></div><div class="cov-pct">42%</div></div>
           </div>
         </div>
@@ -819,12 +819,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="proj-dd">
         <div class="proj-dd-hd">Switch project</div>
         <div class="proj-item active" onclick="selectProj(this,'Core Platform')"><i class="ti ti-check"></i>Core Platform</div>
-        <div class="proj-item" onclick="selectProj(this,'CTMS')"><i class="ti ti-square"></i>CTMS</div>
-        <div class="proj-item" onclick="selectProj(this,'eTMF')"><i class="ti ti-square"></i>eTMF</div>
+        <div class="proj-item" onclick="selectProj(this,'Web App')"><i class="ti ti-square"></i>Web App</div>
+        <div class="proj-item" onclick="selectProj(this,'Mobile App')"><i class="ti ti-square"></i>Mobile App</div>
         <div class="proj-item" onclick="selectProj(this,'SSO / IAM')"><i class="ti ti-square"></i>SSO / IAM</div>
         <div class="proj-item" onclick="selectProj(this,'Viewer')"><i class="ti ti-square"></i>Viewer</div>
         <div class="proj-item" onclick="selectProj(this,'Reporting')"><i class="ti ti-square"></i>Reporting</div>
-        <div class="proj-item" onclick="selectProj(this,'GlobalLearn')"><i class="ti ti-square"></i>GlobalLearn</div>
+        <div class="proj-item" onclick="selectProj(this,'Learning')"><i class="ti ti-square"></i>Learning</div>
         <div class="proj-item" onclick="selectProj(this,'API Gateway')"><i class="ti ti-square"></i>API Gateway</div>
         <div class="proj-item" onclick="selectProj(this,'User Management')"><i class="ti ti-square"></i>User Management</div>
         <div class="proj-divider"></div>
@@ -858,26 +858,26 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
         <button class="btn" style="padding:2px 5px;font-size:13px;line-height:1"><i class="ti ti-plus"></i></button>
       </div>
       <div class="st-body">
-        <div class="st-root" onclick="toggleSuite('s1')"><span class="st-tog open" id="tog-s1">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--accent)"></i>CTMS<span class="st-ct">87</span></div>
+        <div class="st-root" onclick="toggleSuite('s1')"><span class="st-tog open" id="tog-s1">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--accent)"></i>Web App<span class="st-ct">87</span></div>
         <div class="st-kids open" id="s1">
           <div class="st-sec on" onclick="selSec(this)">Record management<span class="st-ct" style="margin-left:auto">24</span></div>
           <div class="st-sec" onclick="selSec(this)">Role &amp; permissions<span class="st-ct" style="margin-left:auto">18</span></div>
           <div class="st-sec" onclick="selSec(this)">User assignment<span class="st-ct" style="margin-left:auto">21</span></div>
           <div class="st-sec" onclick="selSec(this)">Audit history<span class="st-ct" style="margin-left:auto">24</span></div>
         </div>
-        <div class="st-root" onclick="toggleSuite('s2')"><span class="st-tog" id="tog-s2">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--text2)"></i>eTMF<span class="st-ct">64</span></div>
+        <div class="st-root" onclick="toggleSuite('s2')"><span class="st-tog" id="tog-s2">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--text2)"></i>Mobile App<span class="st-ct">64</span></div>
         <div class="st-kids" id="s2">
           <div class="st-sec" onclick="selSec(this)">Document upload<span class="st-ct" style="margin-left:auto">22</span></div>
           <div class="st-sec" onclick="selSec(this)">Classification &amp; QC<span class="st-ct" style="margin-left:auto">42</span></div>
         </div>
-        <div class="st-root" onclick="toggleSuite('s3')"><span class="st-tog" id="tog-s3">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--text2)"></i>SSO/IAM &amp; User Mgmt<span class="st-ct">52</span></div>
+        <div class="st-root" onclick="toggleSuite('s3')"><span class="st-tog" id="tog-s3">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--text2)"></i>Auth &amp; User Mgmt<span class="st-ct">52</span></div>
         <div class="st-kids" id="s3">
           <div class="st-sec" onclick="selSec(this)">Role mapping &amp; sync<span class="st-ct" style="margin-left:auto">18</span></div>
           <div class="st-sec" onclick="selSec(this)">Permission enforcement<span class="st-ct" style="margin-left:auto">16</span></div>
           <div class="st-sec" onclick="selSec(this)">Cross-module access<span class="st-ct" style="margin-left:auto">18</span></div>
         </div>
         <div class="st-root" onclick="toggleSuite('s4')"><span class="st-tog" id="tog-s4">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--text2)"></i>Viewer<span class="st-ct">29</span></div>
-        <div class="st-root" onclick="toggleSuite('s5')"><span class="st-tog" id="tog-s5">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--text3)"></i>GlobalLearn<span class="st-ct" style="color:var(--text3)">0</span></div>
+        <div class="st-root" onclick="toggleSuite('s5')"><span class="st-tog" id="tog-s5">▶</span><i class="ti ti-folder" style="font-size:12px;color:var(--text3)"></i>Learning<span class="st-ct" style="color:var(--text3)">0</span></div>
         <div class="st-kids" id="s5">
           <div class="st-sec" data-empty="true" onclick="selSec(this)">Course completions<span class="st-ct" style="margin-left:auto;color:var(--text3)">0</span></div>
           <div class="st-sec" data-empty="true" onclick="selSec(this)">Training assignments<span class="st-ct" style="margin-left:auto;color:var(--text3)">0</span></div>
@@ -952,7 +952,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="dp-hd">
         <div style="flex:1;overflow:hidden">
           <span class="dp-id" id="dp-id">TC-1001</span>
-          <div class="dp-ttl" id="dp-ttl">Create CTMS study with sponsor and CRO teams</div>
+          <div class="dp-ttl" id="dp-ttl">Create Web App project with admin and reviewer teams</div>
         </div>
         <button class="btn" style="padding:2px 6px;flex-shrink:0" onclick="closeDetail()"><i class="ti ti-x" style="font-size:13px"></i></button>
       </div>
@@ -970,7 +970,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
             <div><div class="dp-ml">Type</div><div class="dp-mv" id="dp-type">Functional</div></div>
             <div><div class="dp-ml">Assigned to</div><div class="dp-mv" id="dp-assigned">Aisha Rahman</div></div>
             <div><div class="dp-ml">Last result</div><div class="dp-mv" id="dp-last"></div></div>
-            <div><div class="dp-ml">Suite</div><div class="dp-mv" id="dp-suite">CTMS</div></div>
+            <div><div class="dp-ml">Suite</div><div class="dp-mv" id="dp-suite">Web App</div></div>
             <div><div class="dp-ml">Automation</div><div class="dp-mv">Manual</div></div>
           </div>
         </div>
@@ -992,12 +992,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
         </div>
         <div class="dp-sec" style="border-bottom:none">
           <div class="dp-sl">Tags</div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap" id="dp-tags"><span class="tag">ctms</span><span class="tag">role-mapping</span><span class="tag">permissions</span><span class="tag">regression</span></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap" id="dp-tags"><span class="tag">web</span><span class="tag">role-mapping</span><span class="tag">permissions</span><span class="tag">regression</span></div>
         </div>
         </div><!-- /dp-tab-details -->
         <div id="dp-tab-history" style="display:none">
-          <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — CTMS Regression · Sprint 44</div><div class="hist-meta">Aisha R. · 2d ago · all steps passed</div></div></div>
-          <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — CTMS Regression · Sprint 43</div><div class="hist-meta">Marcus W. · 14d ago · all steps passed</div></div></div>
+          <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — Web App Regression · Sprint 44</div><div class="hist-meta">Aisha R. · 2d ago · all steps passed</div></div></div>
+          <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — Web App Regression · Sprint 43</div><div class="hist-meta">Marcus W. · 14d ago · all steps passed</div></div></div>
           <div class="hist-item"><div class="hist-dot" style="background:var(--fail)"></div><div><div class="hist-label">Failed — Sprint 43 Smoke Test</div><div class="hist-meta">James O. · 15d ago · Step 2 failed · Defect DEF-4401</div></div></div>
           <div class="hist-item"><div class="hist-dot" style="background:var(--pass)"></div><div><div class="hist-label">Passed — Sprint 42 Regression</div><div class="hist-meta">Aisha R. · 28d ago · all steps passed</div></div></div>
         </div>
@@ -1028,12 +1028,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="proj-dd">
         <div class="proj-dd-hd">Switch project</div>
         <div class="proj-item active" onclick="selectProj(this,'Core Platform')"><i class="ti ti-check"></i>Core Platform</div>
-        <div class="proj-item" onclick="selectProj(this,'CTMS')"><i class="ti ti-square"></i>CTMS</div>
-        <div class="proj-item" onclick="selectProj(this,'eTMF')"><i class="ti ti-square"></i>eTMF</div>
+        <div class="proj-item" onclick="selectProj(this,'Web App')"><i class="ti ti-square"></i>Web App</div>
+        <div class="proj-item" onclick="selectProj(this,'Mobile App')"><i class="ti ti-square"></i>Mobile App</div>
         <div class="proj-item" onclick="selectProj(this,'SSO / IAM')"><i class="ti ti-square"></i>SSO / IAM</div>
         <div class="proj-item" onclick="selectProj(this,'Viewer')"><i class="ti ti-square"></i>Viewer</div>
         <div class="proj-item" onclick="selectProj(this,'Reporting')"><i class="ti ti-square"></i>Reporting</div>
-        <div class="proj-item" onclick="selectProj(this,'GlobalLearn')"><i class="ti ti-square"></i>GlobalLearn</div>
+        <div class="proj-item" onclick="selectProj(this,'Learning')"><i class="ti ti-square"></i>Learning</div>
         <div class="proj-item" onclick="selectProj(this,'API Gateway')"><i class="ti ti-square"></i>API Gateway</div>
         <div class="proj-item" onclick="selectProj(this,'User Management')"><i class="ti ti-square"></i>User Management</div>
         <div class="proj-divider"></div>
@@ -1065,7 +1065,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="run-sel-bar">
         <button class="run-sel-btn" onclick="toggleRunSel(event)">
           <i class="ti ti-player-play" style="font-size:11px;color:var(--accent)"></i>
-          <span class="run-sel-name" id="run-sel-label">CTMS Regression — Sprint 44</span>
+          <span class="run-sel-name" id="run-sel-label">Web App Regression — Sprint 44</span>
           <i class="ti ti-chevron-down" style="font-size:10px;opacity:.5;flex-shrink:0"></i>
         </button>
         <div class="run-sel-dd" id="run-sel-dd">
@@ -1077,7 +1077,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
         </div>
       </div>
       <div class="ec-run-hd">
-        <div class="ec-rttl">CTMS Regression — Sprint 44</div>
+        <div class="ec-rttl">Web App Regression — Sprint 44</div>
         <div class="ec-rmt">
           <span class="pill p-act" style="font-size:10px;padding:1px 5px">Active</span>
           <span>Due: 12 May</span><span>Plan: Release 2.4.1 Regression</span>
@@ -1123,7 +1123,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
         </div>
         <div class="ed-mt">
           <span id="ed-pri"></span>
-          <span class="tag">ctms</span><span class="tag">role-mapping</span>
+          <span class="tag">web</span><span class="tag">role-mapping</span>
           <span style="font-size:11px;color:var(--text2)">Assigned: <strong id="ed-by">Aisha Rahman</strong></span>
           <span id="ed-status-pill" style="margin-left:auto"></span>
         </div>
@@ -1141,7 +1141,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="ed-tp on" id="ed-tp-details">
         <div class="ed-precond">
           <div class="ed-sl">Preconditions</div>
-          <div class="ed-pt" id="ed-precond">CTMS study shell exists. Sponsor, CRO, PI, CRA, and site coordinator users are available in the project tenant.</div>
+          <div class="ed-pt" id="ed-precond">Web App study shell exists. Sponsor, CRO, PI, CRA, and site coordinator users are available in the project tenant.</div>
         </div>
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:8px 10px">
           <div class="ed-sl" style="margin-bottom:7px">Metadata</div>
@@ -1167,7 +1167,7 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
           <div class="ed-act-av" style="background:#185FA5">AR</div>
           <div class="ed-act-body">
             <strong>Aisha Rahman</strong> marked Step 1 as <span style="color:var(--fail)">Failed</span>
-            <div class="ed-act-time">Today at 14:32 &nbsp;&middot;&nbsp; CTMS Regression — Sprint 44</div>
+            <div class="ed-act-time">Today at 14:32 &nbsp;&middot;&nbsp; Web App Regression — Sprint 44</div>
           </div>
         </div>
         <div class="ed-act-item">
@@ -1284,12 +1284,12 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="proj-dd">
         <div class="proj-dd-hd">Switch project</div>
         <div class="proj-item active" onclick="selectProj(this,'Core Platform')"><i class="ti ti-check"></i>Core Platform</div>
-        <div class="proj-item" onclick="selectProj(this,'CTMS')"><i class="ti ti-square"></i>CTMS</div>
-        <div class="proj-item" onclick="selectProj(this,'eTMF')"><i class="ti ti-square"></i>eTMF</div>
+        <div class="proj-item" onclick="selectProj(this,'Web App')"><i class="ti ti-square"></i>Web App</div>
+        <div class="proj-item" onclick="selectProj(this,'Mobile App')"><i class="ti ti-square"></i>Mobile App</div>
         <div class="proj-item" onclick="selectProj(this,'SSO / IAM')"><i class="ti ti-square"></i>SSO / IAM</div>
         <div class="proj-item" onclick="selectProj(this,'Viewer')"><i class="ti ti-square"></i>Viewer</div>
         <div class="proj-item" onclick="selectProj(this,'Reporting')"><i class="ti ti-square"></i>Reporting</div>
-        <div class="proj-item" onclick="selectProj(this,'GlobalLearn')"><i class="ti ti-square"></i>GlobalLearn</div>
+        <div class="proj-item" onclick="selectProj(this,'Learning')"><i class="ti ti-square"></i>Learning</div>
         <div class="proj-item" onclick="selectProj(this,'API Gateway')"><i class="ti ti-square"></i>API Gateway</div>
         <div class="proj-item" onclick="selectProj(this,'User Management')"><i class="ti ti-square"></i>User Management</div>
         <div class="proj-divider"></div>
@@ -1318,17 +1318,17 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
       <div class="tpl-body">
         <div class="divider-lbl">Active</div>
         <div class="tpl-item on" onclick="selPlan(this,0)">
-          <div class="tpl-nm">CTMS Module — Full Regression</div>
+          <div class="tpl-nm">Web App Module — Full Regression</div>
           <div class="tpl-mt"><span class="pill p-act" style="font-size:10px;padding:1px 5px">Active</span><span style="font-size:9.5px;color:var(--text3);font-family:var(--mono)">87 cases</span></div>
           <div class="rl-pg"><div class="prog" style="flex:1;height:3px"><div class="pg-p" style="width:88%"></div></div><span class="rl-pt">3 runs</span></div>
         </div>
         <div class="tpl-item" onclick="selPlan(this,1)">
-          <div class="tpl-nm">eTMF Document Workflow — Regression</div>
+          <div class="tpl-nm">Mobile App Document Workflow — Regression</div>
           <div class="tpl-mt"><span class="pill p-act" style="font-size:10px;padding:1px 5px">Active</span><span style="font-size:9.5px;color:var(--text3);font-family:var(--mono)">64 cases</span></div>
           <div class="rl-pg"><div class="prog" style="flex:1;height:3px"><div class="pg-p" style="width:75%"></div><div class="pg-f" style="width:10%"></div></div><span class="rl-pt">5 runs</span></div>
         </div>
         <div class="tpl-item" onclick="selPlan(this,2)">
-          <div class="tpl-nm">SSO/IAM &amp; Permissions — Security Suite</div>
+          <div class="tpl-nm">Auth &amp; Permissions — Security Suite</div>
           <div class="tpl-mt"><span class="pill p-act" style="font-size:10px;padding:1px 5px">Active</span><span style="font-size:9.5px;color:var(--text3);font-family:var(--mono)">52 cases</span></div>
           <div class="rl-pg"><div class="prog" style="flex:1;height:3px"><div class="pg-p" style="width:94%"></div></div><span class="rl-pt">2 runs</span></div>
         </div>
@@ -1347,14 +1347,14 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
     </div>
     <div class="tp-detail">
       <div class="tpd-hd">
-        <div class="tpd-ttl" id="tpd-ttl">CTMS Module — Full Regression</div>
+        <div class="tpd-ttl" id="tpd-ttl">Web App Module — Full Regression</div>
         <div class="tpd-meta">
           <span class="pill p-act" id="tpd-status"><span class="pill-dot"></span>Active</span>
           <span id="tpd-env"><i class="ti ti-server" style="font-size:12px"></i> Environment: UAT</span>
           <span id="tpd-owner"><i class="ti ti-user" style="font-size:12px"></i> Owner: Aisha Rahman</span>
           <span id="tpd-cases" style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text3)">87 cases across 4 suites</span>
         </div>
-        <div style="font-size:12px;color:var(--text2);line-height:1.5" id="tpd-desc">Full functional regression coverage for the CTMS module. Covers record management, role permissions, user assignment, and audit trail validation.</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.5" id="tpd-desc">Full functional regression coverage for the Web App module. Covers record management, role permissions, user assignment, and audit trail validation.</div>
       </div>
       <div class="tpd-body">
         <div class="tpd-panel">
@@ -1364,10 +1364,10 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
             <span class="pnl-ct" id="tpd-suite-count">4 suites</span>
           </div>
           <div id="tpd-modules">
-            <div class="tp-module-row"><span class="tp-mod-name">CTMS — Record creation &amp; editing</span><span class="tp-mod-count">24 cases</span><span class="pill p-pass" style="font-size:10px">88% pass</span></div>
-            <div class="tp-module-row"><span class="tp-mod-name">CTMS — Role &amp; permission validation</span><span class="tp-mod-count">18 cases</span><span class="pill p-pass" style="font-size:10px">94% pass</span></div>
-            <div class="tp-module-row"><span class="tp-mod-name">CTMS — User assignment flows</span><span class="tp-mod-count">21 cases</span><span class="pill p-fail" style="font-size:10px">71% pass</span></div>
-            <div class="tp-module-row"><span class="tp-mod-name">CTMS — Audit history</span><span class="tp-mod-count">24 cases</span><span class="pill p-pass" style="font-size:10px">83% pass</span></div>
+            <div class="tp-module-row"><span class="tp-mod-name">Web App — Record creation &amp; editing</span><span class="tp-mod-count">24 cases</span><span class="pill p-pass" style="font-size:10px">88% pass</span></div>
+            <div class="tp-module-row"><span class="tp-mod-name">Web App — Role &amp; permission validation</span><span class="tp-mod-count">18 cases</span><span class="pill p-pass" style="font-size:10px">94% pass</span></div>
+            <div class="tp-module-row"><span class="tp-mod-name">Web App — User assignment flows</span><span class="tp-mod-count">21 cases</span><span class="pill p-fail" style="font-size:10px">71% pass</span></div>
+            <div class="tp-module-row"><span class="tp-mod-name">Web App — Audit history</span><span class="tp-mod-count">24 cases</span><span class="pill p-pass" style="font-size:10px">83% pass</span></div>
           </div>
         </div>
         <div class="tpd-panel">
@@ -1377,9 +1377,9 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
             <span class="pnl-ct" id="tpd-run-count">3 runs</span>
           </div>
           <div id="tpd-runs">
-            <div class="tp-run-row"><span class="pill p-act" style="font-size:10px">Active</span><span class="tp-run-name">CTMS Regression — Sprint 44</span><span class="tp-run-date">Started 2d ago · Aisha R.</span><button class="btn" style="font-size:10.5px;padding:2px 7px" onclick="go('runs')">Open →</button></div>
-            <div class="tp-run-row"><span class="pill p-pass" style="font-size:10px">Sealed</span><span class="tp-run-name">CTMS Regression — Sprint 43</span><span class="tp-run-date">Sealed 16d ago · 82% pass</span></div>
-            <div class="tp-run-row"><span class="pill p-pass" style="font-size:10px">Sealed</span><span class="tp-run-name">CTMS Regression — Sprint 42</span><span class="tp-run-date">Sealed 30d ago · 79% pass</span></div>
+            <div class="tp-run-row"><span class="pill p-act" style="font-size:10px">Active</span><span class="tp-run-name">Web App Regression — Sprint 44</span><span class="tp-run-date">Started 2d ago · Aisha R.</span><button class="btn" style="font-size:10.5px;padding:2px 7px" onclick="go('runs')">Open →</button></div>
+            <div class="tp-run-row"><span class="pill p-pass" style="font-size:10px">Sealed</span><span class="tp-run-name">Web App Regression — Sprint 43</span><span class="tp-run-date">Sealed 16d ago · 82% pass</span></div>
+            <div class="tp-run-row"><span class="pill p-pass" style="font-size:10px">Sealed</span><span class="tp-run-name">Web App Regression — Sprint 42</span><span class="tp-run-date">Sealed 30d ago · 79% pass</span></div>
           </div>
         </div>
       </div>
@@ -1510,32 +1510,32 @@ body{font-family:var(--sans);font-size:13px;color:var(--text);background:var(--n
 
 <script>
 const CASES=[
-  {id:'TC-1001',suite:'CTMS',title:'Validate CTMS role permissions for Viewer user',pri:'critical',type:'Functional',last:'pass',by:'Aisha R.',steps:4,upd:'2d ago',precond:'CTMS test tenant has Admin, Executor, and Reader users seeded for permission testing.',stepList:[
-    {a:'Log in as a Viewer user and open the CTMS module',e:'Viewer can open CTMS in read-only mode'},
-    {a:'Attempt to create a CTMS record from the toolbar',e:'Create action is hidden or disabled'},
+  {id:'TC-1001',suite:'Web App',title:'Validate Web App role permissions for Viewer user',pri:'critical',type:'Functional',last:'pass',by:'Aisha R.',steps:4,upd:'2d ago',precond:'Web App test tenant has Admin, Executor, and Reader users seeded for permission testing.',stepList:[
+    {a:'Log in as a Viewer user and open the Web App module',e:'Viewer can open Web App in read-only mode'},
+    {a:'Attempt to create a Web App record from the toolbar',e:'Create action is hidden or disabled'},
     {a:'Navigate directly to the create-record route',e:'Request is rejected with a permission error'},
     {a:'Verify audit history captures the denied action',e:'Audit entry records user, module, and attempted action'},
   ]},
-  {id:'TC-1002',suite:'CTMS',title:'Create CTMS record with required fields',pri:'critical',type:'Functional',last:'pass',by:'Aisha R.',steps:3,upd:'2d ago',precond:'Executor user has CTMS create permission in UAT.',stepList:[
-    {a:'Open the CTMS module and select New record',e:'Create form opens with required fields marked'},
+  {id:'TC-1002',suite:'Web App',title:'Create Web App record with required fields',pri:'critical',type:'Functional',last:'pass',by:'Aisha R.',steps:3,upd:'2d ago',precond:'Executor user has Web App create permission in UAT.',stepList:[
+    {a:'Open the Web App module and select New record',e:'Create form opens with required fields marked'},
     {a:'Submit the form with valid required values',e:'Record saves successfully and receives a system ID'},
     {a:'Reopen the record from search results',e:'Saved values match the submitted data'},
   ]},
-  {id:'TC-1003',suite:'eTMF',title:'eTMF document upload preserves classification metadata',pri:'critical',type:'Functional',last:'pass',by:'James O.',steps:5,upd:'3d ago',precond:'eTMF test project contains a configured document workflow and sample PDF.',stepList:[
-    {a:'Open eTMF document upload from the module navigation',e:'Upload dialog appears with classification fields'},
+  {id:'TC-1003',suite:'Mobile App',title:'Mobile App document upload preserves classification metadata',pri:'critical',type:'Functional',last:'pass',by:'James O.',steps:5,upd:'3d ago',precond:'Mobile App test project contains a configured document workflow and sample PDF.',stepList:[
+    {a:'Open Mobile App document upload from the module navigation',e:'Upload dialog appears with classification fields'},
     {a:'Upload a valid PDF using drag and drop',e:'File is accepted and appears in the upload queue'},
     {a:'Select document type and workflow owner',e:'Metadata values are accepted without validation errors'},
     {a:'Submit the document into workflow',e:'Document status changes to QC review'},
     {a:'Reopen the document details pane',e:'Classification metadata is retained exactly'},
   ]},
-  {id:'TC-1004',suite:'CTMS',title:'CTMS user role mapping preserves Viewer permission',pri:'high',type:'Functional',last:'fail',by:'Aisha R.',steps:4,upd:'1d ago',precond:'CTMS module has a Viewer user assigned through SSO/IAM role mapping.',stepList:[
+  {id:'TC-1004',suite:'Web App',title:'Web App user role mapping preserves Viewer permission',pri:'high',type:'Functional',last:'fail',by:'Aisha R.',steps:4,upd:'1d ago',precond:'Web App module has a Viewer user assigned through Auth role mapping.',stepList:[
     {a:'Assign Viewer role to the user from User Management',e:'Viewer role appears on the user profile'},
     {a:'Save the role mapping and reopen the profile',e:'Viewer role remains assigned'},
-    {a:'Open CTMS as that user',e:'User sees read-only CTMS pages'},
+    {a:'Open Web App as that user',e:'User sees read-only Web App pages'},
     {a:'Review audit history for role update',e:'Audit entry includes before and after role values'},
   ]},
-  {id:'TC-1005',suite:'eTMF',title:'Bulk upload eTMF documents routes each file to workflow',pri:'high',type:'Functional',last:'pass',by:'Marcus W.',steps:5,upd:'4d ago',precond:'eTMF document workflow is enabled and bulk upload test files are available.',stepList:[
-    {a:'Open bulk upload in the eTMF module',e:'Bulk upload panel accepts multiple files'},
+  {id:'TC-1005',suite:'Mobile App',title:'Bulk upload Mobile App documents routes each file to workflow',pri:'high',type:'Functional',last:'pass',by:'Marcus W.',steps:5,upd:'4d ago',precond:'Mobile App document workflow is enabled and bulk upload test files are available.',stepList:[
+    {a:'Open bulk upload in the Mobile App module',e:'Bulk upload panel accepts multiple files'},
     {a:'Upload five valid PDF documents',e:'All files complete scanning successfully'},
     {a:'Apply classification metadata to each row',e:'Each document has required type and owner values'},
     {a:'Submit the batch',e:'Every document enters the selected workflow state'},
@@ -1557,36 +1557,36 @@ const CASES=[
     {a:'Export the report to CSV',e:'CSV downloads successfully'},
     {a:'Compare CSV rows to run execution table',e:'Skipped and Not run executions are included'},
   ]},
-  {id:'TC-1009',suite:'GlobalLearn',title:'GlobalLearn completion syncs to user training widget',pri:'medium',type:'Integration',last:'pass',by:'Marcus W.',steps:3,upd:'6d ago',precond:'Test user has assigned GlobalLearn training in the integration environment.',stepList:[
-    {a:'Mark required training complete in GlobalLearn',e:'Completion event is available for sync'},
+  {id:'TC-1009',suite:'Learning',title:'Learning completion syncs to user training widget',pri:'medium',type:'Integration',last:'pass',by:'Marcus W.',steps:3,upd:'6d ago',precond:'Test user has assigned Learning training in the integration environment.',stepList:[
+    {a:'Mark required training complete in Learning',e:'Completion event is available for sync'},
     {a:'Run training sync for the user account',e:'User training status changes to Complete'},
     {a:'Open the training widget in User Management',e:'Training item is marked complete with completion date'},
   ]},
-  {id:'TC-1010',suite:'eTMF',title:'Document workflow metadata survives status transition',pri:'medium',type:'Functional',last:'pass',by:'Priya N.',steps:4,upd:'3d ago',precond:'Document workflow has Draft, QC review, Approved, and Rejected states.',stepList:[
+  {id:'TC-1010',suite:'Mobile App',title:'Document workflow metadata survives status transition',pri:'medium',type:'Functional',last:'pass',by:'Priya N.',steps:4,upd:'3d ago',precond:'Document workflow has Draft, QC review, Approved, and Rejected states.',stepList:[
     {a:'Create a document record with required metadata',e:'Document record saves with type, owner, and module values'},
     {a:'Move document from Draft to QC review',e:'Workflow transition succeeds'},
     {a:'Approve the document from QC review',e:'Status changes to Approved'},
     {a:'Reopen document metadata panel',e:'Original metadata values are preserved'},
   ]},
-  {id:'TC-1011',suite:'CTMS',title:'Archive inactive CTMS record without losing audit history',pri:'low',type:'Functional',last:'not_run',by:'Fatima A.',steps:2,upd:'7d ago',precond:'CTMS record has prior edits and linked audit history.',stepList:[
-    {a:'Archive the inactive CTMS record from record actions',e:'Record is removed from active lists'},
+  {id:'TC-1011',suite:'Web App',title:'Archive inactive Web App record without losing audit history',pri:'low',type:'Functional',last:'not_run',by:'Fatima A.',steps:2,upd:'7d ago',precond:'Web App record has prior edits and linked audit history.',stepList:[
+    {a:'Archive the inactive Web App record from record actions',e:'Record is removed from active lists'},
     {a:'Open audit history and historical reports',e:'Archived record activity remains available for reporting'},
   ]},
-  {id:'TC-1012',suite:'SSO/IAM',title:'SSO/IAM role change propagates to module permissions',pri:'high',type:'Security',last:'pass',by:'Priya N.',steps:2,upd:'5d ago',precond:'User has Executor access to CTMS and eTMF modules.',stepList:[
+  {id:'TC-1012',suite:'Auth',title:'Auth role change propagates to module permissions',pri:'high',type:'Security',last:'pass',by:'Priya N.',steps:2,upd:'5d ago',precond:'User has Executor access to Web App and Mobile App modules.',stepList:[
     {a:'Change user from Executor to Reader in User Management',e:'Role change is saved on the user profile'},
-    {a:'Open CTMS and eTMF permissions for the same user',e:'User access is downgraded to read-only without manual sync'},
+    {a:'Open Web App and Mobile App permissions for the same user',e:'User access is downgraded to read-only without manual sync'},
   ]},
 ]
 
 const EXEC_CASES=[
-  {id:'TC-2041',title:'CTMS user role mapping drops Viewer permission',status:'fail',by:'Aisha Rahman',pri:'critical',precond:'CTMS test tenant contains seeded Admin, Executor, and Reader users with module-level permissions enabled.',steps:[
+  {id:'TC-2041',title:'Web App user role mapping drops Viewer permission',status:'fail',by:'Aisha Rahman',pri:'critical',precond:'Web App test tenant contains seeded Admin, Executor, and Reader users with module-level permissions enabled.',steps:[
     {a:'Assign Viewer permission to the user from User Management',e:'Viewer permission appears on the user profile'},
     {a:'Save the permission update',e:'Success toast confirms the role mapping was saved'},
     {a:'Reopen the user profile',e:'Viewer permission is still present'},
-    {a:'Open CTMS as that user',e:'User can view CTMS records in read-only mode'},
+    {a:'Open Web App as that user',e:'User can view Web App records in read-only mode'},
   ],sr:['fail',null,null,null],defects:['DEF-4419']},
-  {id:'TC-2042',title:'eTMF bulk upload preserves document classifications',status:'not_run',by:'Aisha Rahman',pri:'critical',precond:'eTMF module has bulk upload enabled and five sample PDFs ready.',steps:[
-    {a:'Open the eTMF bulk upload dialog',e:'Dialog supports multiple files and classification columns'},
+  {id:'TC-2042',title:'Mobile App bulk upload preserves document classifications',status:'not_run',by:'Aisha Rahman',pri:'critical',precond:'Mobile App module has bulk upload enabled and five sample PDFs ready.',steps:[
+    {a:'Open the Mobile App bulk upload dialog',e:'Dialog supports multiple files and classification columns'},
     {a:'Upload five PDFs and classify each row',e:'Each row has document type, owner, and workflow state'},
     {a:'Submit the batch and reopen the document list',e:'All documents retain their selected classifications'},
   ],sr:[null,null,null],defects:[]},
@@ -1595,7 +1595,7 @@ const EXEC_CASES=[
     {a:'Clear the filter and apply Owner = Current user',e:'Grid displays only rows owned by current user'},
     {a:'Check footer count after each filter change',e:'Footer count matches visible row count'},
   ],sr:['pass','pass','pass'],defects:[]},
-  {id:'TC-2044',title:'Reader cannot approve eTMF workflow item',status:'pass',by:'Priya Nair',pri:'high',precond:'Reader user has access to an eTMF document in QC review.',steps:[
+  {id:'TC-2044',title:'Reader cannot approve Mobile App workflow item',status:'pass',by:'Priya Nair',pri:'high',precond:'Reader user has access to a Mobile App document in QC review.',steps:[
     {a:'Open document workflow as Reader',e:'Workflow item is visible in read-only mode'},
     {a:'Attempt to approve the workflow item',e:'Approval action is hidden and API rejects direct request'},
   ],sr:['pass','pass'],defects:[]},
@@ -1609,13 +1609,13 @@ const EXEC_CASES=[
     {a:'Attempt to export CSV before aggregation completes',e:'Export is blocked with a clear message'},
     {a:'Wait for aggregation to complete and retry export',e:'CSV export is enabled and downloads successfully'},
   ],sr:['blocked',null,null],defects:['DEF-4422']},
-  {id:'TC-2047',title:'Archived CTMS record remains visible in audit history',status:'not_run',by:'Fatima Al-Amin',pri:'low',precond:'CTMS record has historical edits and linked audit events.',steps:[
-    {a:'Archive inactive CTMS record',e:'Record is removed from active lists'},
+  {id:'TC-2047',title:'Archived Web App record remains visible in audit history',status:'not_run',by:'Fatima Al-Amin',pri:'low',precond:'Web App record has historical edits and linked audit events.',steps:[
+    {a:'Archive inactive Web App record',e:'Record is removed from active lists'},
     {a:'Open audit history for the module',e:'Archived record activity remains visible with archived label'},
   ],sr:[null,null],defects:[]},
-  {id:'TC-2048',title:'SSO/IAM role change syncs to module permissions',status:'pass',by:'Priya Nair',pri:'high',precond:'User has Executor access to CTMS and eTMF modules.',steps:[
+  {id:'TC-2048',title:'Auth role change syncs to module permissions',status:'pass',by:'Priya Nair',pri:'high',precond:'User has Executor access to Web App and Mobile App modules.',steps:[
     {a:'Downgrade user from Executor to Reader in User Management',e:'Role change saves successfully'},
-    {a:'Open CTMS and eTMF as the same user',e:'User has read-only access after sync'},
+    {a:'Open Web App and Mobile App as the same user',e:'User has read-only access after sync'},
   ],sr:['pass','pass'],defects:[]},
   {id:'TC-2049',title:'Export completed run evidence for release sign-off',status:'not_run',by:'Riley Chen',pri:'high',precond:'At least one completed regression run exists for the release.',steps:[
     {a:'Open completed run and click Export',e:'Export options dialog is shown'},
@@ -1714,7 +1714,7 @@ function openDetail(i){
   document.getElementById('dp-type').textContent=c.type;
   document.getElementById('dp-assigned').textContent=c.by;
   document.getElementById('dp-precond').textContent=c.precond;
-  const suiteEl=document.getElementById('dp-suite');if(suiteEl)suiteEl.textContent=c.suite||'CTMS Studies';
+  const suiteEl=document.getElementById('dp-suite');if(suiteEl)suiteEl.textContent=c.suite||'Web App Studies';
   const lmap={pass:'p-pass',fail:'p-fail',blocked:'p-block',not_run:'p-notrun',skip:'p-skip'};
   const llbl={pass:'✓ Pass',fail:'✗ Fail',blocked:'⊘ Blocked',not_run:'○ Not run',skip:'→ Skip'};
   document.getElementById('dp-last').innerHTML=`<span class="pill ${lmap[c.last]||'p-notrun'}">${llbl[c.last]||'Not run'}</span>`;
@@ -1895,29 +1895,29 @@ selExecCase(0);
    TEST PLANS JS
 =========================== */
 const PLANS=[
-  {title:'CTMS Module — Full Regression',status:'active',cases:87,desc:'Full functional regression coverage for the CTMS module. Covers record management, role permissions, user assignment, and audit trail validation. Spawned each sprint.',env:'UAT',owner:'Aisha Rahman',createdBy:'Riley Chen',createdAt:'14 Mar 2026',runsSpawned:3,lastSpawned:'CTMS Regression — Sprint 44',suiteCt:'4 suites',modules:[
-    {name:'CTMS — Record creation & editing',ct:24,pass:88},
-    {name:'CTMS — Role & permission validation',ct:18,pass:94},
-    {name:'CTMS — User assignment flows',ct:21,pass:71},
-    {name:'CTMS — Audit history',ct:24,pass:83},
+  {title:'Web App Module — Full Regression',status:'active',cases:87,desc:'Full functional regression coverage for the Web App module. Covers record management, role permissions, user assignment, and audit trail validation. Spawned each sprint.',env:'UAT',owner:'Aisha Rahman',createdBy:'Riley Chen',createdAt:'14 Mar 2026',runsSpawned:3,lastSpawned:'Web App Regression — Sprint 44',suiteCt:'4 suites',modules:[
+    {name:'Web App — Record creation & editing',ct:24,pass:88},
+    {name:'Web App — Role & permission validation',ct:18,pass:94},
+    {name:'Web App — User assignment flows',ct:21,pass:71},
+    {name:'Web App — Audit history',ct:24,pass:83},
   ],runs:[
-    {status:'act',name:'CTMS Regression — Sprint 44',meta:'Started 2d ago · Aisha R.'},
-    {status:'pass',name:'CTMS Regression — Sprint 43',meta:'Sealed 16d ago · 82% pass'},
-    {status:'pass',name:'CTMS Regression — Sprint 42',meta:'Sealed 30d ago · 79% pass'},
+    {status:'act',name:'Web App Regression — Sprint 44',meta:'Started 2d ago · Aisha R.'},
+    {status:'pass',name:'Web App Regression — Sprint 43',meta:'Sealed 16d ago · 82% pass'},
+    {status:'pass',name:'Web App Regression — Sprint 42',meta:'Sealed 30d ago · 79% pass'},
   ]},
-  {title:'eTMF Document Workflow — Regression',status:'active',cases:64,desc:'Regression coverage for eTMF document upload, classification, QC workflow, and metadata preservation. Validates all workflow state transitions and bulk operations.',env:'UAT',owner:'Marcus Webb',createdBy:'Noel Q.',createdAt:'28 Jan 2026',runsSpawned:2,lastSpawned:'eTMF Document Workflow Smoke — Pre-release',suiteCt:'2 suites',modules:[
-    {name:'eTMF — Document upload & scanning',ct:22,pass:86},
-    {name:'eTMF — Classification & QC workflow',ct:42,pass:72},
+  {title:'Mobile App Document Workflow — Regression',status:'active',cases:64,desc:'Regression coverage for Mobile App document upload, classification, QC workflow, and metadata preservation. Validates all workflow state transitions and bulk operations.',env:'UAT',owner:'Marcus Webb',createdBy:'Noel Q.',createdAt:'28 Jan 2026',runsSpawned:2,lastSpawned:'Mobile App Document Workflow Smoke — Pre-release',suiteCt:'2 suites',modules:[
+    {name:'Mobile App — Document upload & scanning',ct:22,pass:86},
+    {name:'Mobile App — Classification & QC workflow',ct:42,pass:72},
   ],runs:[
-    {status:'act',name:'eTMF Document Workflow Smoke — Pre-release',meta:'Started 4h ago · James O.'},
-    {status:'pass',name:'eTMF Regression — Sprint 43',meta:'Sealed 18d ago · 76% pass'},
+    {status:'act',name:'Mobile App Document Workflow Smoke — Pre-release',meta:'Started 4h ago · James O.'},
+    {status:'pass',name:'Mobile App Regression — Sprint 43',meta:'Sealed 18d ago · 76% pass'},
   ]},
-  {title:'SSO/IAM & Permissions — Security Suite',status:'active',cases:52,desc:'Security-focused coverage for RBAC enforcement across all modules. Validates role propagation, permission inheritance, and access control edge cases.',env:'UAT',owner:"James O'Sullivan",createdBy:'Riley Chen',createdAt:'5 Feb 2026',runsSpawned:2,lastSpawned:'SSO/IAM Role Matrix — Permission Validation',suiteCt:'3 suites',modules:[
-    {name:'SSO/IAM — Role mapping & sync',ct:18,pass:94},
+  {title:'Auth & Permissions — Security Suite',status:'active',cases:52,desc:'Security-focused coverage for RBAC enforcement across all modules. Validates role propagation, permission inheritance, and access control edge cases.',env:'UAT',owner:"James O'Sullivan",createdBy:'Riley Chen',createdAt:'5 Feb 2026',runsSpawned:2,lastSpawned:'Auth Role Matrix — Permission Validation',suiteCt:'3 suites',modules:[
+    {name:'Auth — Role mapping & sync',ct:18,pass:94},
     {name:'User Management — Role assignment',ct:16,pass:88},
     {name:'Module permissions — Cross-module sync',ct:18,pass:77},
   ],runs:[
-    {status:'pass',name:'SSO/IAM Role Matrix — Permission Validation',meta:'Sealed 5d ago · 89% pass'},
+    {status:'pass',name:'Auth Role Matrix — Permission Validation',meta:'Sealed 5d ago · 89% pass'},
     {status:'pass',name:'Permissions Hardening — Sprint 43',meta:'Sealed 21d ago · 84% pass'},
   ]},
   {title:'Reporting Module — Integration Suite',status:'active',cases:80,desc:'Integration test coverage for the Reporting module. Validates export formats, data aggregation, run summary accuracy, and cross-module data joins.',env:'Staging',owner:'Priya Nair',createdBy:'Noel Q.',createdAt:'12 Feb 2026',runsSpawned:2,lastSpawned:'Reporting Module — Integration Suite',suiteCt:'4 suites',modules:[
@@ -2037,11 +2037,11 @@ function switchDpTab(el,tab){
    SEARCH MODAL JS
 =========================== */
 const SEARCH_RUNS=[
-  {id:'RUN-001',title:'CTMS Regression — Sprint 44',status:'act'},
-  {id:'RUN-002',title:'eTMF Document Workflow Smoke — Pre-release',status:'act'},
+  {id:'RUN-001',title:'Web App Regression — Sprint 44',status:'act'},
+  {id:'RUN-002',title:'Mobile App Document Workflow Smoke — Pre-release',status:'act'},
   {id:'RUN-003',title:'Viewer Module — Functional Regression',status:'block'},
   {id:'RUN-004',title:'Reporting Module — Integration Suite',status:'act'},
-  {id:'RUN-005',title:'SSO/IAM Role Matrix — Permission Validation',status:'act'},
+  {id:'RUN-005',title:'Auth Role Matrix — Permission Validation',status:'act'},
 ];
 
 let searchFocusIdx=-1;
@@ -2068,11 +2068,11 @@ function renderSearchRecent(){
   const wrap=document.getElementById('search-results-wrap');
   document.getElementById('search-count').textContent='';
   const recent=[
-    {icon:'ti-file-description',title:'CTMS user role mapping preserves Viewer permission',meta:'CTMS · High · Failed 1d ago',view:'cases',idx:3},
+    {icon:'ti-file-description',title:'Web App user role mapping preserves Viewer permission',meta:'Web App · High · Failed 1d ago',view:'cases',idx:3},
     {icon:'ti-file-description',title:'Reporting export includes skipped and not-run executions',meta:'Reporting · Critical · Failed 1d ago',view:'cases',idx:7},
-    {icon:'ti-player-play',title:'CTMS Regression — Sprint 44',meta:'Active · 132 cases · 77% complete',view:'runs',idx:-1},
-    {icon:'ti-player-play',title:'eTMF Document Workflow Smoke — Pre-release',meta:'Active · 40 cases · 90% complete',view:'runs',idx:-1},
-    {icon:'ti-clipboard-list',title:'CTMS Module — Full Regression',meta:'Plan · Active · 87 cases · 3 runs',view:'plans',idx:0},
+    {icon:'ti-player-play',title:'Web App Regression — Sprint 44',meta:'Active · 132 cases · 77% complete',view:'runs',idx:-1},
+    {icon:'ti-player-play',title:'Mobile App Document Workflow Smoke — Pre-release',meta:'Active · 40 cases · 90% complete',view:'runs',idx:-1},
+    {icon:'ti-clipboard-list',title:'Web App Module — Full Regression',meta:'Plan · Active · 87 cases · 3 runs',view:'plans',idx:0},
   ];
   wrap.innerHTML=`<div class="search-group-label">Recently viewed</div>`+recent.map(r=>`
     <div class="search-result-item" onclick="searchGo('${r.view}',${r.idx})">
@@ -2109,7 +2109,7 @@ function runSearch(q){
         <div class="search-result-icon"><i class="ti ti-file-description"></i></div>
         <div class="search-result-info">
           <div class="search-result-title">${hl(c.title,ql)}</div>
-          <div class="search-result-meta">${c.suite||'CTMS Studies'} · ${c.type}</div>
+          <div class="search-result-meta">${c.suite||'Web App Studies'} · ${c.type}</div>
         </div>
         <div class="search-result-right"><span class="pri ${priMap[c.pri]}">${c.pri}</span></div>
       </div>`;
@@ -2222,11 +2222,11 @@ function makeDonut(pass,fail,blocked,notrun){
    RUN CARDS DATA + RENDERING
 ─────────────────────────── */
 const RUN_CARDS=[
-  {id:'R1',name:'CTMS Regression — Sprint 44',plan:'Release 2.4.1 Regression',
+  {id:'R1',name:'Web App Regression — Sprint 44',plan:'Release 2.4.1 Regression',
    status:'active',due:'12 May',total:132,pass:71,fail:24,blocked:7,notrun:30,stalled:false,
    assignees:[{n:'Aisha Rahman',cases:48},{n:'Riley Chen',cases:35},{n:'Marcus Webb',cases:31},{n:'Priya Nair',cases:17}],
    env:'UAT',defects:['DEF-4419','DEF-4422']},
-  {id:'R2',name:'eTMF Document Workflow Smoke — Pre-release',plan:'Pre-release Smoke Suite',
+  {id:'R2',name:'Mobile App Document Workflow Smoke — Pre-release',plan:'Pre-release Smoke Suite',
    status:'active',due:'9 May',total:40,pass:32,fail:4,blocked:0,notrun:4,stalled:false,
    assignees:[{n:"James O'Sullivan",cases:18},{n:'Marcus Webb',cases:12},{n:'Priya Nair',cases:10}],
    env:'QA',defects:['DEF-4421']},
@@ -2238,7 +2238,7 @@ const RUN_CARDS=[
    status:'active',due:'11 May',total:80,pass:49,fail:12,blocked:2,notrun:17,stalled:false,
    assignees:[{n:'Marcus Webb',cases:38},{n:'Priya Nair',cases:29},{n:'Riley Chen',cases:13}],
    env:'Staging',defects:['DEF-4421','DEF-4422']},
-  {id:'R5',name:'SSO/IAM Role Matrix — Permission Validation',plan:'Permissions Hardening Suite',
+  {id:'R5',name:'Auth Role Matrix — Permission Validation',plan:'Permissions Hardening Suite',
    status:'active',due:'12 May',total:24,pass:8,fail:2,blocked:0,notrun:14,stalled:false,
    assignees:[{n:"James O'Sullivan",cases:14},{n:'Aisha Rahman',cases:10}],
    env:'UAT',defects:[]},
@@ -2377,11 +2377,11 @@ function initResize(handleId, leftPane, minW, maxW){
 
 /* ── RUN SELECTOR ── */
 const RUN_LIST = [
-  {id:'R1',name:'CTMS Regression \u2014 Sprint 44',status:'act',pct:77,cases:132},
-  {id:'R2',name:'eTMF Document Workflow Smoke',status:'act',pct:90,cases:40},
+  {id:'R1',name:'Web App Regression \u2014 Sprint 44',status:'act',pct:77,cases:132},
+  {id:'R2',name:'Mobile App Document Workflow Smoke',status:'act',pct:90,cases:40},
   {id:'R3',name:'Viewer Module \u2014 Functional',status:'stalled',pct:60,cases:70},
   {id:'R4',name:'Reporting Module \u2014 Integration',status:'act',pct:79,cases:80},
-  {id:'R5',name:'SSO/IAM Role Matrix',status:'act',pct:41,cases:24},
+  {id:'R5',name:'Auth Role Matrix',status:'act',pct:41,cases:24},
   {id:'R6',name:'Sprint 43 \u2014 Full regression',status:'sealed',pct:100,cases:128},
 ];
 let activeRunId = 'R1';
@@ -2474,7 +2474,7 @@ function qcCreate(){
   CASES.unshift({
     id:'TC-'+(1090+CASES.length),title,
     pri:'medium',type:'Functional',last:'not_run',
-    by:'Noel Q.',suite:'CTMS',steps:0,upd:'just now',
+    by:'Noel Q.',suite:'Web App',steps:0,upd:'just now',
     precond:'',
     stepList:[{a:'Navigate to the feature',e:'Page loads without errors'},{a:'Perform the test action',e:'Expected result matches specification'}]
   });

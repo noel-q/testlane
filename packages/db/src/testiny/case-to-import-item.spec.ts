@@ -297,8 +297,8 @@ describe('custom fields, each type', () => {
     assert.equal(values[fieldId('Review Comments')], undefined)
     assert.equal(values[fieldId('Automation Ref')], 'auto/login.spec.ts')
     assert.equal(values[fieldId('TestRail ID')], 'C1234')
-    assert.equal(values[fieldId('Team Tag')], 'T2')
-    assert.deepEqual(values[fieldId('eFeasibility Tags')], ['EF-A', 'EF-B'])
+    assert.equal(values[fieldId('Release Tag')], 'T2')
+    assert.deepEqual(values[fieldId('Payments API Tags')], ['EF-A', 'EF-B'])
     assert.equal(values[fieldId('Estimate (hours)')], 3.5)
     assert.equal(values[fieldId('Device count')], 4)
     assert.equal(values[fieldId('Needs review')], false)
@@ -312,7 +312,7 @@ describe('custom fields, each type', () => {
   it('collects dropdown and multi-select values for the options, and the automation status apart', () => {
     assert.deepEqual(result.optionValues, {
       'Testiny Type': ['Smoke & Sanity'],
-      'eFeasibility Tags': ['EF-A', 'EF-B'],
+      'Payments API Tags': ['EF-A', 'EF-B'],
       Platforms: ['iOS', 'Android'],
       'Risk class': ['High'],
     })
@@ -323,7 +323,7 @@ describe('custom fields, each type', () => {
     const plan = planTestinyFields(fixture<TestinyCustomField[]>('custom-fields.json'), [])
     const r = testinyCaseToImportItem(fixture<TestinyTestCase>('case-fields.json'), ctx({ fieldPlan: plan }))
     assert.equal(r.item!.customFieldValues, undefined)
-    assert.ok(r.warnings.includes('FIELD_NOT_READY:Team Tag'))
+    assert.ok(r.warnings.includes('FIELD_NOT_READY:Release Tag'))
   })
 
   it('a value that does not fit its type is dropped with a warning, not thrown', () => {

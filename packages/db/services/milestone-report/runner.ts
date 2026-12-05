@@ -133,7 +133,7 @@ export async function runMilestoneReportJob(
   }
   slot.__testlaneMilestoneReportBusy = true
   try {
-    // Re-read after waiting: the user may have stopped it meanwhile (hub review of !298).
+    // Re-read after waiting: the user may have stopped it meanwhile (review).
     const current = await loadRow(first.id)
     if (!current || current.status === 'succeeded' || current.status === 'failed' || current.status === 'cancelled') {
       return { progress: progressOf(current ?? first, { cancelled: current?.status === 'cancelled' }) }

@@ -48,7 +48,7 @@ function usage(missing: string[]): never {
       '',
       'Set these in the environment, or in .env.api-check.local at the repo root (git-ignored):',
       '  TESTLANE_API_BASE_URL    the API, ending in /api/v1 (for example http://localhost:3002/api/v1)',
-      '  TESTLANE_API_KEY         the API key the calls use (rly_…)',
+      '  TESTLANE_API_KEY         the API key the calls use (tl_…)',
       '  TESTLANE_API_PROJECT_ID  the one project it reads (and, with --write, writes)',
       '  TESTLANE_API_READ_KEY    optional: a Read only key, for write mode\'s 403 TOKEN_SCOPE check',
       '',

@@ -335,7 +335,7 @@ async function buildTicket(actor: SupportActor, ticketId: string, now: Date): Pr
     : and(eq(supportEvents.ticketId, t.id), eq(supportEvents.visibility, 'public'))
   const events = await db.select().from(supportEvents).where(eventWhere).orderBy(asc(supportEvents.createdAt), asc(supportEvents.id))
   // Links are staff-added (Jira keys; a `ticket` link can carry another org's ref and id) and their `link_added`
-  // events are internal: only support reads them (hub review, 2026-11-25). Reporters and org viewers get none.
+  // events are internal: only support reads them (review, 2026-11-25). Reporters and org viewers get none.
   const links = st.isSupport
     ? await db.select().from(supportLinks).where(eq(supportLinks.ticketId, t.id)).orderBy(asc(supportLinks.createdAt))
     : []
@@ -454,7 +454,7 @@ async function resolutionDue(
   }
 }
 
-/** Opens a pause. At most one is open per ticket (the hub, 2026-11-25): any open one ends first, so none overlap. */
+/** Opens a pause. At most one is open per ticket (review, 2026-11-25): any open one ends first, so none overlap. */
 async function openPause(tx: Tx, ticketId: string, reason: SupportPauseRow['reason'], actorId: string | null, now: Date) {
   await closeOpenPauses(tx, ticketId, actorId, now)
   await tx.insert(supportPauses).values({ id: createId(), ticketId, reason, startedAt: now, startedBy: actorId })
@@ -751,7 +751,7 @@ function transitionError(check: Exclude<ReturnType<typeof checkTransition>, { ok
 
 /**
  * Before a reopen or confirm: a ticket resolved 7 days ago or more that nobody has read since closes first, so the
- * move then meets a closed ticket (409 SUPPORT_TICKET_FINAL) rather than reopening it (hub review, 2026-11-25).
+ * move then meets a closed ticket (409 SUPPORT_TICKET_FINAL) rather than reopening it (review, 2026-11-25).
  * Out of view stays 404.
  */
 async function closeIfDueBeforeMove(actor: SupportActor, ticketId: string, now: Date): Promise<void> {

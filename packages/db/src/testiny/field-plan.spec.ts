@@ -30,8 +30,8 @@ const SECTION_3_7 = [
   ['cf__ursids', 'URS IDs', 'Multi-Line Text'],
   ['cf__automationref', 'Automation Ref', 'Text'],
   ['cf__testrailid', 'TestRail ID', 'Text'],
-  ['cf__teamtag', 'Team Tag', 'Text'],
-  ['cf__efeasibilitytags', 'eFeasibility Tags', 'Multi-Select'],
+  ['cf__releasetag', 'Release Tag', 'Text'],
+  ['cf__paymentstags', 'Payments API Tags', 'Multi-Select'],
   ['testcase_type', 'Testiny Type', 'Text'],
   ['priority', 'Testiny Priority', 'Number (integer)'],
   ['owner', 'Testiny Owner', 'Text'],
@@ -105,7 +105,7 @@ describe('planTestinyFields', () => {
     assert.deepEqual(byName.Platforms, ['Multi-Select', false, 'multi'])
     assert.deepEqual(byName['Risk class'], ['Text', true, 'dropdown'])
     assert.deepEqual(plan.fields.find((f) => f.testlaneName === 'Risk class')!.options, ['Low', 'High'])
-    assert.deepEqual(plan.fields.find((f) => f.testlaneName === 'eFeasibility Tags')!.options, ['EF-A', 'EF-B', 'EF-C'])
+    assert.deepEqual(plan.fields.find((f) => f.testlaneName === 'Payments API Tags')!.options, ['EF-A', 'EF-B', 'EF-C'])
   })
 
   it('makes an unknown type Text with a warning, and skips other tables', () => {
@@ -140,18 +140,18 @@ describe('planTestinyFields', () => {
     ])
   })
 
-  it('N-BUG-52: two Testiny fields named "Status" beside the fixed Status give "Status (ctmsstatus)"; a third clash on that name is dropped with a note', () => {
+  it('N-BUG-52: two Testiny fields named "Status" beside the fixed Status give "Status (webstatus)"; a third clash on that name is dropped with a note', () => {
     const plan2 = planTestinyFields(
       [
-        { table: 'testcases', name: 'ctmsstatus', display_name: 'Status', type: 'string' },
-        { table: 'testcases', name: 'ctmsstatus2', display_name: 'Status (ctmsstatus)', type: 'string' },
+        { table: 'testcases', name: 'webstatus', display_name: 'Status', type: 'string' },
+        { table: 'testcases', name: 'webstatus2', display_name: 'Status (webstatus)', type: 'string' },
       ],
       [],
     )
     assert.equal(plan2.fields.find((f) => f.source === 'status')!.testlaneName, 'Status')
-    assert.equal(plan2.fields.find((f) => f.source === 'cf__ctmsstatus')!.testlaneName, 'Status (ctmsstatus)')
+    assert.equal(plan2.fields.find((f) => f.source === 'cf__webstatus')!.testlaneName, 'Status (webstatus)')
     // The second's own name is taken by the first's new one; its renamed name is free.
-    assert.equal(plan2.fields.find((f) => f.source === 'cf__ctmsstatus2')!.testlaneName, 'Status (ctmsstatus) (ctmsstatus2)')
+    assert.equal(plan2.fields.find((f) => f.source === 'cf__webstatus2')!.testlaneName, 'Status (webstatus) (webstatus2)')
     const dropped = planTestinyFields(
       [
         { table: 'testcases', name: 'a', display_name: 'Status (b)', type: 'string' },
@@ -224,11 +224,11 @@ describe('applyTestinyFieldChoices (WI-177)', () => {
   it('existing points the source at that field, converted for its type; skip drops it; create renames it', () => {
     const { plan: chosen, skipped } = applyTestinyFieldChoices(
       plan,
-      { fieldMapping: { cf__teamtag: { action: 'existing', testlaneFieldId: TAG.id }, cf__reviewcomments: { action: 'skip' }, cf__testrailid: { action: 'create', name: '  Legacy ID ' } } },
+      { fieldMapping: { cf__releasetag: { action: 'existing', testlaneFieldId: TAG.id }, cf__reviewcomments: { action: 'skip' }, cf__testrailid: { action: 'create', name: '  Legacy ID ' } } },
       candidates,
     )
     assert.deepEqual(skipped, [])
-    const tag = source(chosen, 'cf__teamtag')!
+    const tag = source(chosen, 'cf__releasetag')!
     assert.deepEqual([tag.testlaneFieldId, tag.testlaneName, tag.kind, tag.mapped], [TAG.id, 'Tag', 'text', { onProject: true }])
     assert.equal(source(chosen, 'cf__reviewcomments'), undefined)
     assert.equal(source(chosen, 'cf__testrailid')!.testlaneName, 'Legacy ID')
@@ -248,19 +248,19 @@ describe('applyTestinyFieldChoices (WI-177)', () => {
   it('createFields false drops every create, stated or default, and lists it; a default existing stays', () => {
     const { plan: chosen, skipped } = applyTestinyFieldChoices(
       plan,
-      { createFields: false, fieldMapping: { cf__teamtag: { action: 'existing', testlaneFieldId: TAG.id }, cf__testrailid: { action: 'create', name: 'Legacy ID' } } },
+      { createFields: false, fieldMapping: { cf__releasetag: { action: 'existing', testlaneFieldId: TAG.id }, cf__testrailid: { action: 'create', name: 'Legacy ID' } } },
       candidates,
       new Set(['testcase_type']),
     )
-    assert.deepEqual(chosen.fields.map((f) => f.source).sort(), ['cf__teamtag', 'testcase_type'])
+    assert.deepEqual(chosen.fields.map((f) => f.source).sort(), ['cf__releasetag', 'testcase_type'])
     assert.ok(skipped.every((s) => s.reason === 'creating-off'))
     assert.ok(skipped.some((s) => s.source === 'cf__testrailid' && s.testlaneName === 'Legacy ID'))
     assert.equal(skipped.length, plan.fields.length - 2)
   })
 
   it('an existing field no longer there is left out and listed', () => {
-    const { skipped } = applyTestinyFieldChoices(plan, { fieldMapping: { cf__teamtag: { action: 'existing', testlaneFieldId: '01GONE0000000000000000000' } } }, candidates)
-    assert.deepEqual(skipped, [{ source: 'cf__teamtag', testlaneName: 'Team Tag', reason: 'field-gone' }])
+    const { skipped } = applyTestinyFieldChoices(plan, { fieldMapping: { cf__releasetag: { action: 'existing', testlaneFieldId: '01GONE0000000000000000000' } } }, candidates)
+    assert.deepEqual(skipped, [{ source: 'cf__releasetag', testlaneName: 'Release Tag', reason: 'field-gone' }])
   })
 })
 
@@ -272,39 +272,39 @@ describe('testinyFieldChoicesProblem (WI-177, D3)', () => {
 
   it('accepts a compatible mapping, and no mapping', () => {
     assert.equal(check(undefined), null)
-    assert.equal(check({ cf__teamtag: { action: 'existing', testlaneFieldId: TAG.id }, priority: { action: 'existing', testlaneFieldId: COUNT.id }, owner: { action: 'skip' } }), null)
+    assert.equal(check({ cf__releasetag: { action: 'existing', testlaneFieldId: TAG.id }, priority: { action: 'existing', testlaneFieldId: COUNT.id }, owner: { action: 'skip' } }), null)
   })
 
   it('names the source of each problem', () => {
     assert.equal(check({ cf__nothere: { action: 'skip' } }), '"cf__nothere" isn\'t a field of this Testiny project.')
     assert.equal(check({ priority: { action: 'existing', testlaneFieldId: TAG.id } }), 'priority: "Tag" (Text) can\'t hold Number (integer) values.')
-    assert.equal(check({ cf__teamtag: { action: 'existing', testlaneFieldId: '01GONE0000000000000000000' } }), 'cf__teamtag: the chosen Testlane field isn\'t on this project.')
-    assert.match(check({ cf__teamtag: { action: 'existing', testlaneFieldId: TAG.id }, owner: { action: 'existing', testlaneFieldId: TAG.id } })!, /^owner: "Tag" is already chosen for cf__teamtag/)
-    assert.match(check({ cf__teamtag: { action: 'create', name: 'Same' }, owner: { action: 'create', name: 'same' } })!, /^owner: another field \(cf__teamtag\)/)
+    assert.equal(check({ cf__releasetag: { action: 'existing', testlaneFieldId: '01GONE0000000000000000000' } }), 'cf__releasetag: the chosen Testlane field isn\'t on this project.')
+    assert.match(check({ cf__releasetag: { action: 'existing', testlaneFieldId: TAG.id }, owner: { action: 'existing', testlaneFieldId: TAG.id } })!, /^owner: "Tag" is already chosen for cf__releasetag/)
+    assert.match(check({ cf__releasetag: { action: 'create', name: 'Same' }, owner: { action: 'create', name: 'same' } })!, /^owner: another field \(cf__releasetag\)/)
   })
 
   it("counts the defaults of the sources the mapping leaves out, naming the source it moved", () => {
-    const defaults = { cf__teamtag: { action: 'existing' as const, testlaneFieldId: TAG.id } }
+    const defaults = { cf__releasetag: { action: 'existing' as const, testlaneFieldId: TAG.id } }
     assert.match(
       testinyFieldChoicesProblem(plan, { owner: { action: 'existing', testlaneFieldId: TAG.id } }, [TAG, COUNT], defaults)!,
-      /^owner: "Tag" is already chosen for cf__teamtag/,
+      /^owner: "Tag" is already chosen for cf__releasetag/,
     )
     assert.match(
-      testinyFieldChoicesProblem(plan, { owner: { action: 'create', name: 'team tag' } }, [TAG, COUNT], { cf__teamtag: { action: 'create', name: 'Team Tag' } })!,
-      /^owner: another field \(cf__teamtag\)/,
+      testinyFieldChoicesProblem(plan, { owner: { action: 'create', name: 'release tag' } }, [TAG, COUNT], { cf__releasetag: { action: 'create', name: 'Release Tag' } })!,
+      /^owner: another field \(cf__releasetag\)/,
     )
     // Moving the default's own source elsewhere frees its field.
     assert.equal(
-      testinyFieldChoicesProblem(plan, { owner: { action: 'existing', testlaneFieldId: TAG.id }, cf__teamtag: { action: 'skip' } }, [TAG, COUNT], defaults),
+      testinyFieldChoicesProblem(plan, { owner: { action: 'existing', testlaneFieldId: TAG.id }, cf__releasetag: { action: 'skip' } }, [TAG, COUNT], defaults),
       null,
     )
   })
 
   it('refuses the "Testiny ID" field as a target, existing or by a new field\'s name', () => {
     const ID: TestlaneFieldCandidate = { id: '01TESTINYIDFIELD0000000000', name: 'Testiny ID', type: 'Text', onProject: true }
-    const expected = 'cf__teamtag: "Testiny ID" holds each case\'s Testiny ID, which the import writes there, so another field can\'t go into it.'
-    assert.equal(testinyFieldChoicesProblem(plan, { cf__teamtag: { action: 'existing', testlaneFieldId: ID.id } }, [TAG, COUNT, ID]), expected)
-    assert.equal(testinyFieldChoicesProblem(plan, { cf__teamtag: { action: 'create', name: ' testiny id ' } }, [TAG, COUNT, ID]), expected)
+    const expected = 'cf__releasetag: "Testiny ID" holds each case\'s Testiny ID, which the import writes there, so another field can\'t go into it.'
+    assert.equal(testinyFieldChoicesProblem(plan, { cf__releasetag: { action: 'existing', testlaneFieldId: ID.id } }, [TAG, COUNT, ID]), expected)
+    assert.equal(testinyFieldChoicesProblem(plan, { cf__releasetag: { action: 'create', name: ' testiny id ' } }, [TAG, COUNT, ID]), expected)
   })
 
   it('text-like kinds go into Text or Multi-Line Text; others need the same type', () => {

@@ -49,7 +49,7 @@ async function main(): Promise<void> {
     console.log('[validate] RBAC gate OK')
   }
 
-  console.log('[validate] createRun from seeded CTMS plan…')
+  console.log('[validate] createRun from seeded Web App plan…')
   const result = await createRun({
     projectId: seedRefs.projectId,
     testPlanId: seedRefs.testPlanId,

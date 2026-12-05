@@ -36,7 +36,7 @@ export const SUPPORT_MESSAGE_MAX = 300
  * Testlane's API key prefix. The source is `API_TOKEN_PREFIX` in `packages/db/src/auth/api-token.ts`, which imports
  * `node:crypto` and can't be bundled for the browser; the unit test checks the two agree.
  */
-export const TESTLANE_API_KEY_PREFIX = 'rly_'
+export const TESTLANE_API_KEY_PREFIX = 'tl_'
 
 const REDACTED = '[redacted]'
 

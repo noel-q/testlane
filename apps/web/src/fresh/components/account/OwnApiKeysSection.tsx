@@ -146,7 +146,7 @@ export function OwnApiKeysSection() {
   return (
     <AdminSection icon={<KeyRound size={16} />} title="API keys">
       <p className="admin-desc">
-        API keys let a script call Testlane as you, with your role, by sending <code>Authorization: Bearer rly_…</code>. The
+        API keys let a script call Testlane as you, with your role, by sending <code>Authorization: Bearer tl_…</code>. The
         full key is shown once, when you create it.
       </p>
       {canCreate ? (

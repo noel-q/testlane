@@ -32,14 +32,14 @@ import { getActiveProjectCurrentRunId, listActiveProjectRuns } from './project-s
 const NOW = '2026-06-01T10:00:00.000Z'
 
 export const SEED_FOLDERS_TEMPLATE: Omit<Folder, 'projectId'>[] = [
-  { id: 'f-ctms', name: 'CTMS', parentId: null },
-  { id: 'f-rec', name: 'Record management', parentId: 'f-ctms' },
-  { id: 'f-role', name: 'Role & permissions', parentId: 'f-ctms' },
-  { id: 'f-assign', name: 'User assignment', parentId: 'f-ctms' },
-  { id: 'f-audit', name: 'Audit history', parentId: 'f-ctms' },
-  { id: 'f-etmf', name: 'eTMF', parentId: null },
-  { id: 'f-upload', name: 'Document upload', parentId: 'f-etmf' },
-  { id: 'f-qc', name: 'Classification & QC', parentId: 'f-etmf' },
+  { id: 'f-web', name: 'Web App', parentId: null },
+  { id: 'f-rec', name: 'Record management', parentId: 'f-web' },
+  { id: 'f-role', name: 'Role & permissions', parentId: 'f-web' },
+  { id: 'f-assign', name: 'User assignment', parentId: 'f-web' },
+  { id: 'f-audit', name: 'Audit history', parentId: 'f-web' },
+  { id: 'f-mobile', name: 'Mobile App', parentId: null },
+  { id: 'f-upload', name: 'Document upload', parentId: 'f-mobile' },
+  { id: 'f-qc', name: 'Classification & QC', parentId: 'f-mobile' },
   { id: 'f-viewer', name: 'Viewer', parentId: null },
   { id: 'f-grid', name: 'Grid & filtering', parentId: 'f-viewer' },
   { id: 'f-import', name: 'Import validation', parentId: null },
@@ -84,32 +84,32 @@ export const SEED_PLANS: TestPlan[] = [
     planKey: formatPlanKey(2),
     projectId: DEFAULT_SEED_PROJECT_ID,
     title: 'Full Regression',
-    description: 'Complete coverage of all CTMS, eTMF, and Viewer test cases.',
+    description: 'Complete coverage of all Web App, Mobile App, and Viewer test cases.',
     createdAt: NOW_PLANS,
     queries: [
       {
-        id: 'tq-regression-ctms',
-        title: 'CTMS cases',
+        id: 'tq-regression-web',
+        title: 'Web App cases',
         type: 'folder',
-        folderIds: ['f-ctms'],
+        folderIds: ['f-web'],
       },
       {
-        id: 'tq-regression-etmf',
-        title: 'eTMF cases',
+        id: 'tq-regression-mobile',
+        title: 'Mobile App cases',
         type: 'folder',
-        folderIds: ['f-etmf'],
+        folderIds: ['f-mobile'],
       },
     ],
   },
 ]
 
 const FOLDER_BY_SUITE: Record<string, string> = {
-  CTMS: 'f-rec',
-  eTMF: 'f-upload',
+  'Web App': 'f-rec',
+  'Mobile App': 'f-upload',
   Viewer: 'f-grid',
   Reporting: 'f-rec',
-  GlobalLearn: 'f-rec',
-  'SSO/IAM': 'f-role',
+  Learning: 'f-rec',
+  'Auth': 'f-role',
 }
 
 function legacyStepToCaseStep(
@@ -179,7 +179,7 @@ function execCaseToCase(c: ExecCase, projectId: string): Case {
     preconditions: c.precond,
     steps,
     generalComments,
-    tags: ['ctms', 'role-mapping'],
+    tags: ['web', 'role-mapping'],
     updatedAt: NOW,
     assignee: c.by,
   }
@@ -283,7 +283,7 @@ function buildDefaultRun(projectId: string, runKey: string): DemoRun {
     projectId,
     runKey,
     name: card.name,
-    planId: 'plan-ctms',
+    planId: 'plan-web',
     planName: card.plan,
     due: card.due,
     createdAt: '2026-05-28T09:00:00.000Z',

@@ -4,7 +4,7 @@
  *
  * The 7th seeded project: a richly-populated, explorable "Demo Project"
  * (Riley, 2026-07-09 — mvp-backend "wire everything" session). Unlike the
- * other 6 projects (CTMS/eTMF/Viewer/SSO-IAM/Reporting/API Gateway, each with
+ * other 6 projects (Web App/Mobile App/Viewer/Admin Portal/Reporting/API Gateway, each with
  * a handful of cases and no runs at all), this project exists specifically
  * to give every wired screen (Dashboard/Cases/Plans/Runs/Defects) real,
  * varied data to render on first login — folders with nesting, cases with

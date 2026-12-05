@@ -513,7 +513,7 @@ export function CasesScreen() {
   const router = useRouter()
   const urlProjectKey = pathname.split('/').filter(Boolean)[0]?.toUpperCase() ?? ''
   const projectMismatch = !!urlProjectKey && urlProjectKey !== activeProject.key.toUpperCase()
-  const [openFolders, setOpenFolders] = useState<Set<string>>(new Set(['f-ctms', 'f-etmf', 'f-viewer']))
+  const [openFolders, setOpenFolders] = useState<Set<string>>(new Set(['f-web', 'f-mobile', 'f-viewer']))
   const [selectedFolderId, setSelectedFolderId] = useState<string | '__unfiled__'>('f-rec')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [selectionScope, setSelectionScope] = useState<CaseBulkActionScope | null>(null)

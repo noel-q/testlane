@@ -19,7 +19,7 @@ const MILESTONES = [
     status: 'In progress',
     statusClass: 'pill p-act',
     due: 'Due 18 Jul',
-    desc: 'Gate release 2.4.1 — CTMS and viewer modules must pass regression with zero critical defects.',
+    desc: 'Gate release 2.4.1 — Web App and viewer modules must pass regression with zero critical defects.',
     frac: '68%',
     segs: [
       { w: '52%', color: 'var(--pass)' },
@@ -27,12 +27,12 @@ const MILESTONES = [
       { w: '6%', color: 'var(--block)' },
     ],
     runs: [
-      { id: 'R-31', name: 'CTMS Regression — Sprint 44', status: 'Active', statusClass: 'pill p-act', pw: '54%', fw: '18%', bw: '5%', frac: '71/132' },
+      { id: 'R-31', name: 'Web App Regression — Sprint 44', status: 'Active', statusClass: 'pill p-act', pw: '54%', fw: '18%', bw: '5%', frac: '71/132' },
       { id: 'R-29', name: 'Login Hardening', status: 'Active', statusClass: 'pill p-act', pw: '50%', fw: '8%', bw: '0%', frac: '12/24' },
     ],
   },
   {
-    name: 'eTMF Workflow Beta',
+    name: 'Mobile App Workflow Beta',
     status: 'On track',
     statusClass: 'pill p-pass',
     due: 'Due 25 Jul',
@@ -43,7 +43,7 @@ const MILESTONES = [
       { w: '5%', color: 'var(--fail)' },
     ],
     runs: [
-      { id: 'R-28', name: 'eTMF Document Workflow Smoke — Pre-release', status: 'Active', statusClass: 'pill p-act', pw: '80%', fw: '10%', bw: '0%', frac: '32/40' },
+      { id: 'R-28', name: 'Mobile App Document Workflow Smoke — Pre-release', status: 'Active', statusClass: 'pill p-act', pw: '80%', fw: '10%', bw: '0%', frac: '32/40' },
     ],
   },
   {

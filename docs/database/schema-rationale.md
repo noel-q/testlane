@@ -23,7 +23,7 @@ The `ulid` package generates them at the application layer. The DB never generat
 
 These (`TC-1001`, `RUN-042`, `PLAN-007`) are separate columns from the primary key. They serve as the user-facing identifier shown in the UI, in comments, in defect descriptions, and in external communication.
 
-They are unique per project, not globally. `TC-1001` in the CTMS project and `TC-1001` in the eTMF project are different cases. The unique constraint is `(project_id, case_ref)`.
+They are unique per project, not globally. `TC-1001` in the Web App project and `TC-1001` in the Mobile App project are different cases. The unique constraint is `(project_id, case_ref)`.
 
 **Generation strategy:** the service layer maintains a per-project counter. The recommended pattern is a `ref_counters` table (not in the 20-table spec but added as a helper table in a migration):
 

@@ -708,7 +708,7 @@ export function AdminCustomFieldsPageContent() {
               </span>
             </label>
             {/* VF-12: a flat checkbox list of every project does not scale past a handful of
-                projects. Reference implementation is Testiny's `eFeasibility Tags` field — a
+                projects. Reference implementation is Testiny's `Payments API Tags` field — a
                 checkbox dropdown with a "Select all" row pinned above a bounded scrolling
                 list; see internal notes §8. */}
             <div className="admin-cf-project-picker">

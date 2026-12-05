@@ -70,7 +70,7 @@ export function ApiKeyRevealDialog({
       </div>
       {accessLine ? <p style={{ fontSize: 12, color: 'var(--text)', marginTop: 10, marginBottom: 0 }}>{accessLine}</p> : null}
       <p style={{ fontSize: 12, color: 'var(--text2)', marginTop: 10 }}>
-        Send it as <code>Authorization: Bearer rly_…</code>. Acts as {actsAs} · {expiresAt ? `expires ${formatApiKeyDay(expiresAt)}` : 'no expiry'}.
+        Send it as <code>Authorization: Bearer tl_…</code>. Acts as {actsAs} · {expiresAt ? `expires ${formatApiKeyDay(expiresAt)}` : 'no expiry'}.
       </p>
     </AdminModal>
   )

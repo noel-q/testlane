@@ -14,7 +14,7 @@ export const AUTOMATION_EXTERNAL_SOURCE = 'automation'
 export const AUTOMATION_ROOT_FOLDER_ID = 'folder'
 export const AUTOMATION_ROOT_FOLDER_NAME = 'Automated'
 
-/** `source`: the pipeline's name, also its folder's name (`origami-api`). */
+/** `source`: the pipeline's name, also its folder's name (`my-api-tests`). */
 export const AUTOMATION_SOURCE_PATTERN = /^[a-z0-9_-]{1,32}$/
 /** `field.<name>`: an environment field's name (`env_name`, `aut_version`). */
 export const AUTOMATION_FIELD_NAME_PATTERN = /^[a-z0-9_]{1,32}$/

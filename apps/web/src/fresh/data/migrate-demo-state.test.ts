@@ -90,7 +90,7 @@ describe('demo-state v38 (admin tidy-up)', () => {
         automation: {
           retentionPeriod: '60 days',
           sources: [
-            { id: 'admin-auto-src-1', name: 'origami-api', displayName: '', project: 'Demo', retentionPeriod: '90 days' },
+            { id: 'admin-auto-src-1', name: 'my-api-tests', displayName: '', project: 'Demo', retentionPeriod: '90 days' },
             { id: 'my-source', name: 'mine', displayName: '', project: 'Demo', retentionPeriod: '90 days' },
           ],
           fields: [

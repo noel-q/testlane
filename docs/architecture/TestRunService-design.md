@@ -403,12 +403,12 @@ indexRunDocument(runId, ...)
 {
   "id":               "01HX...",
   "run_ref":          "RUN-0042",
-  "title":            "CTMS Regression — Sprint 44",
+  "title":            "Web App Regression — Sprint 44",
   "status":           "active",
   "environment":      "UAT",
   "project_id":       "01HW...",
   "project_name":     "Core Platform",
-  "plan_title":       "CTMS Module — Full Regression",
+  "plan_title":       "Web App Module — Full Regression",
   "plan_ref":         "PLAN-003",
   "created_by_name":  "Aisha Rahman",
   "updated_at":       "2026-05-21T14:32:00Z"
@@ -649,7 +649,7 @@ Uses: `trc_run_id_idx`. Pure count — fast.
 | `new_value.assigneeIds` | Array of run assignee user IDs |
 | `new_value.status` | `'active'` |
 | `metadata.planRef` | `'PLAN-003'` |
-| `metadata.planTitle` | `'CTMS Module — Full Regression'` |
+| `metadata.planTitle` | `'Web App Module — Full Regression'` |
 | `metadata.isPartialSelection` | `true` if only a subset of plan cases was selected |
 | `metadata.selectedCaseRefs` | `['TC-1001', 'TC-1002', ...]` — all case refs in this run |
 
@@ -668,7 +668,7 @@ Index: `testlane_test_runs`
 | `environment` | `'UAT'` or null | boost 0.5 at search time |
 | `project_id` | ULID | Used for project-scoped search |
 | `project_name` | `'Core Platform'` | Denormalised at index time |
-| `plan_title` | `'CTMS Module — Full Regression'` | boost 1.0 at search time |
+| `plan_title` | `'Web App Module — Full Regression'` | boost 1.0 at search time |
 | `plan_ref` | `'PLAN-003'` | For exact plan matching |
 | `created_by_name` | `'Aisha Rahman'` | Denormalised at index time |
 | `updated_at` | ISO 8601 timestamp | Used for sort and freshness |

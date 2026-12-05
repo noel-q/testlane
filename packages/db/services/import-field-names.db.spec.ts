@@ -20,8 +20,8 @@ describe('bulk case import: values by field name (WI-177)', { skip }, () => {
   let fields: typeof import('./CustomFieldService')
   let projectId = ''
   let tagId = ''
-  // Stamped: an organisation field named plain "Team Tag" would change the Testiny import spec's defaults.
-  const TAG = `Team Tag ${stamp}`
+  // Stamped: an organisation field named plain "Release Tag" would change the Testiny import spec's defaults.
+  const TAG = `Release Tag ${stamp}`
 
   async function rows<T>(query: string, params: unknown[]): Promise<T[]> {
     const [result] = await pool!.query(query, params)

@@ -46,6 +46,6 @@ Steps anyone can follow on Dev to see each change for themselves.
 
 <!-- Rules (WI-153 draft, under review in the Claude Doc):
 New = you couldn't do it before; Fixed = it was broken; Changed = it works differently on purpose. "None in this build" rather than drop a section.
-Every ID with its title. Screenshots from ~/Documents/Testlane-QA/<branch>/ when the change is on screen; two short lines when it isn't.
+Every ID with its title. Screenshots from your local QA folder when the change is on screen; two short lines when it isn't.
 No people's names ("the migration tool", not whose tool it is), branch names, file paths, MR or migration numbers, or code.
 Change headings: plain words, no punctuation, first 20 characters unique on the page; the anchor is bkmrk- plus those 20 characters, lower case, spaces as hyphens (Case IDs stay visible in deep folders -> #bkmrk-case-ids-stay-visibl). "Dev", never "production". -->

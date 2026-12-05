@@ -340,9 +340,9 @@ export function buildSpec(): JsonSchema {
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',
-          bearerFormat: 'rly_…',
+          bearerFormat: 'tl_…',
           description:
-            'An API key, made on My Account › API keys (or by an organisation administrator on Admin › API Keys) and shown once; it starts `rly_`. Send it as `Authorization: Bearer rly_…` and nowhere else. Each key has one access level: Full (everything its user may do), Read only (`GET` and `HEAD` only) or Run results (every endpoint here, but a run may only be closed and files attached only to results). A key can be limited to some projects.',
+            'An API key, made on My Account › API keys (or by an organisation administrator on Admin › API Keys) and shown once; it starts `tl_`. Send it as `Authorization: Bearer tl_…` and nowhere else. Each key has one access level: Full (everything its user may do), Read only (`GET` and `HEAD` only) or Run results (every endpoint here, but a run may only be closed and files attached only to results). A key can be limited to some projects.',
         },
       },
       schemas: SHARED_SCHEMAS,

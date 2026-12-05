@@ -24,7 +24,7 @@ Backend-phase reference (do not treat as current UI scope): [`docs/implementatio
 
 ## 1. Product identity
 
-**Testlane** is a QA test execution platform (local-dev prototype). Clinical-trials-style multi-module workspace (CTMS, eTMF, Viewer, etc.).
+**Testlane** is a QA test execution platform (local-dev prototype). Multi-module workspace (Web App, Mobile App, Viewer, etc.).
 
 **Not production-ready.** No real authentication. **Contract-aware hybrid UI:** mock prototype screens (primary demo) + isolated API workspace at `/runs/api`.
 

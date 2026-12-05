@@ -249,7 +249,7 @@ export function ProjectSwitcher() {
       kind === 'full'
         ? {
             title: 'Reset workspace',
-            rest: 'Every project and its data (including clones and anything you created) goes, then Testlane restores Demo Project (with demo data) and CTMS, eTMF, IAM, eFeasibility and GL (empty). The Audit Trail is kept. This cannot be undone.',
+            rest: 'Every project and its data (including clones and anything you created) goes, then Testlane restores Demo Project (with demo data) and Web App, Mobile App, Admin Portal, Payments API and Billing (empty). The Audit Trail is kept. This cannot be undone.',
             phrase: 'RESET WORKSPACE',
           }
         : kind === 'project'
@@ -484,7 +484,7 @@ export function ProjectSwitcher() {
                     onClick={() => void openResetConfirm('full')}
                     disabled={resetting !== null || previewing !== null}
                     aria-busy={previewing === 'full'}
-                    title="Delete ALL projects and restore the default workspace (Demo Project + empty CTMS/eTMF/IAM/eFeasibility/GL)."
+                    title="Delete ALL projects and restore the default workspace (Demo Project + empty Web App/Mobile App/Admin Portal/Payments API/Billing)."
                   >
                     <i className="ti ti-alert-triangle" />
                     {resetting === 'full' ? 'Resetting workspace…' : previewing === 'full' ? 'Counting…' : 'Full reset…'}

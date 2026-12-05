@@ -25,7 +25,7 @@ import {
 import { OrgList } from './OrgSwitcher'
 
 /**
- * Profile card under the top bar avatar (F7, CTMS layout): who you are, the
+ * Profile card under the top bar avatar (F7, Web App layout): who you are, the
  * build version testers copy onto bug reports, the Dark mode switch (N-WI-6),
  * My Profile and My Account (BUG-232, every role), and Sign out.
  *

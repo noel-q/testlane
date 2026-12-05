@@ -42,7 +42,7 @@ export const SEED_CUSTOM_FIELD_IDS = [
   'admin-cf-automated',
   'admin-cf-ti-version',
   'admin-cf-signature',
-  'admin-cf-ctms-tags',
+  'admin-cf-web-tags',
   'admin-cf-component',
 ] as const
 
@@ -75,11 +75,11 @@ function seedUsers(): AdminUser[] {
     user(SEED_USER_IDS.riley, 'Riley', 'Chen', 'riley.chen@example.com', 'Administrator', 'Active', ago(HOUR)),
     user(SEED_USER_IDS.noel, 'Noel', 'Quadri', 'noel.quadri@example.com', 'Administrator', 'Active', ago(3 * HOUR)),
     user(SEED_USER_IDS.tom, 'Tom', 'Bright', 'tom.bright@example.com', 'Run Manager', 'Active', ago(DAY)),
-    user(SEED_USER_IDS.owen, 'Owen', 'Marsh', 'owen.marsh@example.com', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'CTMS']),
+    user(SEED_USER_IDS.owen, 'Owen', 'Marsh', 'owen.marsh@example.com', 'Run Executor', 'Active', ago(2 * DAY), ['DP', 'Web App']),
     user(SEED_USER_IDS.devon, 'Devon', 'Reyes', 'devon.reyes@example.com', 'Run Executor', 'Active', ago(5 * HOUR), ['DP']),
-    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@example.com', 'Editor', 'Active', ago(30 * MIN), ['DP', 'CTMS']),
-    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@example.com', 'Editor', 'Active', ago(4 * DAY), ['CTMS']),
-    user(SEED_USER_IDS.hana, 'Hana', 'Lindqvist', 'hana.lindqvist@example.com', 'Viewer', 'Active', ago(6 * DAY), ['IAM']),
+    user(SEED_USER_IDS.elena, 'Elena', 'Voss', 'elena.voss@example.com', 'Editor', 'Active', ago(30 * MIN), ['DP', 'Web App']),
+    user(SEED_USER_IDS.sam, 'Sam', 'Okafor', 'sam.okafor@example.com', 'Editor', 'Active', ago(4 * DAY), ['Web App']),
+    user(SEED_USER_IDS.hana, 'Hana', 'Lindqvist', 'hana.lindqvist@example.com', 'Viewer', 'Active', ago(6 * DAY), ['Admin Portal']),
   ]
 }
 
@@ -110,9 +110,9 @@ function seedCustomFields(): AdminCustomField[] {
     { name: 'Priority', type: 'Number (integer)', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
     { name: 'References', type: 'Multi-Line Text', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
     { name: 'Is Automated', type: 'Boolean', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
-    { name: 'Team Version', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['v1.0', 'v1.1', 'v2.0', 'v2.1', 'v2.2'] },
+    { name: 'Release Version', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['v1.0', 'v1.1', 'v2.0', 'v2.1', 'v2.2'] },
     { name: 'Signature Date', type: 'Date & Time', required: false, enabled: true, inNewProjects: true, projectIds: 'all' },
-    { name: 'CTMS Tags', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['Regression', 'Smoke', 'Usability', 'Performance'] },
+    { name: 'Web App Tags', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['Regression', 'Smoke', 'Usability', 'Performance'] },
     { name: 'Component', type: 'Multi-Select', required: false, enabled: true, inNewProjects: false, projectIds: 'all', values: ['UI', 'API', 'Auth', 'Reporting', 'Data'] },
   ]
   return rows.map((row, i) => ({ ...row, id: SEED_CUSTOM_FIELD_IDS[i] }))

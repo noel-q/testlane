@@ -2,7 +2,7 @@
 
 *Updated by each merge; last full check 2026-10-02 at `mvp-main` 4a1b7fd*
 
-Testlane is **multi-project**: a **project** is the workspace boundary. Folders, test cases, plans, and runs belong to exactly one project. The UI may say "module" (CTMS, eTMF) but the canonical term is **project**.
+Testlane is **multi-project**: a **project** is the workspace boundary. Folders, test cases, plans, and runs belong to exactly one project. The UI may say "module" (Web App, Mobile App) but the canonical term is **project**.
 
 This doc covers:
 1. **Target invariants** (MySQL / Drizzle — live)
@@ -253,7 +253,7 @@ State shape: `DemoState` in `demo-model.ts`, persisted via `FreshProvider` (`tes
 ### Prototype invariants (enforced in UI code)
 
 1. **Multi-project isolation** — folders, cases, and runs carry `projectId`. Selectors (`listActiveProject*`) and `FreshProvider` scope `/cases` and `/testruns` to `activeProjectId`.
-2. **Key-based routing** — canonical URLs are `/:projectKey/:module` (e.g. `/DP/dashboard`, `/CTMS/testruns`). `ProjectRouteSync` sets `activeProjectId` from URL key; switcher navigates to same module under new key. Legacy unprefixed paths (`/runs`, `/cases`, …) redirect client-side to active project's prefixed path.
+2. **Key-based routing** — canonical URLs are `/:projectKey/:module` (e.g. `/DP/dashboard`, `/web/testruns`). `ProjectRouteSync` sets `activeProjectId` from URL key; switcher navigates to same module under new key. Legacy unprefixed paths (`/runs`, `/cases`, …) redirect client-side to active project's prefixed path.
 3. **Active project persistence** — `activeProjectId`, `currentRunIdByProject`, `nextRunNumByProject`, and `nextCaseNumByProject` survive reload via `testlane-demo-v2`. `nextCaseNumByProject` increments on each `ADD_CASE` (mirrors `nextRunNumByProject` for runs).
 4. **Run URL routing** — selected run reflected at `/:projectKey/testruns/tr/:runKey` (5-digit `runKey`). No segment when no run selected. Invalid key → redirect to `/:projectKey/testruns`.
 5. **Project keys** — unique across `projectsById`; stored uppercase; validated on create/rename (`[A-Z0-9-]`, aligned with server slug `/^[a-z0-9-]+$/`). Real-project renames go through `PATCH /api/projects/:id` (project admin+); old key URLs are accepted as breaking (no slug-history table).

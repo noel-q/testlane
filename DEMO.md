@@ -45,7 +45,7 @@ Global styles: only `fresh/styles/fresh.css` (+ empty `globals.css` reset).
    - Click a needs-attention item or **New Run** → Test Runs.
 
 2. **Test Cases** — `/cases`
-   - Expand **CTMS** suite → click **Import validation** (empty folder state).
+   - Expand **Web App** suite → click **Import validation** (empty folder state).
    - Use empty-state **Quick create** or toolbar **Quick create** — paste titles, **Add**.
    - Select rows → bulk bar appears.
    - Open a case row → detail panel (Details / History / Activity).
@@ -81,7 +81,7 @@ Unavoidable or intentional deviations from `Testlane Mockup FRESH.html`:
 
 | Item | Mockup | App | Why |
 |------|--------|-----|-----|
-| Execution case count | 132 cases on CTMS run | 10 demo execution cases in list | Seed matches mockup `EXEC_CASES` subset; run header totals use `RUN_CARDS` aggregate stats (102/132, etc.) |
+| Execution case count | 132 cases on Web App run | 10 demo execution cases in list | Seed matches mockup `EXEC_CASES` subset; run header totals use `RUN_CARDS` aggregate stats (102/132, etc.) |
 | Run list pane (`.rl-pane`) | Visible in HTML | Hidden via CSS (mockup feedback layout) | Matches mockup CSS rule `.rl-pane{display:none}` |
 | Audit filter chips | Toggle active chip | Toggle UI only | Mockup has no filter logic — static log |
 | Plan list run counts | Some hardcoded labels (e.g. "5 runs") | Derived from `plan.runs.length` | Seed data has fewer runs than mockup labels |

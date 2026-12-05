@@ -244,7 +244,7 @@ describe('sanitiseSupportContext', () => {
     assert.equal(out.errors[0].at, now.toISOString())
   })
 
-  it('redacts token=, password=, a JWT and a rly_ key anywhere', () => {
+  it('redacts token=, password=, a JWT and a tl_ key anywhere', () => {
     const out = sanitiseSupportContext(
       {
         v: 1,
@@ -252,7 +252,7 @@ describe('sanitiseSupportContext', () => {
           { message: 'x access_token=abc123 y' },
           { message: 'password: hunter2' },
           { message: 'jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig' },
-          { message: 'key rly_ABCDEF123456' },
+          { message: 'key tl_ABCDEF123456' },
         ],
       },
       now,
