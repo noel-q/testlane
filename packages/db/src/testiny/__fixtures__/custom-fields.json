@@ -37,14 +37,14 @@
   },
   {
     "table": "testcase",
-    "name": "teamtag",
-    "display_name": "Team tag",
+    "name": "releasetag",
+    "display_name": "Release tag",
     "type": "STRING"
   },
   {
     "table": "testcase",
-    "name": "efeasibilitytags",
-    "display_name": "eFeasibility tags",
+    "name": "paymentstags",
+    "display_name": "Payments API tags",
     "type": "LIST",
     "options": {
       "values": [

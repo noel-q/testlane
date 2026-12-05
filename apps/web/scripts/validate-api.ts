@@ -400,7 +400,7 @@ async function main(): Promise<void> {
   console.log('[api] GET /api/runs/:runId — cross-project blocked…')
   const wrongProject = await request('GET', `/api/runs/${run.id}`, {
     userId: seedRefs.createdBy,
-    query: { projectId: ids.projects.etmf },
+    query: { projectId: ids.projects.mobile },
   })
   assert(wrongProject.status === 404, `expected 404, got ${wrongProject.status}`)
   assert(
@@ -408,11 +408,11 @@ async function main(): Promise<void> {
     'expected RUN_NOT_FOUND',
   )
 
-  // BUG-179: Hana has no role on eTMF, so the project access check refuses before the run lookup.
+  // BUG-179: Hana has no role on Mobile App, so the project access check refuses before the run lookup.
   console.log('[api] GET /api/runs/:runId — non-member refused…')
   const nonMember = await request('GET', `/api/runs/${run.id}`, {
     userId: ids.users.hana,
-    query: { projectId: ids.projects.etmf },
+    query: { projectId: ids.projects.mobile },
   })
   assert(nonMember.status === 403, `expected 403, got ${nonMember.status}`)
   const nonMemberError = nonMember.json.error as { code?: string; message?: string } | undefined

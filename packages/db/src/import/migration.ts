@@ -20,7 +20,7 @@ export const TESTINY_TYPE_OPTIONS: Array<{ raw: string; label: string }> = [
   { raw: 'Compatibility', label: 'Compatibility' },
   { raw: 'Integration', label: 'Integration' },
   { raw: 'Ready for automation', label: 'Ready for automation' },
-  { raw: 'Regulatory_21CFRPART11', label: 'Regulatory_21CFRPART11' },
+  { raw: 'Compliance_Check', label: 'Compliance_Check' },
   { raw: 'To be reviewed', label: 'To be reviewed' },
   { raw: 'UAT', label: 'UAT' },
   { raw: 'N/A', label: 'N/A' },

@@ -21,25 +21,25 @@ export const ids = {
   },
 
   projects: {
-    ctms: '01SEED00000000000000000010',
-    etmf: '01SEED00000000000000000011',
+    web: '01SEED00000000000000000010',
+    mobile: '01SEED00000000000000000011',
     viewer: '01SEED00000000000000000012',
-    ssoIam: '01SEED00000000000000000013',
+    portal: '01SEED00000000000000000013',
     reporting: '01SEED00000000000000000014',
     apiGateway: '01SEED00000000000000000015',
     /** 7th project — richly-seeded explorable demo (folders/cases/plans/runs at
      * every lifecycle stage). See demo-project-seed.ts. Default landing project
      * for the fresh app and the "Create Demo Project" clone-source. */
     demo: '01SEED00000000000000000016',
-    efeasibility: '01SEED00000000000000000017',
-    gl: '01SEED00000000000000000018',
+    payments: '01SEED00000000000000000017',
+    billing: '01SEED00000000000000000018',
   },
 
   folders: {
-    ctmsStudySetup: '01SEED00000000000000000100',
-    ctmsVisits: '01SEED00000000000000000101',
-    etmfUpload: '01SEED00000000000000000110',
-    etmfQc: '01SEED00000000000000000111',
+    webStudySetup: '01SEED00000000000000000100',
+    webVisits: '01SEED00000000000000000101',
+    mobileUpload: '01SEED00000000000000000110',
+    mobileQc: '01SEED00000000000000000111',
     viewerLoad: '01SEED00000000000000000120',
     viewerAnnotations: '01SEED00000000000000000121',
     ssoLogin: '01SEED00000000000000000130',
@@ -51,12 +51,12 @@ export const ids = {
   },
 
   cases: {
-    ctmsTc1001: '01SEED00000000000000000200',
-    ctmsTc1002: '01SEED00000000000000000201',
-    ctmsTc1003: '01SEED00000000000000000202',
-    ctmsTc1004: '01SEED00000000000000000203',
-    etmfTc1001: '01SEED00000000000000000210',
-    etmfTc1002: '01SEED00000000000000000211',
+    webTc1001: '01SEED00000000000000000200',
+    webTc1002: '01SEED00000000000000000201',
+    webTc1003: '01SEED00000000000000000202',
+    webTc1004: '01SEED00000000000000000203',
+    mobileTc1001: '01SEED00000000000000000210',
+    mobileTc1002: '01SEED00000000000000000211',
     viewerTc1001: '01SEED00000000000000000220',
     ssoTc1001: '01SEED00000000000000000230',
     ssoTc1002: '01SEED00000000000000000231',
@@ -65,14 +65,14 @@ export const ids = {
   },
 
   steps: {
-    ctmsTc1001S1: '01SEED00000000000000000300',
-    ctmsTc1001S2: '01SEED00000000000000000301',
-    ctmsTc1002S1: '01SEED00000000000000000302',
-    ctmsTc1002S2: '01SEED00000000000000000303',
-    ctmsTc1003S1: '01SEED00000000000000000304',
-    ctmsTc1004S1: '01SEED00000000000000000305',
-    etmfTc1001S1: '01SEED00000000000000000310',
-    etmfTc1002S1: '01SEED00000000000000000311',
+    webTc1001S1: '01SEED00000000000000000300',
+    webTc1001S2: '01SEED00000000000000000301',
+    webTc1002S1: '01SEED00000000000000000302',
+    webTc1002S2: '01SEED00000000000000000303',
+    webTc1003S1: '01SEED00000000000000000304',
+    webTc1004S1: '01SEED00000000000000000305',
+    mobileTc1001S1: '01SEED00000000000000000310',
+    mobileTc1002S1: '01SEED00000000000000000311',
     viewerTc1001S1: '01SEED00000000000000000320',
     ssoTc1001S1: '01SEED00000000000000000330',
     ssoTc1002S1: '01SEED00000000000000000331',
@@ -81,26 +81,26 @@ export const ids = {
   },
 
   plans: {
-    ctmsRegression: '01SEED00000000000000000400',
-    etmfSmoke: '01SEED00000000000000000401',
+    webRegression: '01SEED00000000000000000400',
+    mobileSmoke: '01SEED00000000000000000401',
     /** Demo Project plans — stable so validate scripts can target them. */
     demoCriticalPath: '01SEED00000000000000000410',
     demoFullRegression: '01SEED00000000000000000411',
   },
 
   planCases: {
-    ctmsPc1: '01SEED00000000000000000500',
-    ctmsPc2: '01SEED00000000000000000501',
-    ctmsPc3: '01SEED00000000000000000502',
-    ctmsPc4: '01SEED00000000000000000503',
-    etmfPc1: '01SEED00000000000000000510',
-    etmfPc2: '01SEED00000000000000000511',
+    webPc1: '01SEED00000000000000000500',
+    webPc2: '01SEED00000000000000000501',
+    webPc3: '01SEED00000000000000000502',
+    webPc4: '01SEED00000000000000000503',
+    mobilePc1: '01SEED00000000000000000510',
+    mobilePc2: '01SEED00000000000000000511',
   },
 
   projectRoles: {
-    rileyCtms: '01SEED00000000000000000600',
-    elenaCtms: '01SEED00000000000000000601',
-    owenEtmf: '01SEED00000000000000000602',
+    rileyWeb: '01SEED00000000000000000600',
+    elenaWeb: '01SEED00000000000000000601',
+    owenMobile: '01SEED00000000000000000602',
   },
 
   /** Admin-panel built-in role definitions (Phase G). Matched to the frontend
@@ -120,7 +120,7 @@ export const ids = {
 /** Primary IDs for TestRunService.create() manual testing */
 export const seedRefs = {
   // Default-roster change: only the Demo Project carries seeded plans/cases
-  // now, so validation scripts target it instead of CTMS.
+  // now, so validation scripts target it instead of Web App.
   projectId: ids.projects.demo,
   testPlanId: ids.plans.demoCriticalPath,
   createdBy: ids.users.riley,

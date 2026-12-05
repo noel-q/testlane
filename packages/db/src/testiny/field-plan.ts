@@ -257,8 +257,8 @@ export const TESTINY_CUSTOM_FIELD_NAMES: Record<string, FixedMapping> = {
   cf__ursids: { testlaneName: 'URS IDs', testlaneType: 'Multi-Line Text', kind: 'rich' },
   cf__automationref: { testlaneName: 'Automation Ref', testlaneType: 'Text', kind: 'text' },
   cf__testrailid: { testlaneName: 'TestRail ID', testlaneType: 'Text', kind: 'text' },
-  cf__teamtag: { testlaneName: 'Team Tag', testlaneType: 'Text', kind: 'text' },
-  cf__efeasibilitytags: { testlaneName: 'eFeasibility Tags', testlaneType: 'Multi-Select', kind: 'multi' },
+  cf__releasetag: { testlaneName: 'Release Tag', testlaneType: 'Text', kind: 'text' },
+  cf__paymentstags: { testlaneName: 'Payments API Tags', testlaneType: 'Multi-Select', kind: 'multi' },
 }
 
 export const TESTINY_AUTOMATION_FIELD = 'cf__isautomated'
@@ -450,7 +450,7 @@ export function planTestinyFields(testinyFields: TestinyCustomField[], testlaneF
       // N-BUG-52: never a silent change: the report says the field came over as Text.
       notes.push({ source, kind: 'unknown-type', title: testlaneName, message: `Warning: Testiny field "${testlaneName}" has a type Testlane doesn't know (${field.type ?? 'none'}), so it is imported as Text.` })
     }
-    // A plain field with a list of allowed values is a dropdown in Testiny (a "Team Test Suite").
+    // A plain field with a list of allowed values is a dropdown in Testiny (a "Test Group").
     if (mapped.kind === 'text' && mapped.known && optionValues(field).length > 0) mapped = { ...mapped, kind: 'dropdown', asDropdown: true }
     add(
       {

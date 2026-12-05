@@ -93,6 +93,6 @@ describe('the v1 OpenAPI spec (WI-209)', () => {
   })
 
   it('carries no real API key in any example', () => {
-    assert.doesNotMatch(buildSpecYaml(), /rly_[A-Za-z0-9_-]{20,}/)
+    assert.doesNotMatch(buildSpecYaml(), /tl_[A-Za-z0-9_-]{20,}/)
   })
 })

@@ -11,7 +11,7 @@ export interface MilestoneReportFormatInfo {
   contentType: string
   /**
    * Most result rows (run cases, after the filter, across the chosen runs) a report with case details may list.
-   * Measured on a warm server with Dev's 512 MB heap (hub review of !306, 2026-11-25), keeping the heap peak under
+   * Measured on a warm server with Dev's 512 MB heap (review, 2026-11-25), keeping the heap peak under
    * about 435 MB (15% headroom). The worst data is one run with history, step results and comments on: there HTML at
    * 25,000 peaked at 388 MB, XLSX at 25,000 at 320 MB, PDF at 25,000 at 444 MB and at 15,000 at 430 MB. CSV and XLSX
    * stream row by row: 100,000 results over four runs peaked at 370 and 379 MB. DOCX: the `docx` library builds the whole document in memory before packing: 1,000 reached 512 MB (2,500

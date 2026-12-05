@@ -285,7 +285,7 @@ describe('support service (N-WI-22 task-02)', { skip }, () => {
     assert.equal(cancelled.state, 'cancelled')
   })
 
-  it('pauses: at most one open pause per ticket, and none overlap (hub review)', async () => {
+  it('pauses: at most one open pause per ticket, and none overlap (review)', async () => {
     const t = await create(u.reporter)
     const openCount = async () => Number((await rows('SELECT COUNT(*) n FROM support_pauses WHERE ticket_id = ? AND ended_at IS NULL', [t.id]))[0]!.n)
     const steps: Array<[string, () => Promise<unknown>]> = [
@@ -372,7 +372,7 @@ describe('support service (N-WI-22 task-02)', { skip }, () => {
     assert.deepEqual(got.links.map((l) => l.targetKey).sort(), [other.ref, 'TR-12'].sort())
   })
 
-  it('links are hidden from reporters and org Administrators (hub review)', async () => {
+  it('links are hidden from reporters and org Administrators (review)', async () => {
     const t = await create(u.reporter)
     const other = await create(u.reporter2)
     await svc.addLink({ actorId: u.support, ticketId: t.id, kind: 'jira', targetType: 'jira_issue', targetKey: 'TESTLANE-9' })
@@ -386,7 +386,7 @@ describe('support service (N-WI-22 task-02)', { skip }, () => {
     assert.equal((await svc.getTicket({ actorId: u.support, ticketId: t.id })).links.length, 2)
   })
 
-  it('reopen and confirm close a ticket resolved 7 days ago first, instead of reopening it (hub review)', async () => {
+  it('reopen and confirm close a ticket resolved 7 days ago first, instead of reopening it (review)', async () => {
     for (const move of ['reopen', 'confirm'] as const) {
       const t = await create(u.reporter)
       await svc.transition({ actorId: u.support, ticketId: t.id, to: 'resolved' })
@@ -409,7 +409,7 @@ describe('support service (N-WI-22 task-02)', { skip }, () => {
   it('create: followUpOf adds a follow_up_of link', async () => {
     const first = await create(u.reporter)
     const follow = await create(u.reporter, { followUpOf: first.ref })
-    // Links are support's to read (hub review): the reporter's own answer has none.
+    // Links are support's to read (review): the reporter's own answer has none.
     assert.deepEqual(follow.links, [])
     const asSupport = await svc.getTicket({ actorId: u.support, ticketId: follow.id })
     assert.deepEqual(asSupport.links.map((l) => [l.kind, l.relation, l.targetKey]), [['ticket', 'follow_up_of', first.ref]])

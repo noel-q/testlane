@@ -453,7 +453,7 @@ describe('cross-org isolation over HTTP (WI-128)', { skip }, () => {
 
     it("N-WI-22: a ticket in A queues its staff copies with no org, so A's email queue shows none (another org's Super Admin included)", async () => {
       // A's Editor reports a ticket: the reporter's mail goes under org A, the staff copies (every Super Admin of
-      // every org, B's included) with no org (hub, 2026-11-25). A's Administrator's Admin › Email queue must hold the
+      // every org, B's included) with no org (review, 2026-11-25). A's Administrator's Admin › Email queue must hold the
       // reporter's row and no staff copy.
       const created = await send(aEditor, 'POST', {
         path: '/api/support/tickets',

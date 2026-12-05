@@ -82,7 +82,7 @@ describe('rehearsalSlugHistory', () => {
     assert.deepEqual(rehearsalSlugHistory('iam-rehearsal-3', 'rehearsal-1', ['rehearsal-1']), { ok: true, notRehearsal: [] })
   })
   it('refuses a project created under another slug and renamed into a rehearsal one', () => {
-    assert.deepEqual(rehearsalSlugHistory('ctms-rehearsal', 'ctms', ['ctms']), { ok: false, notRehearsal: ['ctms'] })
+    assert.deepEqual(rehearsalSlugHistory('web-rehearsal', 'web', ['web']), { ok: false, notRehearsal: ['web'] })
   })
   it('refuses when any intermediate slug was not a rehearsal', () => {
     assert.equal(rehearsalSlugHistory('b-rehearsal', 'a-rehearsal', ['a-rehearsal', 'prod']).ok, false)

@@ -2,7 +2,7 @@
 
 How the project grew from its first commit on 21 May 2026 to the 0.12.0-beta build on 26 November 2026, by month.
 
-**Sources and method.** Everything below comes from commit subjects and dates in the private source repository's history (1,972 commits to 27 November 2026, 71 merges into `main` on its first-parent line), from the release notes in `docs/release-notes/`, and from counts taken on the tree in this repository. Dates are commit dates. Nothing here is taken from memory. Anything inferred rather than read from a commit subject is marked **(inferred)**. The product was called Relay until the public rebrand; this repository publishes it as Testlane. No individual contributors are named: the history was written by a small team and this document describes the work, not the people.
+**Sources and method.** Everything below comes from commit subjects and dates in the private source repository's history (1,972 commits to 27 November 2026, 71 merges into `main` on its first-parent line), from the release notes in `docs/release-notes/`, and from counts taken on the tree in this repository. Dates are commit dates. Nothing here is taken from memory. Anything inferred rather than read from a commit subject is marked **(inferred)**. Earlier private builds used a different working name; this repository publishes the project as Testlane. No individual contributors are named: the history was written by a small team and this document describes the work, not the people.
 
 **Commits per month** (all commits, including documentation and process commits):
 
@@ -125,4 +125,4 @@ Each line gives the first commit that introduced the theme and the main follow-u
 
 ## This repository's own history
 
-The public Testlane history shares the early commits above. The public conversion itself happened on 14 July 2026 (rebrand to Testlane, teammate names replaced with demo personas, shared dev password replaced, MIT licence, internal planning trail removed, portfolio reskin), with README and link fixes on 17 July. This refresh brings the app to the state of 27 November 2026 and replaces the July snapshot.
+The public Testlane history shares the early commits above. The public conversion itself happened on 14 July 2026 (Testlane naming and branding, teammate names replaced with demo personas, shared dev password replaced, MIT licence, internal planning trail removed, portfolio reskin), with README and link fixes on 17 July. This refresh brings the app to the state of 27 November 2026 and replaces the July snapshot. On 4 December 2026 the public history was rewritten once, so that every commit is attributed to Noel Quadri and files removed from the tree no longer sit in it; commit hashes before that date changed.

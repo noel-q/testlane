@@ -94,7 +94,7 @@ All of the below is confirmed and non-negotiable unless flagged as an open decis
 
 Aurora is wire-compatible with MySQL 8.0, so Drizzle and all application code remain unchanged. Aurora delivers approximately 20% better read throughput, sub-30-second failover vs 60-120 seconds on Multi-AZ RDS, and Aurora Serverless v2 as an option for dev/staging environments to reduce idle cost. The storage cost premium (~20%) is justified for a production QA platform where availability and failover speed matter. Aurora Serverless v2 should be evaluated for non-production environments to control cost.
 
-**If DevOps has a strong existing preference for RDS MySQL 8.0 Multi-AZ, that is acceptable. The schema and application code are identical either way.**
+**If the platform team has a strong existing preference for RDS MySQL 8.0 Multi-AZ, that is acceptable. The schema and application code are identical either way.**
 
 ### ADR-002 — ECS Fargate vs App Runner
 
@@ -211,7 +211,7 @@ created_at          DATETIME
 **`projects`**
 ```
 id                  BIGINT UNSIGNED PK
-slug                VARCHAR(100) UNIQUE NOT NULL   — URL-safe name (e.g. ctms, etmf)
+slug                VARCHAR(100) UNIQUE NOT NULL   — URL-safe name (e.g. web, mobile)
 name                VARCHAR(255) NOT NULL
 description         TEXT
 created_by          BIGINT UNSIGNED FK → users
@@ -504,13 +504,13 @@ Three indexes. Fan-out on every Cmd K query using `_msearch`.
 {
   "id": 1001,
   "case_ref": "TC-1001",
-  "title": "Create CTMS study with sponsor and CRO teams",
-  "preconditions": "Study template is approved. Sponsor and CRO users exist.",
+  "title": "Create Web App project with admin and reviewer teams",
+  "preconditions": "Project template is approved. Admin and reviewer users exist.",
   "steps_text": "Navigate to Studies | Click Create | Fill study name",
-  "tags": ["ctms", "role-mapping", "regression"],
+  "tags": ["web", "role-mapping", "regression"],
   "priority": "critical",
   "type": "functional",
-  "suite_name": "CTMS — Record creation & editing",
+  "suite_name": "Web App — Record creation & editing",
   "project_id": 1,
   "project_name": "Core Platform",
   "assigned_to_name": "Aisha Rahman",
@@ -539,12 +539,12 @@ Three indexes. Fan-out on every Cmd K query using `_msearch`.
 {
   "id": 1,
   "run_ref": "RUN-001",
-  "title": "CTMS Regression — Sprint 44",
+  "title": "Web App Regression — Sprint 44",
   "status": "active",
   "environment": "UAT",
   "project_id": 1,
   "project_name": "Core Platform",
-  "plan_title": "CTMS Module — Full Regression",
+  "plan_title": "Web App Module — Full Regression",
   "due_date": "2026-05-12",
   "created_by_name": "Aisha Rahman",
   "updated_at": "2026-05-18T14:32:00Z"
@@ -570,8 +570,8 @@ Three indexes. Fan-out on every Cmd K query using `_msearch`.
 {
   "id": 1,
   "plan_ref": "PLAN-001",
-  "title": "CTMS Module — Full Regression",
-  "description": "Full functional regression coverage for the CTMS module.",
+  "title": "Web App Module — Full Regression",
+  "description": "Full functional regression coverage for the Web App module.",
   "status": "active",
   "environment": "UAT",
   "project_id": 1,
@@ -654,7 +654,7 @@ Testlane uses **platform-level capability roles only**. Business or job titles (
 
 A user can have a different (higher or equal) role within a specific project via `project_roles.role`. The effective role is always the higher of `users.global_role` and `project_roles.role` for that project, evaluated against the hierarchy: `super_admin > admin > contributor > viewer`.
 
-Example: a user with `global_role = viewer` but `project_role = contributor` in the CTMS project can execute runs in CTMS but only view everything else.
+Example: a user with `global_role = viewer` but `project_role = contributor` in the Web App project can execute runs in Web App but only view everything else.
 
 ### Permission Matrix (Key Actions)
 

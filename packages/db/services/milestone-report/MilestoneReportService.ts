@@ -5,7 +5,7 @@
  * can stop. The file is stored in S3 for 7 days and downloaded through Testlane (a 302 to a pre-signed GET); the bell
  * says when it is ready. Every start, finish, failure, cancel and download is audited.
  *
- * Access (hub, 2026-11-25): an effective project level of Project Administrator or higher
+ * Access (review, 2026-11-25): an effective project level of Project Administrator or higher
  * (`getEffectiveProjectLevel <= 2`). No access to the project at all, another org's project, a milestone, run or
  * report id from elsewhere: 404, never 403. Below Project Administrator: 403.
  */

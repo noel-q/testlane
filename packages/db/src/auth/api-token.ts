@@ -1,5 +1,5 @@
 /**
- * API tokens (WI-98, R9): `Authorization: Bearer rly_…` resolves to the user the
+ * API tokens (WI-98, R9): `Authorization: Bearer tl_…` resolves to the user the
  * token acts as. Only the sha256 hash is stored; the raw token is shown once at
  * creation and never logged. Header only: a token in a query string or a cookie
  * is never read (URLs end up in logs, history and referrers).
@@ -17,8 +17,8 @@ import {
   SIGNIN_IP_LIMIT_ENFORCED,
 } from './rate-limit'
 
-export const API_TOKEN_PREFIX = 'rly_'
-/** Characters of the token kept for display: `rly_` + 8. */
+export const API_TOKEN_PREFIX = 'tl_'
+/** Characters of the token kept for display: `tl_` + 9. */
 export const API_TOKEN_DISPLAY_LENGTH = 12
 /** `last_used_at` is written at most this often per token. */
 export const LAST_USED_WRITE_INTERVAL_MS = 60_000
@@ -27,7 +27,7 @@ export function hashApiToken(raw: string): string {
   return createHash('sha256').update(raw, 'utf8').digest('hex')
 }
 
-/** A new token: `rly_` + 32 random bytes (base64url), its hash and its display prefix. */
+/** A new token: `tl_` + 32 random bytes (base64url), its hash and its display prefix. */
 export function mintApiToken(): { raw: string; hash: string; prefix: string } {
   const raw = `${API_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`
   return { raw, hash: hashApiToken(raw), prefix: raw.slice(0, API_TOKEN_DISPLAY_LENGTH) }

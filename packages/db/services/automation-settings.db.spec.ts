@@ -430,7 +430,7 @@ describe('automation retention job (WI-158b task-03, B4)', { skip }, () => {
   })
 
   it('runs held by stuck jobs never fill the batch: more of them than the limit, and the expired runs behind still move', async () => {
-    // Older than everything else, so before the hub's review fix they took every slot of a small batch.
+    // Older than everything else, so before the review fix they took every slot of a small batch.
     const stuck = [createId(), createId(), createId(), createId()]
     const addToRun = createId()
     const behind = createId()

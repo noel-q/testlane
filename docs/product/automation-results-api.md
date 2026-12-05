@@ -1,12 +1,12 @@
 # Automated results API: posting CI test results to Testlane
 
-> **Who it's for:** the owners of the CI pipelines that write automated test results into Testlane: Vendor A (Testlane Development Organisation, CTMS) and Vendor B (PRODUCT-A, PRODUCT-B), and internal tools such as ProjectHub and Helix. No access to the
-> Testlane codebase is needed.
+> **Who it's for:** teams that run CI pipelines and want their automated test results to land in Testlane, and the internal tools that
+> post on their behalf. No access to the Testlane codebase is needed.
 > **Where it goes:** this file, `docs/product/automation-results-api.md`; kept current by any change to
 > `POST /api/projects/{projectId}/automation/results`, `POST /api/projects/{projectId}/automation/runs/complete` or
 > `GET /api/runs?title=` (VF-40, Automated results ingestion API; WI-158a, JSON results).
-> **Checked against:** branch `automation-results-json`, on a Lane 1 copy of Testlane. Every answer below is that copy's
-> own, answered to the `curl` line above it; ids, refs and times are that copy's. Tokens are shown as `rly_…` and
+> **Checked against:** branch `automation-results-json`, on a local copy of Testlane. Every answer below is that copy's
+> own, answered to the `curl` line above it; ids, refs and times are that copy's. Tokens are shown as `tl_…` and
 > pre-signed URLs end `?X-Amz-…`.
 > **Public reference:** the same endpoints for outside readers, with keys, errors and limits, are in
 > [`api-reference-v1.md`](api-reference-v1.md), published on BookStack (the Testlane book's API reference chapter).
@@ -36,7 +36,7 @@
 ## 1. Set up once
 
 1. **A service account.** An org admin creates a user for the pipeline (Admin › Users, or `POST /api/users` with
-   `silentInvite: true`), named so it reads honestly as the executor of every result, for example "CI origami-api".
+   `silentInvite: true`), named so it reads honestly as the executor of every result, for example "CI my-api-tests".
    Give it **org role Viewer** and a **Project Administrator project role on the one project it posts to**, nothing
    else: a leaked token then reaches one project only.
 2. **Its token.** On **Admin › API Keys**, the admin creates a key that **acts as** the service account, with access
@@ -66,7 +66,7 @@ level, is a 400 naming it, so a typo never passes silently.
 
 ```json
 {
-  "source": "origami-api",
+  "source": "my-api-tests",
   "target": "automated",
   "run": { "title": "Nightly", "titlePattern": "%{env_name} nightly", "key": ["run_id"], "milestoneId": "01M78YQ0C0TXEVA51XQM5Q3WBG", "complete": false },
   "fields": { "env_name": "staging", "aut_version": "4.2.0", "run_id": "4711" },
@@ -134,7 +134,7 @@ The release run "Release 4.2 smoke" holds TC-1241 to TC-1243; the pipeline posts
                { "key": "TC-1245", "status": "skipped", "duration": 4.5 } ] }
 ```
 ```
-$ curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" --data-binary @cases-by-title.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
+$ curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" --data-binary @cases-by-title.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
 HTTP 200
 ```
 ```json
@@ -172,7 +172,7 @@ The answer to the Playwright converter's post (§11): a new run, three new cases
 an upload slot per video and screenshot.
 
 ```
-$ curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" --data-binary @body.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
+$ curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" --data-binary @body.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
 HTTP 200
 ```
 ```json
@@ -217,7 +217,7 @@ duration, comment and steps (§7). `tests.duplicates` counts the earlier tries.
 curl -sS -X POST \
   -H "Authorization: Bearer $TESTLANE_TOKEN" \
   --data-binary @report.xml \
-  "https://testlane.example.com/api/projects/$TESTLANE_PROJECT_ID/automation/results?source=origami-api&run=Nightly&field.env_name=staging&field.aut_version=4.2.0"
+  "https://testlane.example.com/api/projects/$TESTLANE_PROJECT_ID/automation/results?source=my-api-tests&run=Nightly&field.env_name=staging&field.aut_version=4.2.0"
 ```
 
 The body is the report file exactly as the framework wrote it (`--data-binary`, so line breaks survive). The target is
@@ -253,7 +253,7 @@ curl -sS -X POST \
   -H "Authorization: Bearer $TESTLANE_TOKEN" \
   -H "Content-Type: application/json" \
   --data-binary @results.json \
-  "https://testlane.example.com/api/projects/$TESTLANE_PROJECT_ID/automation/results?source=origami-ui&run=Nightly&format=playwright&field.env_name=staging"
+  "https://testlane.example.com/api/projects/$TESTLANE_PROJECT_ID/automation/results?source=my-ui-tests&run=Nightly&format=playwright&field.env_name=staging"
 ```
 
 **How the report is read:** every spec runs once per project, and each is one test. **Class:** the file and the
@@ -312,7 +312,7 @@ As in the examples above, for both formats:
 ### 202: queued (501 to 10,000 results)
 
 ```
-$ curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" --data-binary @json-1200.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
+$ curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" --data-binary @json-1200.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
 HTTP 202
 ```
 ```json
@@ -324,7 +324,7 @@ answer has the counts only (`phase`, `processed` of `total`, `created`, `errorCo
 as soon as the run exists). Once it has finished, it also carries the summary the 200 would have had:
 
 ```
-$ curl -sS -H "Authorization: Bearer rly_…" "http://localhost:3001/api/bulk-jobs/01M78ZQRES31NWFYWHYY61R3B9"
+$ curl -sS -H "Authorization: Bearer tl_…" "http://localhost:3001/api/bulk-jobs/01M78ZQRES31NWFYWHYY61R3B9"
 HTTP 200
 ```
 ```json
@@ -389,7 +389,7 @@ HTTP 200
 ### Four shards, one run
 
 ```
-$ for s in 0 1 2 3; do curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" --data-binary @shard-$s.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json" & done; wait
+$ for s in 0 1 2 3; do curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" --data-binary @shard-$s.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json" & done; wait
 ```
 
 Each shard's body has `"run": { "key": ["run_id"], "titlePattern": "Nightly %{run_id}" }`, `"fields": { "run_id": "4711",
@@ -400,7 +400,7 @@ and `false` for three; the run holds the 200 cases in order.
 ### Closing the run
 
 ```
-$ curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" -d '{"source":"origami-api","key":{"run_id":"4711"}}' "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/runs/complete"
+$ curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" -d '{"source":"my-api-tests","key":{"run_id":"4711"}}' "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/runs/complete"
 HTTP 200
 ```
 ```json
@@ -419,7 +419,7 @@ HTTP 200
 ### Finding a run by its title
 
 ```
-$ curl -sS -H "Authorization: Bearer rly_…" "http://localhost:3001/api/runs?projectId=01M78WP1X1XTS6PJJJJMHGP48F&title=release%204.2%20smoke"
+$ curl -sS -H "Authorization: Bearer tl_…" "http://localhost:3001/api/runs?projectId=01M78WP1X1XTS6PJJJJMHGP48F&title=release%204.2%20smoke"
 HTTP 200
 ```
 returns the run titled "Release 4.2 smoke" (RUN-0004) and nothing for `title=Release%204.2`: the title is matched
@@ -441,7 +441,7 @@ exactly (trimmed, any letter case), newest first, with the list's usual `status`
 ```
 $ curl -X PUT -H "Content-Type: video/mp4" --data-binary @login.mp4 "http://localhost:9000/testlane-lane1/org/01SEED00000000000000000001/project/01M78WP1X1XTS6PJJJJMHGP48F/attachment/01M78Z623YRXNY9Q852SMRZZP4?X-Amz-…"
 HTTP 200
-$ curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" -d '{"entityType":"test_run_case","entityId":"01M78Z623A51JNH2W0NAV1HFKD","filename":"login.mp4","contentType":"video/mp4","upload":{"uploadId":"01M78Z623YRXNY9Q852SMRZZP4"}}' "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/attachments"
+$ curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" -d '{"entityType":"test_run_case","entityId":"01M78Z623A51JNH2W0NAV1HFKD","filename":"login.mp4","contentType":"video/mp4","upload":{"uploadId":"01M78Z623YRXNY9Q852SMRZZP4"}}' "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/attachments"
 HTTP 201
 ```
 
@@ -516,11 +516,11 @@ key). Both, with every other code and the retry advice, are on the **Errors and 
 The error body is `{ "error": { "code", "message", "details"? } }`. Two from the copy:
 
 ```
-$ curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" --data-binary @json-bad-status.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
+$ curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" --data-binary @json-bad-status.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
 HTTP 400
 { "error": { "code": "VALIDATION_ERROR", "message": "Request validation failed", "details": { …, "issues": [ { "path": [ "results", 0, "status" ], "message": "Invalid enum value. Expected 'passed' | 'pass' | 'failed' | 'fail' | 'blocked' | 'skipped' | 'skip' | 'passed_warn', received 'ok'" } ] } } }
 
-$ curl -sS -X POST -H "Authorization: Bearer rly_…" -H "Content-Type: application/json" --data-binary @key-missing-field.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
+$ curl -sS -X POST -H "Authorization: Bearer tl_…" -H "Content-Type: application/json" --data-binary @key-missing-field.json "http://localhost:3001/api/projects/01M78WP1X1XTS6PJJJJMHGP48F/automation/results?format=json"
 HTTP 400
 { "error": { "code": "VALIDATION_ERROR", "message": "run.key names build_no, which is not in fields." } }
 ```
@@ -662,7 +662,7 @@ On the copy, with a three-test Playwright project (two passing, one failing, vid
 $ npx playwright test
 $ node playwright-to-testlane.mjs results.json body.json playwright-demo "Playwright sample"
 3 results, 3 with files → body.json
-$ TESTLANE_URL=http://localhost:3001 TESTLANE_PROJECT=01M78WP1X1XTS6PJJJJMHGP48F TESTLANE_TOKEN=rly_… ./upload.sh
+$ TESTLANE_URL=http://localhost:3001 TESTLANE_PROJECT=01M78WP1X1XTS6PJJJJMHGP48F TESTLANE_TOKEN=tl_… ./upload.sh
 uploaded test-results/login-Login-shows-the-sign-in-form/video.webm
 uploaded test-results/login-Login-greets-a-signed-in-user/video.webm
 uploaded test-results/login-Login-lands-on-the-dashboard/test-failed-1.png

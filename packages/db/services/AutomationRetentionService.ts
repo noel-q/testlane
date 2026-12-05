@@ -60,7 +60,7 @@ function expiredConditions() {
 /**
  * A job still working on the run: a results post filling it (`automation_ingest`, by `result_entity_id`) or an Add
  * cases job (`bulk_add_to_run`, by its payload's `runId`, as `findLiveAddToRunJob` reads it). Such a run is left out
- * of the batch in the query itself, so stuck jobs on the oldest runs never fill the 500 and block the rest (hub
+ * of the batch in the query itself, so stuck jobs on the oldest runs never fill the 500 and block the rest (review
  * review of !224); they are counted apart as `busy`.
  */
 const liveJobOnRun = sql`EXISTS (

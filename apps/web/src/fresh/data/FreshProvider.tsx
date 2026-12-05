@@ -2507,7 +2507,7 @@ interface FreshContextValue {
     targetProjectId?: string,
     scope?: CaseBulkScope,
     onJobProgress?: (job: BulkJobView) => void,
-    /** SN-17: the destination as the toast names it, e.g. "CTMS › Smoke". */
+    /** SN-17: the destination as the toast names it, e.g. "Web App › Smoke". */
     targetLabel?: string,
   ) => Promise<boolean>
   /**

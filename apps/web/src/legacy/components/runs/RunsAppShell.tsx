@@ -58,11 +58,11 @@ export function RunsAppShell({ children, topbarActions }: RunsAppShellProps) {
           <div className="testlane-sb-lbl">Pinned Modules</div>
           <div className="testlane-sb-sub testlane-sb-sub-on">
             <span className="testlane-sb-dot" />
-            CTMS
+            Web App
           </div>
           <div className="testlane-sb-sub">
             <span className="testlane-sb-dot" />
-            eTMF
+            Mobile App
           </div>
         </div>
 
@@ -83,7 +83,7 @@ export function RunsAppShell({ children, topbarActions }: RunsAppShellProps) {
             <span className="testlane-proj-icon" aria-hidden>
               ◫
             </span>
-            <span className="testlane-proj-name">CTMS</span>
+            <span className="testlane-proj-name">Web App</span>
             <span className="testlane-proj-tag">Module</span>
           </div>
           <div className="testlane-bc">
