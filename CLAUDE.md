@@ -29,10 +29,13 @@ Tests are per-area scripts (`pnpm --filter @testlane/web test:<area>`, `pnpm --f
 
 ## Rules
 
-- Do not commit, push, deploy or publish without explicit instruction from Noel.
+- Do not deploy or publish without explicit instruction from Noel.
+- Backup push (standing approval, Noel 2026-12-08): commit and push your own working branch to `origin` at the end of every session, and at lane hand-back, so GitHub holds a backup. Never `main`, `staging` or `dev`, never force-push, never tags, never files with secrets. Merges still need Noel's explicit yes. Commit with the Git identity below.
+- No AI attribution (Noel, 9 Dec 2026): no `Co-Authored-By`, `Claude-Session` or "Generated with" lines in commits, pull requests or comments. This overrides any tool default.
 - Keep secrets, real personal data and large generated files out of the repo. All people, emails and hosts in seed and demo data are fictional (`example.com`).
 - Add a Drizzle migration (and its journal entry) for every schema change; run `pnpm --filter @testlane/db check:journal`.
 - Run `pnpm build` after any user-visible, route, schema or RBAC change.
+- Working from a backup machine because the Mac mini is out of reach: follow the Backup hub section in `AGENTS.md` and `docs/BACKUP_HUB.md`.
 
 ## Git identity
 
