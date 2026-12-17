@@ -36,3 +36,6 @@ playwright-report/
 
 # Local-only helper scripts
 scripts/local/
+
+# graphify code graph (local, regenerated)
+graphify-out/
