@@ -21,6 +21,7 @@ Current instructions from Noel outrank older documents.
 - Keep secrets, real personal data and large generated files out of the repo and out of docs.
 - No AI attribution (Noel, 9 Dec 2026): no `Co-Authored-By`, `Claude-Session` or "Generated with" lines in commits, pull requests or comments. This overrides any tool default.
 - One writer at a time. Do not edit files another agent is changing.
+- Before changing a shared function, type or service, run `graphify update .` (local, no tokens) then `graphify explain <exact symbol name>` to see its callers and linked docs. Use exact symbol names; don't rely on `graphify query` or `graphify path`, which were noisy in the 17 Dec 2026 trial. Never run `graphify install` or install its hooks.
 - When starting or first touching a project folder with no STATUS.md, run `node ~/Documents/ai-skills/skills/handoff/scripts/bootstrap-project.mjs <folder>` before other work.
 
 ## Backup hub (16 Dec 2026)
